@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>DOTBIT link preview source</title>
+<!-- Source for public/opengraph.png. Render with: pnpm --filter @workspace/prism-studio run og:render -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "Fredoka", system-ui, sans-serif;
+    color: #18181b;
+    background-color: #f6f1e1;
+    background-image: radial-gradient(#d8cfb4 2px, transparent 2px);
+    background-size: 20px 20px;
+    position: relative;
+  }
+  .pixel { font-family: "Silkscreen", monospace; }
+
+  /* Corner confetti dots */
+  .confetti { position: absolute; }
+
+  .left {
+    position: absolute; left: 64px; top: 50px; width: 560px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 12px;
+    background: #fffdf7; border: 3px solid #18181b; box-shadow: 4px 4px 0 #18181b;
+    padding: 8px 16px 8px 12px; font-size: 19px; letter-spacing: 0.02em;
+  }
+  .badge .led { width: 14px; height: 14px; border-radius: 50%; background: #2ee59d; border: 2.5px solid #18181b; }
+  .wordmark { margin-top: 24px; display: block; }
+  .headline {
+    margin-top: 26px; font-size: 46px; line-height: 1.12; font-weight: 700; letter-spacing: -0.01em;
+  }
+  .headline .hl {
+    background: linear-gradient(transparent 58%, #ffd166 58%, #ffd166 92%, transparent 92%);
+    padding: 0 4px;
+  }
+  .sub {
+    margin-top: 18px; font-size: 27px; line-height: 1.35; font-weight: 500; color: #3f3f46; max-width: 520px;
+  }
+  .chips { margin-top: 30px; display: flex; gap: 14px; }
+  .chip {
+    font-family: "Silkscreen", monospace; font-size: 18px;
+    border: 3px solid #18181b; box-shadow: 3px 3px 0 #18181b; padding: 8px 14px;
+  }
+
+  /* Handheld device */
+  .device {
+    position: absolute; right: 60px; top: 50px; width: 476px; height: 530px;
+    background: #ff6b6b; border: 4px solid #18181b; border-radius: 28px 28px 70px 28px;
+    box-shadow: 10px 10px 0 #18181b;
+    transform: rotate(3deg);
+  }
+  .device::before { /* top seam */
+    content: ""; position: absolute; left: 22px; right: 22px; top: 14px; height: 6px;
+    background-image: radial-gradient(#18181b 2px, transparent 2px); background-size: 12px 6px; opacity: 0.35;
+  }
+  .bezel {
+    position: absolute; left: 30px; right: 30px; top: 36px; height: 318px;
+    background: #2a2a31; border: 4px solid #18181b; border-radius: 16px 16px 40px 16px;
+    padding: 22px 26px 18px;
+  }
+  .bezel .power { position: absolute; left: 10px; top: 120px; width: 9px; height: 9px; border-radius: 50%; background: #2ee59d; box-shadow: 0 0 10px #2ee59d; }
+  .lcd {
+    position: relative; height: 100%; border: 3px solid #0b130f; border-radius: 6px; overflow: hidden;
+    background-color: #14221b;
+    background-image: radial-gradient(rgba(62, 207, 142, 0.18) 1.4px, transparent 1.4px);
+    background-size: 9px 9px;
+  }
+  .lcd .scan { position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 3px, rgba(0,0,0,0.13) 3px 4px); pointer-events: none; }
+  .lcd .glare { position: absolute; left: -40px; top: -60px; width: 260px; height: 160px; background: rgba(255,255,255,0.06); transform: rotate(-18deg); }
+  .lcd-top { position: absolute; left: 16px; right: 16px; top: 12px; display: flex; justify-content: space-between; color: #6ee7b7; font-size: 15px; }
+  .equation { position: absolute; left: 0; right: 0; top: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .op { font-family: "Silkscreen", monospace; color: #fffdf7; font-size: 40px; line-height: 1; }
+  .answer {
+    font-family: "Silkscreen", monospace; font-size: 40px; color: #14221b; background: #ffd166;
+    width: 58px; height: 58px; display: grid; place-items: center; border-radius: 6px;
+  }
+  .buddy-wrap { position: absolute; left: 0; right: 0; bottom: 8px; display: flex; justify-content: center; align-items: flex-end; gap: 4px; }
+  .speech {
+    position: absolute; right: 22px; bottom: 112px; background: #fffdf7; color: #14221b;
+    font-family: "Silkscreen", monospace; font-size: 17px; padding: 7px 10px; border-radius: 4px;
+  }
+  .speech::after { content: ""; position: absolute; left: 18px; bottom: -10px; border: 6px solid transparent; border-top-color: #fffdf7; border-left-color: #fffdf7; }
+
+  .brand-strip { position: absolute; left: 40px; top: 368px; font-family: "Silkscreen", monospace; font-size: 18px; color: #18181b; letter-spacing: 0.04em; }
+  .dpad { position: absolute; left: 52px; top: 410px; width: 96px; height: 96px; }
+  .dpad span { position: absolute; background: #18181b; border-radius: 4px; }
+  .dpad .h { left: 0; top: 33px; width: 96px; height: 30px; }
+  .dpad .v { left: 33px; top: 0; width: 30px; height: 96px; }
+  .btn { position: absolute; width: 50px; height: 50px; border-radius: 50%; border: 4px solid #18181b; box-shadow: 3px 3px 0 #18181b; }
+  .btn.a { right: 54px; top: 404px; background: #ffd166; }
+  .btn.b { right: 118px; top: 438px; background: #4d96ff; }
+  .grille { position: absolute; left: 190px; bottom: 30px; width: 92px; height: 40px;
+    background-image: radial-gradient(#18181b 3.2px, transparent 3.2px); background-size: 14px 14px; opacity: 0.55; transform: rotate(-24deg); }
+
+  .sticker {
+    position: absolute; right: 22px; top: 22px; transform: rotate(10deg);
+    background: #2ee59d; border: 3px solid #18181b; box-shadow: 4px 4px 0 #18181b;
+    padding: 10px 16px; font-family: "Silkscreen", monospace; font-size: 20px; line-height: 1.1; text-align: center;
+  }
+
+  .footer { position: absolute; left: 64px; bottom: 34px; font-size: 21px; font-weight: 600; color: #52525b; display: flex; align-items: center; gap: 10px; }
+  .footer .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff6b6b; }
+</style>
+</head>
+<body>
+  <div id="confetti"></div>
+
+  <div class="left">
+    <div class="badge pixel"><span class="led"></span>VOICE MATH BUDDY</div>
+    <svg id="wordmark" class="wordmark"></svg>
+    <h1 class="headline">Little learners fall in love with <span class="hl">numbers.</span></h1>
+    <p class="sub">Count, add and celebrate with a cheerful pixel buddy who listens, talks back and cheers every win.</p>
+    <div class="chips">
+      <span class="chip" style="background:#ffd166">COUNT</span>
+      <span class="chip" style="background:#4d96ff;color:#fffdf7">ADD</span>
+      <span class="chip" style="background:#ff6b6b;color:#fffdf7">CELEBRATE</span>
+    </div>
+  </div>
+
+  <div class="device">
+    <div class="bezel">
+      <span class="power"></span>
+      <div class="lcd">
+        <div class="glare"></div>
+        <div class="lcd-top pixel"><span>LEVEL 03</span><span>&#9733; 12</span></div>
+        <div class="equation">
+          <svg id="eq-a"></svg><span class="op">+</span><svg id="eq-b"></svg><span class="op">=</span><span class="answer">5</span>
+        </div>
+        <div class="speech">YOU DID IT!</div>
+        <div class="buddy-wrap" id="buddies"></div>
+        <div class="scan"></div>
+      </div>
+    </div>
+    <div class="brand-strip">DOTBIT &middot; DOT MATRIX</div>
+    <div class="dpad"><span class="h"></span><span class="v"></span></div>
+    <span class="btn b"></span><span class="btn a"></span>
+    <div class="grille"></div>
+  </div>
+
+  <div class="sticker">AGES<br/>4 TO 7</div>
+
+
+<script>
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+
+  // Buddies (same sprite grids as the app)
+  const SPECIES = {
+    pip:   { color: "#2EE59D", grid: ["....1111....","..11111111..",".1111111111.",".1121111211.",".1121111211.",".1111111111.",".1113333111.",".1111111111.","..11111111..","..11....11.."] },
+    mochi: { color: "#FF6B6B", grid: [".11......11.",".1111111111.",".1111111111.",".1121111211.",".1121111211.",".1111331111.",".1111111111.","..11111111..","..11....11..","..11....11.."] },
+    bibo:  { color: "#4D96FF", grid: ["...111111...","..11111111..","..11211111..","..11111111..",".111111111..",".11111111...",".11111111...","..111111....","..11..11....",".111..111..."] },
+    lumi:  { color: "#FFD166", grid: [".11......11.",".111....111.",".1111111111.",".1121111211.",".1111331111.","..11111111..","..11111111..","...111111...","..11....11..","..11....11.."] },
+  };
+  function buddy(key, size, open) {
+    const s = SPECIES[key], cell = 10, w = 12 * cell, h = s.grid.length * cell;
+    const svg = el("svg", { width: size, height: size * h / w, viewBox: `0 0 ${w} ${h}` });
+    s.grid.forEach((row, r) => row.split("").forEach((ch, c) => {
+      if (ch === ".") return;
+      let fill = s.color;
+      if (ch === "2") fill = "#09110D";
+      if (ch === "3") fill = open ? "#FFFDF7" : "#09110D";
+      svg.appendChild(el("circle", { cx: c * cell + 5, cy: r * cell + 5, r: ch === "1" ? 3.9 : 3.3, fill }));
+    }));
+    return svg;
+  }
+  const buddies = document.getElementById("buddies");
+  [["mochi", 82, false, 0], ["pip", 132, true, -6], ["bibo", 82, false, 0], ["lumi", 82, false, 0]].forEach(([k, sz, open, lift]) => {
+    const b = buddy(k, sz, open); b.style.transform = `translateY(${lift}px)`; buddies.appendChild(b);
+  });
+
+  // Apple tokens for the equation
+  const APPLE = ["...22...","....2...",".111111.","11111111","11111111","11111111",".111111.","..1111.."];
+  function apples(svgId, count) {
+    const svg = document.getElementById(svgId), size = 34, gap = 4;
+    const w = count * size + (count - 1) * gap;
+    svg.setAttribute("width", w); svg.setAttribute("height", size); svg.setAttribute("viewBox", `0 0 ${w} ${size}`);
+    for (let i = 0; i < count; i++) {
+      const g = el("g", { transform: `translate(${i * (size + gap)},0) scale(${size / 80})` });
+      APPLE.forEach((row, r) => row.split("").forEach((ch, c) => {
+        if (ch === ".") return;
+        g.appendChild(el("circle", { cx: c * 10 + 5, cy: r * 10 + 5, r: 4.3, fill: ch === "2" ? "#2EE59D" : "#FF6B6B" }));
+      }));
+      svg.appendChild(g);
+    }
+  }
+  apples("eq-a", 2); apples("eq-b", 3);
+
+  // DOTBIT wordmark drawn from 5x7 dot glyphs
+  const FONT = {
+    D: ["1111.","1...1","1...1","1...1","1...1","1...1","1111."],
+    O: [".111.","1...1","1...1","1...1","1...1","1...1",".111."],
+    T: ["11111","..1..","..1..","..1..","..1..","..1..","..1.."],
+    B: ["1111.","1...1","1...1","1111.","1...1","1...1","1111."],
+    I: ["111",".1.",".1.",".1.",".1.",".1.","111"],
+  };
+  const WORD = "DOTBIT", COLORS = ["#FF6B6B", "#FFD166", "#2EE59D", "#4D96FF", "#FF6B6B", "#FFD166"];
+  const wm = document.getElementById("wordmark"), cell = 17, r = 7.4, letterGap = 1, shadow = 5;
+  let x = 0;
+  const glyphs = [...WORD].map((ch) => { const g = FONT[ch]; const gx = x; x += (g[0].length + letterGap) * cell; return { g, gx }; });
+  const W = x - letterGap * cell + shadow + 2, H = 7 * cell + shadow + 2;
+  wm.setAttribute("width", W); wm.setAttribute("height", H); wm.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  [["#18181B", shadow], [null, 0]].forEach(([shade, off]) => {
+    glyphs.forEach(({ g, gx }, i) => g.forEach((row, rr) => row.split("").forEach((ch, c) => {
+      if (ch !== "1") return;
+      wm.appendChild(el("circle", { cx: gx + c * cell + cell / 2 + off, cy: rr * cell + cell / 2 + off, r, fill: shade || COLORS[i], stroke: shade ? "none" : "#18181B", "stroke-width": shade ? 0 : 2.2 }));
+    })));
+  });
+
+  // Scattered confetti dots on the paper
+  const conf = document.getElementById("confetti");
+  const spots = [[30,26,10,"#FFD166"],[612,36,8,"#4D96FF"],[588,560,12,"#2EE59D"],[1160,600,10,"#FFD166"],[660,300,7,"#FF6B6B"],[22,330,8,"#2EE59D"],[1170,24,9,"#4D96FF"]];
+  spots.forEach(([l, t, s, c]) => {
+    const d = document.createElement("span");
+    d.className = "confetti";
+    Object.assign(d.style, { left: l + "px", top: t + "px", width: s + "px", height: s + "px", borderRadius: "50%", background: c, border: "2px solid #18181b" });
+    conf.appendChild(d);
+  });
+</script>
+</body>
+</html>

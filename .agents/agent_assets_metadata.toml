@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "TXxZRahs7ELd2atvPRMaP"
+uri = "file://artifacts/prism-studio/public/opengraph.png"
+type = "image"
+title = "DOTBIT link preview image"
+description = "2400 x 1260 share card shown when the DOTBIT link is posted in chats and social apps."
+logical_id = "4f848448-f0bc-43a4-900d-e247d583dc0a"
+content_hash = "sha256:170c6e4418a977411ee89149065c31e6591b1a5173b0b75a26517d9102e3346b"
+size = 459621
+mtime_ms = 1796901316443
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:e7c0855c-806a-52d3-8783-e2be9aaafad5/4f848448-f0bc-43a4-900d-e247d583dc0a/7eb79b23-16a9-4fb1-99f9-53e84467ec20"
+storage_version_token = "1796901343165986"
+content_type = "image/png"

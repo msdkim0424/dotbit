@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    font-family: "Fredoka", system-ui, -apple-system, sans-serif;
+    background-color: #f6f1e1;
+    color: #18181b;
+  }
+
+  .font-pixel {
+    font-family: "Silkscreen", ui-monospace, monospace;
+    letter-spacing: -0.02em;
+  }
+
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+  }
+}
+
+.dot-paper {
+  background-color: #f6f1e1;
+  background-image: radial-gradient(#cfc6ad 1.35px, transparent 1.35px);
+  background-size: 16px 16px;
+}
+
+.lcd-screen {
+  background-color: #14221b;
+  background-image: radial-gradient(rgba(62, 207, 142, 0.14) 1px, transparent 1px);
+  background-size: 8px 8px;
+}
+
+.pixel-card {
+  background-color: #fffdf7;
+  border: 2.5px solid #18181b;
+  box-shadow: 4px 4px 0 #18181b;
+}
+
+.pixel-card-sm {
+  background-color: #fffdf7;
+  border: 2px solid #18181b;
+  box-shadow: 3px 3px 0 #18181b;
+}
+
+.pixel-btn {
+  border: 2.5px solid #18181b;
+  box-shadow: 3px 3px 0 #18181b;
+  transition: transform 90ms ease, box-shadow 90ms ease, background-color 120ms ease;
+}
+
+.pixel-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #18181b;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #18181b;
+}
+
+@keyframes dotBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-dot-bounce {
+  animation: dotBounce 0.6s steps(3, end) infinite;
+}

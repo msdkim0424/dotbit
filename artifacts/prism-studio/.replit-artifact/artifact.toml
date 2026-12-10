@@ -1,0 +1,23 @@
+kind = "web"
+previewPath = "/"
+title = "Prism Studio"
+version = "1.0.0"
+id = "artifacts/prism-studio"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24602
+
+[services.development]
+run = "pnpm --filter @workspace/prism-studio run dev"
+
+[services.production]
+serve = "static"
+publicDir = "artifacts/prism-studio/dist"
+build = "pnpm --filter @workspace/prism-studio run build"
+
+[services.env]
+PORT = "24602"
+BASE_PATH = "/"
