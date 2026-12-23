@@ -74,6 +74,60 @@ export interface BoardSnapshot {
   signedUrl?: string;
 }
 
+/** A row of the public-read question bank, public.math_questions. */
+export interface MathQuestionRow {
+  id: string;
+  topic: MathTopic;
+  operator: string;
+  left_count: number;
+  right_count: number;
+  /** A number as text, or "left" / "right" / "same" for compare questions. */
+  answer: string;
+  prompt_text: string;
+  difficulty: number;
+  token: TokenKey;
+}
+
+/**
+ * Active questions for a topic at one difficulty.
+ * Throws on a failed request so callers can fall back to a generated puzzle.
+ */
+export async function fetchMathQuestions(
+  topic: MathTopic,
+  difficulty: number,
+  signal?: AbortSignal
+): Promise<MathQuestionRow[]> {
+  const query = supabase
+    .from("math_questions")
+    .select("id, topic, operator, left_count, right_count, answer, prompt_text, difficulty, token")
+    .eq("topic", topic)
+    .eq("difficulty", difficulty)
+    .eq("is_active", true);
+  const { data, error } = await (signal ? query.abortSignal(signal) : query);
+  if (error) throw new Error(error.message);
+  return (data || []) as MathQuestionRow[];
+}
+
+/** One answer a child gave. owner_id is filled in by the database from auth.uid(). */
+export interface TutorAttemptInsert {
+  session_id: string;
+  question_id: string | null;
+  topic: MathTopic;
+  operator: string;
+  left_count: number;
+  right_count: number;
+  prompt_text: string;
+  correct_answer: string;
+  given_answer: string;
+  is_correct: boolean;
+  ms_to_answer: number;
+}
+
+export async function recordTutorAttempt(attempt: TutorAttemptInsert): Promise<void> {
+  const { error } = await supabase.from("tutor_attempts").insert(attempt);
+  if (error) console.warn("Could not record attempt:", error.message);
+}
+
 export async function getSignedSnapshotUrl(storagePath: string): Promise<string | undefined> {
   const { data, error } = await supabase.storage
     .from("studio-assets")

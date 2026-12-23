@@ -1,0 +1,164 @@
+sample_id,topic,difficulty,operator,left_count,right_count,question,activity,correct_answer,source,supabase_question_id
+dotbit-counting-1-1-0,counting,1,count,1,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,1,generated,
+dotbit-counting-1-2-0,counting,1,count,2,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,2,supabase,23004490-4166-4dbd-b9c3-408f49aa4c2a
+dotbit-counting-1-3-0,counting,1,count,3,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,3,supabase,32f66a16-a8a5-415a-9dbd-6cd5214a7329
+dotbit-counting-1-4-0,counting,1,count,4,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,4,supabase,6d381343-b4bf-4361-931a-531ecad09a38
+dotbit-counting-2-5-0,counting,2,count,5,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,5,supabase,08ac24c5-85e7-4d77-9ac9-f26b31f8a6b9
+dotbit-counting-2-6-0,counting,2,count,6,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,6,supabase,3083627b-acb9-42a6-9b5f-a0ea6f6e0f36
+dotbit-counting-2-7-0,counting,2,count,7,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,7,supabase,961f1f03-1547-4cf4-9fd6-8718f29a3e1d
+dotbit-counting-3-8-0,counting,3,count,8,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,8,supabase,9962ebb9-2a4f-43ed-a88b-fca9f38a9b6b
+dotbit-counting-3-9-0,counting,3,count,9,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,9,supabase,456d8449-65a3-47ca-84a4-026ce1895e85
+dotbit-counting-3-10-0,counting,3,count,10,0,How many objects do you see?,Tap each object once as you count. Then choose the total.,10,generated,
+dotbit-addition-1-1-1,addition,1,+,1,1,What is 1 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,2,supabase,82423c5a-8a81-4ce5-b84a-b4b459046bec
+dotbit-addition-1-1-2,addition,1,+,1,2,What is 1 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,3,supabase,d836d095-b883-4887-86b0-5f695adce342
+dotbit-addition-1-1-3,addition,1,+,1,3,What is 1 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,4,supabase,31949240-f95a-4c59-80d1-7557960b53f4
+dotbit-addition-1-1-4,addition,1,+,1,4,What is 1 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,5,supabase,1a702521-f385-4898-85ff-d60919e43017
+dotbit-addition-1-2-1,addition,1,+,2,1,What is 2 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,3,supabase,42a820be-ac19-4d04-9c24-5b2104cb44d5
+dotbit-addition-1-2-2,addition,1,+,2,2,What is 2 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,4,supabase,ca1ac88c-a07c-4daa-ad75-318302e6d49b
+dotbit-addition-1-2-3,addition,1,+,2,3,What is 2 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,5,supabase,c5c6fe3c-edd5-421a-a34a-ad6f0a3d7cf2
+dotbit-addition-1-2-4,addition,1,+,2,4,What is 2 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,generated,
+dotbit-addition-1-3-1,addition,1,+,3,1,What is 3 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,4,supabase,cccc908b-65d5-46a4-9446-693570df3d2a
+dotbit-addition-1-3-2,addition,1,+,3,2,What is 3 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,5,supabase,501b4d4f-8c27-4b42-b080-25e83fbc7142
+dotbit-addition-1-3-3,addition,1,+,3,3,What is 3 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,generated,
+dotbit-addition-1-3-4,addition,1,+,3,4,What is 3 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,generated,
+dotbit-addition-1-4-1,addition,1,+,4,1,What is 4 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,5,supabase,c9ccc469-f571-4b60-ac66-9e8b70fd2def
+dotbit-addition-1-4-2,addition,1,+,4,2,What is 4 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,generated,
+dotbit-addition-1-4-3,addition,1,+,4,3,What is 4 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,generated,
+dotbit-addition-1-4-4,addition,1,+,4,4,What is 4 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,generated,
+dotbit-addition-2-1-1,addition,2,+,1,1,What is 1 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,2,generated,
+dotbit-addition-2-1-2,addition,2,+,1,2,What is 1 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,3,generated,
+dotbit-addition-2-1-3,addition,2,+,1,3,What is 1 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,4,generated,
+dotbit-addition-2-1-4,addition,2,+,1,4,What is 1 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,5,generated,
+dotbit-addition-2-1-5,addition,2,+,1,5,What is 1 + 5?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,supabase,15ee46dd-f2f7-4e68-ba2e-020c1c86b8f7
+dotbit-addition-2-1-6,addition,2,+,1,6,What is 1 + 6?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,supabase,32df291f-5e9a-439c-9f08-7e4ba173ef15
+dotbit-addition-2-2-1,addition,2,+,2,1,What is 2 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,3,generated,
+dotbit-addition-2-2-2,addition,2,+,2,2,What is 2 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,4,generated,
+dotbit-addition-2-2-3,addition,2,+,2,3,What is 2 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,5,generated,
+dotbit-addition-2-2-4,addition,2,+,2,4,What is 2 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,supabase,ed045198-9a73-4254-929e-a2ff83831fe5
+dotbit-addition-2-2-5,addition,2,+,2,5,What is 2 + 5?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,supabase,d31d0bd3-d67b-4ee6-84d7-03ce1b9c3308
+dotbit-addition-2-2-6,addition,2,+,2,6,What is 2 + 6?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,supabase,ebe38430-67ad-44e2-a4f1-eb795b6e5a6d
+dotbit-addition-2-3-1,addition,2,+,3,1,What is 3 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,4,generated,
+dotbit-addition-2-3-2,addition,2,+,3,2,What is 3 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,5,generated,
+dotbit-addition-2-3-3,addition,2,+,3,3,What is 3 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,supabase,c4ec05db-38f1-4eb4-9104-82cdea50c11a
+dotbit-addition-2-3-4,addition,2,+,3,4,What is 3 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,supabase,47963f63-5085-4f4a-9908-0c015bda33f2
+dotbit-addition-2-3-5,addition,2,+,3,5,What is 3 + 5?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,supabase,3890481e-fb51-4dc8-add7-f3c4d581fed5
+dotbit-addition-2-3-6,addition,2,+,3,6,What is 3 + 6?,Tap the objects in both groups as you count. Then choose how many there are altogether.,9,generated,
+dotbit-addition-2-4-1,addition,2,+,4,1,What is 4 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,5,generated,
+dotbit-addition-2-4-2,addition,2,+,4,2,What is 4 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,supabase,363f1036-671f-4d94-8107-c3903c98a3f3
+dotbit-addition-2-4-3,addition,2,+,4,3,What is 4 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,supabase,b3e35334-230f-4983-aac1-10e0adc8047d
+dotbit-addition-2-4-4,addition,2,+,4,4,What is 4 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,supabase,f2997601-9303-43b8-b383-1b25e5a22884
+dotbit-addition-2-4-5,addition,2,+,4,5,What is 4 + 5?,Tap the objects in both groups as you count. Then choose how many there are altogether.,9,generated,
+dotbit-addition-2-4-6,addition,2,+,4,6,What is 4 + 6?,Tap the objects in both groups as you count. Then choose how many there are altogether.,10,generated,
+dotbit-addition-2-5-1,addition,2,+,5,1,What is 5 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,supabase,c1f5f715-f700-4618-a019-fc4a11729d35
+dotbit-addition-2-5-2,addition,2,+,5,2,What is 5 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,supabase,79abd393-0a17-4d87-9f23-929f7cb27e12
+dotbit-addition-2-5-3,addition,2,+,5,3,What is 5 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,supabase,8b4164a1-b7a8-4dbf-bdf9-9942d67969b5
+dotbit-addition-2-5-4,addition,2,+,5,4,What is 5 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,9,generated,
+dotbit-addition-2-5-5,addition,2,+,5,5,What is 5 + 5?,Tap the objects in both groups as you count. Then choose how many there are altogether.,10,generated,
+dotbit-addition-2-6-1,addition,2,+,6,1,What is 6 + 1?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,supabase,6af9e311-3729-4baf-8dc2-4ca64558bedb
+dotbit-addition-2-6-2,addition,2,+,6,2,What is 6 + 2?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,supabase,9067720f-e524-478a-9faa-f87bac3507cf
+dotbit-addition-2-6-3,addition,2,+,6,3,What is 6 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,9,generated,
+dotbit-addition-2-6-4,addition,2,+,6,4,What is 6 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,10,generated,
+dotbit-addition-3-3-3,addition,3,+,3,3,What is 3 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,6,generated,
+dotbit-addition-3-3-4,addition,3,+,3,4,What is 3 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,generated,
+dotbit-addition-3-3-5,addition,3,+,3,5,What is 3 + 5?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,generated,
+dotbit-addition-3-3-6,addition,3,+,3,6,What is 3 + 6?,Tap the objects in both groups as you count. Then choose how many there are altogether.,9,supabase,959ef9e2-c58c-4243-9960-d13522c8a1d5
+dotbit-addition-3-4-3,addition,3,+,4,3,What is 4 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,7,generated,
+dotbit-addition-3-4-4,addition,3,+,4,4,What is 4 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,generated,
+dotbit-addition-3-4-5,addition,3,+,4,5,What is 4 + 5?,Tap the objects in both groups as you count. Then choose how many there are altogether.,9,supabase,650c5bff-b794-4fe4-88a3-63d3cafabb8b
+dotbit-addition-3-4-6,addition,3,+,4,6,What is 4 + 6?,Tap the objects in both groups as you count. Then choose how many there are altogether.,10,supabase,10bda8df-a32b-479a-9cbe-b6d2deebf4f6
+dotbit-addition-3-5-3,addition,3,+,5,3,What is 5 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,8,generated,
+dotbit-addition-3-5-4,addition,3,+,5,4,What is 5 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,9,supabase,602f201e-e12e-4392-a935-e0ce70a30b1d
+dotbit-addition-3-5-5,addition,3,+,5,5,What is 5 + 5?,Tap the objects in both groups as you count. Then choose how many there are altogether.,10,supabase,04223394-9428-41a0-8bcd-66cdbaa1e4b7
+dotbit-addition-3-6-3,addition,3,+,6,3,What is 6 + 3?,Tap the objects in both groups as you count. Then choose how many there are altogether.,9,supabase,76604688-01d9-455b-8354-e954e298ada2
+dotbit-addition-3-6-4,addition,3,+,6,4,What is 6 + 4?,Tap the objects in both groups as you count. Then choose how many there are altogether.,10,supabase,ef427be2-ee28-43f3-acc5-37318f41eab3
+dotbit-subtraction-1-4-1,subtraction,1,-,4,1,"You have 4 objects. If you take away 1, how many are left?",Tap 1 to take away. Count the objects still showing and choose how many are left.,3,supabase,ef735624-2348-4f62-8d02-78e64859c399
+dotbit-subtraction-1-4-2,subtraction,1,-,4,2,"You have 4 objects. If you take away 2, how many are left?",Tap 2 to take away. Count the objects still showing and choose how many are left.,2,supabase,8fc42a4b-d299-49bd-bcfc-6b4ce61bd8b1
+dotbit-subtraction-1-4-3,subtraction,1,-,4,3,"You have 4 objects. If you take away 3, how many are left?",Tap 3 to take away. Count the objects still showing and choose how many are left.,1,supabase,b90b69fc-b2fe-479e-9fb2-70c22671590f
+dotbit-subtraction-1-5-1,subtraction,1,-,5,1,"You have 5 objects. If you take away 1, how many are left?",Tap 1 to take away. Count the objects still showing and choose how many are left.,4,supabase,6baadb1c-54ed-4b1c-8267-32c3ff9b7b0e
+dotbit-subtraction-1-5-2,subtraction,1,-,5,2,"You have 5 objects. If you take away 2, how many are left?",Tap 2 to take away. Count the objects still showing and choose how many are left.,3,supabase,333cd78e-b214-450a-8027-d5621445ef24
+dotbit-subtraction-1-5-3,subtraction,1,-,5,3,"You have 5 objects. If you take away 3, how many are left?",Tap 3 to take away. Count the objects still showing and choose how many are left.,2,supabase,63708d19-87f3-4c25-8725-c829033152bb
+dotbit-subtraction-1-5-4,subtraction,1,-,5,4,"You have 5 objects. If you take away 4, how many are left?",Tap 4 to take away. Count the objects still showing and choose how many are left.,1,supabase,343e467e-767b-4aaf-8a53-e975f0d5a00d
+dotbit-subtraction-2-6-1,subtraction,2,-,6,1,"You have 6 objects. If you take away 1, how many are left?",Tap 1 to take away. Count the objects still showing and choose how many are left.,5,supabase,5ac472a0-a596-458d-b87e-4bbf76411ddd
+dotbit-subtraction-2-6-2,subtraction,2,-,6,2,"You have 6 objects. If you take away 2, how many are left?",Tap 2 to take away. Count the objects still showing and choose how many are left.,4,supabase,060d059b-2009-40ed-a76c-ee10abdb87a8
+dotbit-subtraction-2-6-3,subtraction,2,-,6,3,"You have 6 objects. If you take away 3, how many are left?",Tap 3 to take away. Count the objects still showing and choose how many are left.,3,supabase,c44c8459-dcd7-4e07-ad41-3d34706630e8
+dotbit-subtraction-2-6-4,subtraction,2,-,6,4,"You have 6 objects. If you take away 4, how many are left?",Tap 4 to take away. Count the objects still showing and choose how many are left.,2,supabase,bfabcaf4-a007-4859-8e1e-9bdc984e0ccb
+dotbit-subtraction-2-6-5,subtraction,2,-,6,5,"You have 6 objects. If you take away 5, how many are left?",Tap 5 to take away. Count the objects still showing and choose how many are left.,1,supabase,d9a11d9d-e608-459c-a98b-58e215a1b74a
+dotbit-subtraction-2-7-1,subtraction,2,-,7,1,"You have 7 objects. If you take away 1, how many are left?",Tap 1 to take away. Count the objects still showing and choose how many are left.,6,supabase,7b9e7c79-f973-4b06-af1d-7fd23a121aef
+dotbit-subtraction-2-7-2,subtraction,2,-,7,2,"You have 7 objects. If you take away 2, how many are left?",Tap 2 to take away. Count the objects still showing and choose how many are left.,5,supabase,dc3aabd0-ecdd-45eb-8a04-8b5f5a7bc01c
+dotbit-subtraction-2-7-3,subtraction,2,-,7,3,"You have 7 objects. If you take away 3, how many are left?",Tap 3 to take away. Count the objects still showing and choose how many are left.,4,supabase,63a83059-3c85-473d-987c-b33c04676faf
+dotbit-subtraction-2-7-4,subtraction,2,-,7,4,"You have 7 objects. If you take away 4, how many are left?",Tap 4 to take away. Count the objects still showing and choose how many are left.,3,supabase,6021a902-2f4d-49ab-91f5-6bc4245727f1
+dotbit-subtraction-2-7-5,subtraction,2,-,7,5,"You have 7 objects. If you take away 5, how many are left?",Tap 5 to take away. Count the objects still showing and choose how many are left.,2,supabase,aa2d658a-5767-46bd-9e03-357118e6ecc5
+dotbit-subtraction-2-7-6,subtraction,2,-,7,6,"You have 7 objects. If you take away 6, how many are left?",Tap 6 to take away. Count the objects still showing and choose how many are left.,1,supabase,de56e0e8-dbb2-467b-a180-af54c9a98a91
+dotbit-subtraction-3-8-1,subtraction,3,-,8,1,"You have 8 objects. If you take away 1, how many are left?",Tap 1 to take away. Count the objects still showing and choose how many are left.,7,supabase,728ed68d-2d74-4467-af95-edd4a3f1cec0
+dotbit-subtraction-3-8-2,subtraction,3,-,8,2,"You have 8 objects. If you take away 2, how many are left?",Tap 2 to take away. Count the objects still showing and choose how many are left.,6,supabase,b27615d6-d473-4c25-a114-14d4a2b33c65
+dotbit-subtraction-3-8-3,subtraction,3,-,8,3,"You have 8 objects. If you take away 3, how many are left?",Tap 3 to take away. Count the objects still showing and choose how many are left.,5,supabase,8d3e9b7a-3708-4b8c-b47b-259364e42910
+dotbit-subtraction-3-8-4,subtraction,3,-,8,4,"You have 8 objects. If you take away 4, how many are left?",Tap 4 to take away. Count the objects still showing and choose how many are left.,4,supabase,537ee683-695b-41ad-9068-09f3ac19dc0b
+dotbit-subtraction-3-8-5,subtraction,3,-,8,5,"You have 8 objects. If you take away 5, how many are left?",Tap 5 to take away. Count the objects still showing and choose how many are left.,3,supabase,a2f51b6e-3ba5-4e8f-8b90-d3923e9b1651
+dotbit-subtraction-3-8-6,subtraction,3,-,8,6,"You have 8 objects. If you take away 6, how many are left?",Tap 6 to take away. Count the objects still showing and choose how many are left.,2,supabase,213ac5e4-069d-424d-a263-094a43394490
+dotbit-subtraction-3-8-7,subtraction,3,-,8,7,"You have 8 objects. If you take away 7, how many are left?",Tap 7 to take away. Count the objects still showing and choose how many are left.,1,supabase,ca89ac6e-5af4-479e-b52d-77e5204020bd
+dotbit-subtraction-3-9-1,subtraction,3,-,9,1,"You have 9 objects. If you take away 1, how many are left?",Tap 1 to take away. Count the objects still showing and choose how many are left.,8,generated,
+dotbit-subtraction-3-9-2,subtraction,3,-,9,2,"You have 9 objects. If you take away 2, how many are left?",Tap 2 to take away. Count the objects still showing and choose how many are left.,7,generated,
+dotbit-subtraction-3-9-3,subtraction,3,-,9,3,"You have 9 objects. If you take away 3, how many are left?",Tap 3 to take away. Count the objects still showing and choose how many are left.,6,generated,
+dotbit-subtraction-3-9-4,subtraction,3,-,9,4,"You have 9 objects. If you take away 4, how many are left?",Tap 4 to take away. Count the objects still showing and choose how many are left.,5,generated,
+dotbit-subtraction-3-9-5,subtraction,3,-,9,5,"You have 9 objects. If you take away 5, how many are left?",Tap 5 to take away. Count the objects still showing and choose how many are left.,4,generated,
+dotbit-subtraction-3-9-6,subtraction,3,-,9,6,"You have 9 objects. If you take away 6, how many are left?",Tap 6 to take away. Count the objects still showing and choose how many are left.,3,generated,
+dotbit-subtraction-3-9-7,subtraction,3,-,9,7,"You have 9 objects. If you take away 7, how many are left?",Tap 7 to take away. Count the objects still showing and choose how many are left.,2,generated,
+dotbit-subtraction-3-9-8,subtraction,3,-,9,8,"You have 9 objects. If you take away 8, how many are left?",Tap 8 to take away. Count the objects still showing and choose how many are left.,1,generated,
+dotbit-subtraction-3-10-1,subtraction,3,-,10,1,"You have 10 objects. If you take away 1, how many are left?",Tap 1 to take away. Count the objects still showing and choose how many are left.,9,generated,
+dotbit-subtraction-3-10-2,subtraction,3,-,10,2,"You have 10 objects. If you take away 2, how many are left?",Tap 2 to take away. Count the objects still showing and choose how many are left.,8,generated,
+dotbit-subtraction-3-10-3,subtraction,3,-,10,3,"You have 10 objects. If you take away 3, how many are left?",Tap 3 to take away. Count the objects still showing and choose how many are left.,7,generated,
+dotbit-subtraction-3-10-4,subtraction,3,-,10,4,"You have 10 objects. If you take away 4, how many are left?",Tap 4 to take away. Count the objects still showing and choose how many are left.,6,generated,
+dotbit-subtraction-3-10-5,subtraction,3,-,10,5,"You have 10 objects. If you take away 5, how many are left?",Tap 5 to take away. Count the objects still showing and choose how many are left.,5,generated,
+dotbit-subtraction-3-10-6,subtraction,3,-,10,6,"You have 10 objects. If you take away 6, how many are left?",Tap 6 to take away. Count the objects still showing and choose how many are left.,4,generated,
+dotbit-subtraction-3-10-7,subtraction,3,-,10,7,"You have 10 objects. If you take away 7, how many are left?",Tap 7 to take away. Count the objects still showing and choose how many are left.,3,generated,
+dotbit-subtraction-3-10-8,subtraction,3,-,10,8,"You have 10 objects. If you take away 8, how many are left?",Tap 8 to take away. Count the objects still showing and choose how many are left.,2,generated,
+dotbit-subtraction-3-10-9,subtraction,3,-,10,9,"You have 10 objects. If you take away 9, how many are left?",Tap 9 to take away. Count the objects still showing and choose how many are left.,1,generated,
+dotbit-compare-1-2-6,compare,1,compare,2,6,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,9341acae-57d7-4ed7-a56f-baec680eff11
+dotbit-compare-1-2-7,compare,1,compare,2,7,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,cc633290-c8a5-4e4d-b508-3c19f60dbc3c
+dotbit-compare-1-2-8,compare,1,compare,2,8,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,723ba5fb-ae14-4e5f-a18c-e664b8f361eb
+dotbit-compare-1-3-7,compare,1,compare,3,7,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,80422692-3ce3-4835-adf5-dae947a0acc0
+dotbit-compare-1-3-8,compare,1,compare,3,8,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,6d7a9f99-f31f-4960-bced-107899a263f1
+dotbit-compare-1-4-8,compare,1,compare,4,8,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,c4e94dba-df2a-4d7c-a7ff-a31d13bc9208
+dotbit-compare-1-6-2,compare,1,compare,6,2,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,1ae663fe-4d96-49ed-8d74-46c2ad7648ed
+dotbit-compare-1-7-2,compare,1,compare,7,2,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,c9078d57-9256-4eea-8c13-3f64f7e498a0
+dotbit-compare-1-7-3,compare,1,compare,7,3,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,38d2d306-0b93-4314-a8d0-f6b627b3cdd8
+dotbit-compare-1-8-2,compare,1,compare,8,2,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,86593b8a-481f-4c21-933c-c6f11322b798
+dotbit-compare-1-8-3,compare,1,compare,8,3,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,b00cbed3-7fa6-4b39-81bc-f75e70dfc272
+dotbit-compare-1-8-4,compare,1,compare,8,4,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,e8c4fcc9-a308-424c-ab7b-f571c8544ada
+dotbit-compare-2-2-4,compare,2,compare,2,4,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,7f7b070a-2ae1-4b97-941d-436c895d4107
+dotbit-compare-2-2-5,compare,2,compare,2,5,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,4827a25e-54d8-4ac2-99fc-82922c21e45c
+dotbit-compare-2-3-5,compare,2,compare,3,5,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,911429e1-ecd2-40d2-a147-ce36e85da289
+dotbit-compare-2-3-6,compare,2,compare,3,6,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,a458262e-bc73-47e1-952d-128ebaf7ecd1
+dotbit-compare-2-4-2,compare,2,compare,4,2,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,88e971ea-40e4-478a-b62d-cd4b0b71f84a
+dotbit-compare-2-4-6,compare,2,compare,4,6,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,641f076f-63e5-45a1-9bca-7b2e357b39f0
+dotbit-compare-2-4-7,compare,2,compare,4,7,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,c437c012-1f41-4b95-b0bb-fea5bb0d6f51
+dotbit-compare-2-5-2,compare,2,compare,5,2,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,cbde5d27-ad44-486a-b03d-17deac334089
+dotbit-compare-2-5-3,compare,2,compare,5,3,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,08893582-8c48-45ba-ab8a-f7c00dbd61bc
+dotbit-compare-2-5-7,compare,2,compare,5,7,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,449846d5-cba1-4e10-8e03-ecee6e8e4609
+dotbit-compare-2-5-8,compare,2,compare,5,8,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,3c356a16-9d1f-407d-9697-943cba431db5
+dotbit-compare-2-6-3,compare,2,compare,6,3,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,f196b0df-791a-4278-982d-388c3327bef4
+dotbit-compare-2-6-4,compare,2,compare,6,4,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,77fba0da-4dac-4b2e-aeeb-5530376711be
+dotbit-compare-2-6-8,compare,2,compare,6,8,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,bd387168-3d1e-4a6d-b6f4-5fdd4506279e
+dotbit-compare-2-7-4,compare,2,compare,7,4,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,f779962c-19f6-498f-adb3-8697c409833b
+dotbit-compare-2-7-5,compare,2,compare,7,5,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,aff8db45-cfe4-4d88-83f0-243df182aad5
+dotbit-compare-2-8-5,compare,2,compare,8,5,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,08ebfedd-0b69-4d50-b72d-32b34f129a41
+dotbit-compare-2-8-6,compare,2,compare,8,6,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,7a6bcdf3-1fcd-40b3-98ae-14323bc7f676
+dotbit-compare-3-2-2,compare,3,compare,2,2,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",same,supabase,1057c4ee-5130-4278-be9f-023e4f27954d
+dotbit-compare-3-2-3,compare,3,compare,2,3,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,ee1be0a2-ca0e-45c9-acd6-bd036e628eb6
+dotbit-compare-3-3-2,compare,3,compare,3,2,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,cc20e6e9-6b0d-4934-b6e2-46c5748a0e1d
+dotbit-compare-3-3-3,compare,3,compare,3,3,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",same,supabase,ccff508e-4312-4738-a57b-2f7240558bc8
+dotbit-compare-3-3-4,compare,3,compare,3,4,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,6fdf77bc-259a-4fa3-97be-da1605409b76
+dotbit-compare-3-4-3,compare,3,compare,4,3,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,208cb87f-cf93-4ebe-b2e6-07c6a338922a
+dotbit-compare-3-4-4,compare,3,compare,4,4,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",same,supabase,1a4d4261-9a87-4fac-841b-30c5da5c898f
+dotbit-compare-3-4-5,compare,3,compare,4,5,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,fb9b1e6a-29d5-4e65-ab4a-218c1530b867
+dotbit-compare-3-5-4,compare,3,compare,5,4,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,b01d7217-5ff9-4e20-a27d-56045358b004
+dotbit-compare-3-5-5,compare,3,compare,5,5,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",same,supabase,1ce69992-29a7-491e-ad0b-7e9390829334
+dotbit-compare-3-5-6,compare,3,compare,5,6,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,209af356-9d35-403e-a941-b10f0903423d
+dotbit-compare-3-6-5,compare,3,compare,6,5,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,a48f92bb-8b8f-4769-a366-2d4b360fa14c
+dotbit-compare-3-6-6,compare,3,compare,6,6,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",same,supabase,85a86d4b-6e07-4d87-9031-96597f9750c7
+dotbit-compare-3-6-7,compare,3,compare,6,7,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,444d43be-7d07-4d8d-b5c4-6967f35b2067
+dotbit-compare-3-7-6,compare,3,compare,7,6,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,19298e7f-2b9f-464a-935e-4b5df45cfd0c
+dotbit-compare-3-7-7,compare,3,compare,7,7,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",same,supabase,cffbb7b0-5975-4401-b7a5-d8e411fe9991
+dotbit-compare-3-7-8,compare,3,compare,7,8,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",right,supabase,d07cbec4-614e-47fd-bef9-ac525e022687
+dotbit-compare-3-8-7,compare,3,compare,8,7,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",left,supabase,4e36761f-ab8f-487e-bea9-cfd6d2abaefd
+dotbit-compare-3-8-8,compare,3,compare,8,8,Which tower has more objects?,"Count each tower. Choose Left has more, Right has more, or Same.",same,supabase,64fa306b-bd90-40c1-b75e-2135ca30e19c

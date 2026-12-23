@@ -1,13 +1,35 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Mic, MicOff, Send, Volume2, Loader2, Sparkles } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowUp, Loader2, Mic, Square, Volume2 } from "lucide-react";
 import {
   invokeDotBitEngine,
   type BuddyMood,
   type TutorCompanion,
   type TutorMessage,
 } from "../lib/supabase";
-import { DotBitCreature } from "./DotBitCreature";
+import { BuddyStage } from "./DotBitCreature";
+import { HopDots } from "./Wordmark";
 import type { MathPuzzle } from "./MathBoard";
+
+interface BrowserRecognition {
+  continuous: boolean;
+  lang: string;
+  onresult: (event: {
+    resultIndex: number;
+    results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+  }) => void;
+  onerror: (event: { error: string }) => void;
+  onend: () => void;
+  start: () => void;
+  abort: () => void;
+}
+
+function startRecognition(recognition: BrowserRecognition) {
+  try {
+    recognition.start();
+  } catch {
+    // Recognition may still be running while the previous turn is ending.
+  }
+}
 
 interface TutorChatPanelProps {
   companion: TutorCompanion;
@@ -30,59 +52,186 @@ export function TutorChatPanel({
 }: TutorChatPanelProps) {
   const [draft, setDraft] = useState("");
   const [voiceActive, setVoiceActive] = useState(false);
-  const [voiceModeLabel, setVoiceModeLabel] = useState<string>("READY");
   const [voiceConnecting, setVoiceConnecting] = useState(false);
 
+  const [voiceError, setVoiceError] = useState("");
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const recognitionRef = useRef<{ stop: () => void } | null>(null);
+  const recognitionRef = useRef<BrowserRecognition | null>(null);
+  const voiceSetup = useRef<AbortController | null>(null);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const lastSpokenId = useRef<string | null>(null);
+  const sendMessageRef = useRef(onSendMessage);
+  const sendingRef = useRef(sending);
+  const voiceSending = useRef(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const latestTutorMsg = [...messages].reverse().find((m) => m.role === "tutor");
+  const latestTutorId = latestTutorMsg?.id;
+  const latestTutorText = latestTutorMsg?.content;
+
+  useEffect(() => {
+    sendMessageRef.current = onSendMessage;
+    sendingRef.current = sending;
+  }, [onSendMessage, sending]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages.length]);
 
-  useEffect(() => {
-    return () => {
-      stopVoiceSession();
-    };
+  const closeRealtimeMic = useCallback(() => {
+    const pc = pcRef.current;
+    pcRef.current = null;
+    pc?.close();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
   }, []);
 
-  function speakTextLocally(text: string) {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  const stopVoiceSession = useCallback(() => {
+    voiceSetup.current?.abort();
+    voiceSetup.current = null;
+    closeRealtimeMic();
+    const recognition = recognitionRef.current;
+    recognitionRef.current = null;
+    recognition?.abort();
+    utteranceRef.current = null;
+    window.speechSynthesis?.cancel();
+    lastSpokenId.current = null;
+    setVoiceActive(false);
+    setVoiceConnecting(false);
+    onMoodChange("idle");
+  }, [closeRealtimeMic, onMoodChange]);
+
+  useEffect(() => stopVoiceSession, [stopVoiceSession]);
+
+  const speakTextLocally = useCallback((text: string) => {
+    if (!window.speechSynthesis) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = 0.96;
+    utterance.pitch = 1.15;
+    utteranceRef.current = utterance;
+    // Stop the microphone from treating the buddy's own voice as a new turn.
+    streamRef.current?.getAudioTracks().forEach((track) => { track.enabled = false; });
+    recognitionRef.current?.abort();
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 0.96;
-    utter.pitch = 1.15;
-    utter.onstart = () => onMoodChange("speaking");
-    utter.onend = () => onMoodChange("idle");
-    window.speechSynthesis.speak(utter);
+    utterance.onstart = () => onMoodChange("speaking");
+    utterance.onend = utterance.onerror = () => {
+      if (utteranceRef.current !== utterance) return;
+      utteranceRef.current = null;
+      const stream = streamRef.current;
+      const recognition = recognitionRef.current;
+      stream?.getAudioTracks().forEach((track) => { track.enabled = true; });
+      if (recognition) startRecognition(recognition);
+      onMoodChange(stream || recognition ? "listening" : "idle");
+    };
+    window.speechSynthesis.speak(utterance);
+  }, [onMoodChange]);
+
+  useEffect(() => {
+    if (!voiceActive || !latestTutorId || !latestTutorText || lastSpokenId.current === latestTutorId) return;
+    lastSpokenId.current = latestTutorId;
+    speakTextLocally(latestTutorText);
+  }, [voiceActive, latestTutorId, latestTutorText, speakTextLocally]);
+
+  function sendTranscript(text: string) {
+    const transcript = text.trim();
+    if (!transcript || utteranceRef.current || sendingRef.current || voiceSending.current) return;
+    voiceSending.current = true;
+    void sendMessageRef.current(transcript).finally(() => {
+      voiceSending.current = false;
+    });
   }
 
-  function stopVoiceSession() {
-    if (pcRef.current) {
-      pcRef.current.close();
-      pcRef.current = null;
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.stop();
-      } catch {
-        // ignore
+  function startBrowserVoice() {
+    const speechWindow = window as Window & {
+      SpeechRecognition?: new () => BrowserRecognition;
+      webkitSpeechRecognition?: new () => BrowserRecognition;
+    };
+    const SpeechRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognition) throw new Error("Browser speech recognition unavailable");
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.lang = "en-US";
+    recognition.onresult = (event) => {
+      if (recognitionRef.current !== recognition) return;
+      for (let index = event.resultIndex; index < event.results.length; index++) {
+        const result = event.results[index];
+        if (result.isFinal) sendTranscript(result[0]?.transcript ?? "");
       }
-      recognitionRef.current = null;
+    };
+    recognition.onerror = (event) => {
+      if (recognitionRef.current !== recognition || ["aborted", "no-speech"].includes(event.error)) return;
+      stopVoiceSession();
+      setVoiceError("The microphone couldn't start. You can still type to your buddy.");
+    };
+    recognition.onend = () => {
+      if (recognitionRef.current === recognition && !utteranceRef.current) startRecognition(recognition);
+    };
+    recognition.start();
+    recognitionRef.current = recognition;
+  }
+
+  async function connectRealtimeMic(token: string, signal: AbortSignal) {
+    const pc = new RTCPeerConnection();
+    pcRef.current = pc;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (signal.aborted) stream.getTracks().forEach((track) => track.stop());
+    signal.throwIfAborted();
+    streamRef.current = stream;
+    const audioTracks = stream.getAudioTracks();
+    // Wait for the server to confirm it will transcribe without generating turns.
+    for (const track of audioTracks) {
+      track.enabled = false;
+      pc.addTrack(track, stream);
     }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setVoiceActive(false);
-    setVoiceModeLabel("READY");
-    onMoodChange("idle");
+
+    const events = pc.createDataChannel("oai-events");
+    events.onopen = () => {
+      events.send(JSON.stringify({
+        type: "session.update",
+        session: {
+          type: "realtime",
+          audio: {
+            input: {
+              transcription: { model: "gpt-4o-mini-transcribe", language: "en" },
+              turn_detection: { type: "server_vad", create_response: false, interrupt_response: false },
+            },
+          },
+        },
+      }));
+    };
+
+    const startupSignal = AbortSignal.any([signal, AbortSignal.timeout(10000)]);
+    const ready = new Promise<void>((resolve, reject) => {
+      startupSignal.addEventListener("abort", () => reject(startupSignal.reason), { once: true });
+      events.onmessage = ({ data }) => {
+        const event = JSON.parse(data) as { type: string; transcript?: string };
+        if (pcRef.current !== pc) return;
+        if (event.type === "session.updated") resolve();
+        if (event.type === "error") reject(new Error("Could not configure realtime transcription"));
+        if (event.type === "conversation.item.input_audio_transcription.completed" && event.transcript) {
+          sendTranscript(event.transcript);
+        }
+      };
+    });
+
+    await Promise.all([
+      ready,
+      (async () => {
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        const response = await fetch("https://api.openai.com/v1/realtime/calls", {
+          method: "POST",
+          body: offer.sdp,
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/sdp" },
+          signal: startupSignal,
+        });
+        if (!response.ok) throw new Error("Could not establish realtime voice");
+        await pc.setRemoteDescription({ type: "answer", sdp: await response.text() });
+      })(),
+    ]);
+    signal.throwIfAborted();
+    audioTracks.forEach((track) => { track.enabled = !utteranceRef.current; });
   }
 
   async function toggleVoiceMode() {
@@ -91,267 +240,203 @@ export function TutorChatPanel({
       return;
     }
 
+    const setup = new AbortController();
+    voiceSetup.current = setup;
     setVoiceConnecting(true);
+    setVoiceError("");
     try {
-      const res = await invokeDotBitEngine<{
-        ok: boolean;
-        mode: "openai_realtime" | "local_voice";
-        client_secret?: { value?: string };
-        message?: string;
-      }>({
-        action: "create_realtime_session",
-        companionName: companion.name,
-        studentName: companion.student_name,
-        topic: puzzle.topic,
-        problemSummary: puzzle.promptText,
-      });
-
-      if (res.mode === "openai_realtime" && res.client_secret?.value) {
-        // Live OpenAI Realtime WebRTC connection!
-        const pc = new RTCPeerConnection();
-        pcRef.current = pc;
-
-        const audioEl = new Audio();
-        audioEl.autoplay = true;
-        audioRef.current = audioEl;
-        pc.ontrack = (e) => {
-          audioEl.srcObject = e.streams[0];
-          onMoodChange("speaking");
-        };
-
-        const ms = await navigator.mediaDevices.getUserMedia({ audio: true });
-        streamRef.current = ms;
-        ms.getTracks().forEach((track) => pc.addTrack(track, ms));
-
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-
-        const sdpRes = await fetch("https://api.openai.com/v1/realtime?model=gpt-realtime", {
-          method: "POST",
-          body: offer.sdp,
-          headers: {
-            Authorization: `Bearer ${res.client_secret.value}`,
-            "Content-Type": "application/sdp",
-          },
+      let connected = false;
+      try {
+        const res = await invokeDotBitEngine<{
+          ok: boolean;
+          mode: "openai_realtime" | "local_voice";
+          client_secret?: { value?: string };
+        }>({
+          action: "create_realtime_session",
+          companionName: companion.name,
+          studentName: companion.student_name,
+          topic: puzzle.topic,
+          problemSummary: puzzle.promptText,
         });
-        const answerSdp = await sdpRes.text();
-        await pc.setRemoteDescription({ type: "answer", sdp: answerSdp });
-
-        setVoiceActive(true);
-        setVoiceModeLabel("OPENAI LIVE WEBRTC");
-        onMoodChange("listening");
-      } else {
-        // Seamless Local Voice Mode (Web Speech Recognition + SpeechSynthesis)
-        setVoiceActive(true);
-        setVoiceModeLabel("LOCAL VOICE · OPENAI READY");
-        onMoodChange("listening");
-
-        const latestTutor = [...messages].reverse().find((m) => m.role === "tutor");
-        if (latestTutor) {
-          speakTextLocally(latestTutor.content);
+        setup.signal.throwIfAborted();
+        if (res.mode === "openai_realtime" && res.client_secret?.value) {
+          await connectRealtimeMic(res.client_secret.value, setup.signal);
+          connected = true;
         }
-
-        const win = window as unknown as {
-          SpeechRecognition?: new () => {
-            continuous: boolean;
-            lang: string;
-            onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-            onerror: () => void;
-            start: () => void;
-            stop: () => void;
-          };
-          webkitSpeechRecognition?: new () => {
-            continuous: boolean;
-            lang: string;
-            onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-            onerror: () => void;
-            start: () => void;
-            stop: () => void;
-          };
-        };
-        const SpeechRec = win.SpeechRecognition || win.webkitSpeechRecognition;
-        if (SpeechRec) {
-          const rec = new SpeechRec();
-          rec.continuous = true;
-          rec.lang = "en-US";
-          rec.onresult = async (ev) => {
-            const last = ev.results[ev.results.length - 1];
-            const transcript = last?.[0]?.transcript?.trim();
-            if (transcript) {
-              const reply = await onSendMessage(transcript);
-              if (reply) speakTextLocally(reply);
-            }
-          };
-          rec.onerror = () => {};
-          try {
-            rec.start();
-            recognitionRef.current = rec;
-          } catch {
-            // Mic permission optional in headless/preview browsers
-          }
-        }
+      } catch {
+        if (setup.signal.aborted) return;
+        closeRealtimeMic();
       }
-    } catch {
+
+      if (!connected) startBrowserVoice();
       setVoiceActive(true);
-      setVoiceModeLabel("LOCAL VOICE");
       onMoodChange("listening");
+    } catch {
+      setVoiceError("The microphone couldn't start. You can still type to your buddy.");
     } finally {
-      setVoiceConnecting(false);
+      if (voiceSetup.current === setup) setVoiceConnecting(false);
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!draft.trim() || sending) return;
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault();
     const text = draft.trim();
+    if (!text || sending) return;
     setDraft("");
-    const reply = await onSendMessage(text);
-    if (voiceActive && reply) {
-      speakTextLocally(reply);
-    }
+    void onSendMessage(text);
   }
 
-  async function handleFollowUp(chip: string) {
-    if (sending) return;
-    const reply = await onSendMessage(chip);
-    if (voiceActive && reply) {
-      speakTextLocally(reply);
-    }
+  function handleFollowUp(chip: string) {
+    if (!sending) void onSendMessage(chip);
   }
 
-  const latestTutorMsg = [...messages].reverse().find((m) => m.role === "tutor");
   const followUps =
     latestTutorMsg && Array.isArray(latestTutorMsg.follow_ups) && latestTutorMsg.follow_ups.length > 0
       ? latestTutorMsg.follow_ups
       : ["Give me a gentle hint", "Count with me!", "Tell me a fun math story"];
 
-  return (
-    <div className="pixel-card rounded-3xl flex flex-col h-[640px] lg:h-[700px] overflow-hidden">
-      {/* Top Retro LCD Companion & OpenAI Live Voice Header */}
-      <div className="lcd-screen p-4 border-b-2 border-[#18181B] flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-16 h-16 rounded-2xl bg-[#0D1813] border-2 border-[#2EE59D]/50 flex items-center justify-center shrink-0">
-            <DotBitCreature species={companion.species} mood={mood} size={56} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="font-pixel text-sm text-white truncate">{companion.name}</span>
-              <span className="px-2 py-0.5 rounded-md bg-[#2EE59D]/20 text-[#2EE59D] font-pixel text-[10px]">
-                {mood.toUpperCase()}
-              </span>
-            </div>
-            <div className="text-xs text-emerald-200/80 font-mono truncate mt-0.5">
-              {voiceModeLabel}
-            </div>
-          </div>
-        </div>
+  const statusByMood: Record<BuddyMood, string> = {
+    idle: voiceActive ? "is listening" : "is here to help",
+    listening: "is listening",
+    speaking: "is talking",
+    thinking: "is thinking",
+    celebrating: "is so proud of you!",
+  };
 
-        <button
-          type="button"
-          disabled={voiceConnecting}
-          onClick={toggleVoiceMode}
-          className={`px-3.5 py-2.5 rounded-xl font-pixel text-[11px] pixel-btn inline-flex items-center gap-1.5 cursor-pointer shrink-0 ${
-            voiceActive
-              ? "bg-[#FF6B6B] text-white"
-              : "bg-[#2EE59D] hover:bg-[#22D68F] text-[#18181B]"
-          }`}
-        >
-          {voiceConnecting ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : voiceActive ? (
-            <MicOff className="w-3.5 h-3.5" />
-          ) : (
-            <Mic className="w-3.5 h-3.5" />
+  return (
+    <section
+      id="buddy-chat"
+      aria-label={`Chat with ${companion.name}`}
+      className="card flex flex-col overflow-hidden h-[680px] lg:h-[calc(100dvh-8rem)] lg:min-h-[620px] lg:max-h-[880px] lg:sticky lg:top-5 scroll-mt-4"
+    >
+      {/* The buddy on its dot-matrix stage */}
+      <div className="stage shrink-0">
+        <BuddyStage
+          cast={[{ species: companion.species, mood }]}
+          cols={27}
+          maxHeight={200}
+          className="w-full"
+          label={`${companion.name} ${statusByMood[mood]}`}
+        />
+        <div className="flex items-center justify-between gap-3 px-5 pb-4 pt-1">
+          <p className="min-w-0 truncate text-[17px] text-white/75 font-medium" aria-live="polite">
+            <span className="font-extrabold text-white">{companion.name}</span> {statusByMood[mood]}
+          </p>
+          {voiceActive && (
+            <span className="shrink-0 inline-flex items-center gap-2 h-7 px-3 rounded-full bg-white/10 text-white text-[13px] font-bold">
+              <span className="w-2 h-2 rounded-full bg-coral" />
+              Voice on
+            </span>
           )}
-          {voiceActive ? "STOP VOICE" : "TALK LIVE"}
-        </button>
+        </div>
       </div>
 
-      {/* Chat Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#FAF7EC]">
+      {/* Conversation */}
+      <div ref={scrollRef} role="log" className="relative flex-1 overflow-y-auto px-4 py-4 space-y-3">
+        {messages.length === 0 && !sending && (
+          <p className="pt-6 pb-3 text-center text-[17px] font-bold text-ink-2 px-6">
+            Say hi to {companion.name}! Tap a question, or press the microphone and talk.
+          </p>
+        )}
+
         {messages.map((msg) => {
           const isTutor = msg.role === "tutor";
           return (
-            <div
-              key={msg.id}
-              className={`flex ${isTutor ? "justify-start" : "justify-end"}`}
-            >
-              <div
-                className={`max-w-[88%] rounded-2xl px-4 py-3 border-2 border-[#18181B] text-base leading-snug ${
+            <div key={msg.id} className={`flex items-end gap-1.5 ${isTutor ? "" : "justify-end"}`}>
+              <p
+                className={`max-w-[84%] px-4 py-3 text-[17px] leading-[1.45] rounded-[1.375rem] ${
                   isTutor
-                    ? "bg-white text-[#18181B] shadow-[3px_3px_0_#18181B]"
-                    : "bg-[#FFD166] text-[#18181B] shadow-[3px_3px_0_#18181B] font-medium"
+                    ? "bg-mist text-ink font-medium rounded-bl-md"
+                    : "bg-buddy text-ink font-bold rounded-br-md"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <span className="font-pixel text-[10px] text-slate-500">
-                    {isTutor ? companion.name.toUpperCase() : companion.student_name.toUpperCase()}
-                  </span>
-                  {isTutor && (
-                    <button
-                      type="button"
-                      onClick={() => speakTextLocally(msg.content)}
-                      title="Read aloud"
-                      className="text-slate-500 hover:text-[#18181B] cursor-pointer"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-                <p>{msg.content}</p>
-              </div>
+                <span className="sr-only">{isTutor ? companion.name : companion.student_name}: </span>
+                {msg.content}
+              </p>
+              {isTutor && (
+                <button
+                  type="button"
+                  onClick={() => speakTextLocally(msg.content)}
+                  aria-label="Read this out loud"
+                  title="Read this out loud"
+                  className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-ink-2 hover:bg-mist hover:text-ink cursor-pointer transition-colors"
+                >
+                  <Volume2 className="w-5 h-5" />
+                </button>
+              )}
             </div>
           );
         })}
 
+        {/* Things to ask next, offered right under the buddy's latest line */}
+        {!sending && (
+          <div className="flex flex-wrap gap-2 pt-1 pb-1.5">
+            {followUps.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => handleFollowUp(chip)}
+                className="key key-white min-h-10 px-3.5 py-2 rounded-full text-[15px] font-bold leading-tight text-left"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
+        )}
+
         {sending && (
-          <div className="flex justify-start">
-            <div className="rounded-2xl px-4 py-2.5 bg-white border-2 border-[#18181B] font-pixel text-xs text-slate-600 inline-flex items-center gap-2">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#10B981]" />
-              {companion.name.toUpperCase()} IS THINKING...
+          <div className="flex">
+            <div className="px-5 py-4 rounded-[1.375rem] rounded-bl-md bg-mist text-ink-2">
+              <HopDots />
+              <span className="sr-only">{companion.name} is thinking</span>
             </div>
           </div>
         )}
       </div>
 
-      {/* Follow-Up Question Chips */}
-      <div className="px-4 py-3 bg-[#F3EDD9] border-t-2 border-[#18181B] space-y-2.5">
-        <div className="flex items-center gap-1.5 font-pixel text-[10px] text-slate-600">
-          <Sparkles className="w-3 h-3 text-[#10B981]" />
-          FOLLOW UP QUESTIONS
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {followUps.map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              disabled={sending}
-              onClick={() => handleFollowUp(chip)}
-              className="px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCFCE7] border-2 border-[#18181B] shadow-[2px_2px_0_#18181B] text-xs font-bold text-[#18181B] transition cursor-pointer disabled:opacity-60"
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-
-        {/* Text Composer */}
-        <form onSubmit={handleSubmit} className="flex gap-2 pt-1">
+      {/* Composer */}
+      <div className="border-t border-line px-4 pt-4 pb-5">
+        {voiceError && <p role="status" className="mb-2 text-[14px] text-ink-2">{voiceError}</p>}
+        <form onSubmit={handleSubmit} className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={voiceConnecting}
+            onClick={toggleVoiceMode}
+            aria-pressed={voiceActive}
+            aria-label={voiceActive ? "Stop talking" : `Talk to ${companion.name}`}
+            title={voiceActive ? "Stop talking" : `Talk to ${companion.name}`}
+            className={`key shrink-0 w-[52px] h-[52px] rounded-full ${
+              voiceActive ? "key-white text-coral-edge anim-pulse-ring" : "key-buddy"
+            }`}
+          >
+            {voiceConnecting ? (
+              <Loader2 className="w-6 h-6 animate-spin" />
+            ) : voiceActive ? (
+              <Square className="w-5 h-5 fill-current" />
+            ) : (
+              <Mic className="w-6 h-6" />
+            )}
+          </button>
           <input
+            id="buddy-message"
             type="text"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder={`Ask ${companion.name} anything...`}
-            className="flex-1 px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#18181B] text-sm font-medium text-[#18181B] focus:outline-none focus:ring-2 focus:ring-[#2EE59D]"
+            placeholder={`Ask ${companion.name} anything`}
+            aria-label={`Message ${companion.name}`}
+            autoComplete="off"
+            className="field flex-1 min-w-0 rounded-full px-5"
           />
           <button
             type="submit"
             disabled={sending || !draft.trim()}
-            className="px-4 py-2.5 rounded-xl bg-[#2EE59D] hover:bg-[#22D68F] text-[#18181B] pixel-btn cursor-pointer disabled:opacity-50"
+            aria-label="Send"
+            className="key key-ink shrink-0 w-[52px] h-[52px] rounded-full"
           >
-            <Send className="w-4 h-4" />
+            <ArrowUp className="w-6 h-6" />
           </button>
         </form>
       </div>
-    </div>
+    </section>
   );
 }
