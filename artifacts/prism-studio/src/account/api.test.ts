@@ -173,6 +173,112 @@ test("'delete everything' offline tells the UI it's pending too", async () => {
   assert.deepEqual(api.pendingDeletions(), { account: false, family: true });
 });
 
+// QA round 2, finding 1: coming back online didn't sync.
+function autoSync(opts: { signedIn?: boolean } = {}) {
+  const win = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  let now = 1_000_000;
+  const stop = sync.installAutoSync(win, doc, { now: () => now, signedIn: () => opts.signedIn ?? true });
+  return {
+    online: () => win.dispatchEvent(new Event("online")),
+    visible: () => doc.dispatchEvent(new Event("visibilitychange")),
+    advance: (ms: number) => (now += ms),
+    stop,
+  };
+}
+
+test("QA2 #1: a night played offline is sent when the browser comes back online, with no reload or new change", async () => {
+  const { server } = await fresh();
+  const mina = await api.saveChild({ name: "Mina", buddy: "pip" });
+  await api.syncNow();
+  const auto = autoSync();
+  server.offline = true;
+  const { updateChild } = await import("../session/store.ts");
+  updateChild(mina.id, (c: { nights: number[] }) => ({ nights: [...c.nights, 20812], notes: [note(20812, "2026-12-24T20:00:00Z")] }));
+  await api.syncNow().catch(() => {});
+  assert.notEqual(api.syncState(), "idle");
+  server.offline = false;
+  auto.online();
+  await wait(100);
+  await sync.settle();
+  auto.stop();
+  assert.equal(server.tables.child_nights.length, 1);
+  assert.equal(server.tables.child_notes.length, 1);
+  assert.equal(api.syncState(), "idle");
+});
+
+test("QA2 #1: back in view after a failed sync, it tries again, waiting longer after each failure", async () => {
+  const { server } = await fresh();
+  await api.saveChild({ name: "Mina", buddy: "pip" });
+  const auto = autoSync();
+  server.offline = true;
+  await api.syncNow().catch(() => {});
+  const pulls = () => server.calls.length;
+  // Seen again at once: too soon after the failure, nothing is sent.
+  let before = pulls();
+  auto.visible();
+  await wait(50);
+  assert.equal(pulls(), before, "no retry inside the first 5 s");
+  // After 5 s: one retry, which fails again (still offline).
+  auto.advance(5_000);
+  auto.visible();
+  await wait(50);
+  await sync.settle();
+  assert.ok(pulls() > before, "retried after the wait");
+  // The next wait is longer: 5 s more is not enough, 10 s is.
+  before = pulls();
+  auto.advance(5_000);
+  auto.visible();
+  await wait(50);
+  assert.equal(pulls(), before, "second wait is longer");
+  auto.advance(5_000);
+  server.offline = false;
+  auto.visible();
+  await wait(100);
+  await sync.settle();
+  auto.stop();
+  assert.equal(server.tables.children.length, 1);
+  assert.equal(api.syncState(), "idle");
+  // Once it worked, being seen again doesn't sync again.
+  before = pulls();
+  const again = autoSync();
+  again.visible();
+  await wait(50);
+  again.stop();
+  assert.equal(pulls(), before);
+});
+
+test("QA2 #1: a flaky connection can't keep the sync busy, and the reconnect can't start the endless loop", async () => {
+  const { server } = await fresh();
+  await api.saveChild({ name: "Mina", buddy: "pip" });
+  await api.syncNow();
+  const auto = autoSync();
+  const off = api.onDeviceChange(() => void api.listChildren());
+  const before = passes(server);
+  // Twenty quick "online" and "visible" events in a row.
+  for (let i = 0; i < 20; i++) {
+    auto.online();
+    auto.visible();
+  }
+  await wait(200);
+  await sync.settle();
+  off();
+  auto.stop();
+  assert.ok(passes(server) - before <= 2, `${passes(server) - before} passes`);
+  assert.equal(api.syncState(), "idle");
+});
+
+test("QA2 #1: signed out, coming back online sends nothing", async () => {
+  const { server } = await fresh(null);
+  await api.saveChild({ name: "Mina", buddy: "pip" });
+  const auto = autoSync({ signedIn: false });
+  auto.online();
+  auto.visible();
+  await wait(50);
+  auto.stop();
+  assert.deepEqual(server.calls, []);
+});
+
 test("regression #15: no birth year anywhere", async () => {
   await fresh(null);
   const c = await api.saveChild({ name: "Mina", buddy: "pip", birthYear: 2020 } as never);

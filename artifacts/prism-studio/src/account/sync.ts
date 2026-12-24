@@ -2,7 +2,7 @@
 // of its own save. Screens listening to the device (onDeviceChange) hear the sync's save; anything
 // they do in response must not start another pass, and here it can't.
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
-import { saveDevice, type Device } from "../session/store.ts";
+import { saveDevice, signedInHere, type Device } from "../session/store.ts";
 import { SyncRestart, syncOnce } from "./syncCore.ts";
 
 export type SyncState = "idle" | "syncing" | "offline" | "error";
@@ -27,6 +27,12 @@ let again = false;
 /** True while the sync writes the device itself. */
 let ownSave = false;
 let lastDone = 0;
+/** Failed passes in a row, and when the page coming back into view may try again. */
+let failures = 0;
+let retryAt = 0;
+const RETRY_FIRST_MS = 5_000;
+const RETRY_MAX_MS = 5 * 60_000;
+let clock: () => number = Date.now;
 /** Bumped by stop(), so a pass started before it can tell. */
 let generation = 0;
 
@@ -71,8 +77,12 @@ export function syncNow(): Promise<void> {
         }
       } while (again);
       lastDone = Date.now();
+      failures = 0;
+      retryAt = 0;
       setState("idle");
     } catch (err) {
+      failures++;
+      retryAt = clock() + Math.min(RETRY_FIRST_MS * 2 ** (failures - 1), RETRY_MAX_MS);
       setState(typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "error");
       throw err;
     } finally {
@@ -107,3 +117,41 @@ export async function settle(): Promise<void> {
   generation++;
   await running?.catch(() => {});
 }
+
+// ---------------------------------------------------------------------------
+// Catching up by itself
+// ---------------------------------------------------------------------------
+
+interface Events {
+  addEventListener(type: string, listener: () => void): void;
+  removeEventListener(type: string, listener: () => void): void;
+}
+
+/**
+ * Sync when the browser comes back online, and when the page comes back into view after a sync
+ * failed (no sooner than 5 s after the failure, then 10 s, 20 s... up to 5 min, so a flaky connection
+ * can't keep it busy). Only while a parent is signed in on this device. Returns a function that stops it.
+ */
+export function installAutoSync(
+  win: Events,
+  doc: Events & { visibilityState: string },
+  opts: { now?: () => number; signedIn?: () => boolean } = {},
+): () => void {
+  if (opts.now) clock = opts.now;
+  const signedIn = opts.signedIn ?? signedInHere;
+  const onOnline = () => {
+    if (signedIn()) scheduleSync(0);
+  };
+  const onVisible = () => {
+    if (doc.visibilityState !== "visible" || !signedIn()) return;
+    if ((state === "error" || state === "offline") && !running && clock() >= retryAt) scheduleSync(0);
+  };
+  win.addEventListener("online", onOnline);
+  doc.addEventListener("visibilitychange", onVisible);
+  return () => {
+    win.removeEventListener("online", onOnline);
+    doc.removeEventListener("visibilitychange", onVisible);
+  };
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined") installAutoSync(window, document);

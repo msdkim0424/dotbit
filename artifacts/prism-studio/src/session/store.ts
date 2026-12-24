@@ -526,7 +526,7 @@ export function parkedFamilies(): { accountId: string; children: { name: string 
 
 // When a parent has signed in on this device, a save also wakes the account sync. The sync code
 // (and Supabase) is only loaded then, so playing signed out costs nothing extra.
-function signedInHere(): boolean {
+export function signedInHere(): boolean {
   try {
     const ls = globalThis.localStorage;
     if (!ls) return false;
@@ -543,6 +543,12 @@ function signedInHere(): boolean {
 function wakeSync(delayMs?: number): void {
   if (typeof window === "undefined" || !signedInHere()) return;
   void import("../account/sync.ts").then((m) => m.scheduleSync(delayMs)).catch(() => {
-    // Offline or the chunk failed to load: the next save or sign-in tries again.
+    // Offline or the chunk failed to load: the next save, sign-in or reconnect tries again.
   });
+}
+
+// Back online: send what was saved while offline (a whole night played on a plane, say). This lives
+// here, not only in account/sync.ts, so a /play page that hasn't loaded the sync code yet still wakes it.
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("online", () => wakeSync(0));
 }
