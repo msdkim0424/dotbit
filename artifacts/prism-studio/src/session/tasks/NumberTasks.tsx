@@ -223,17 +223,17 @@ export function CompareTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"co
           if (!d.correct) setTried([...tried, key]);
           onAnswer(d);
         }}
-        className={`key flex-1 min-h-[200px] sm:min-h-[260px] rounded-[1.75rem] p-4 ${out ? "key-wrong anim-shake" : "key-white"} session-still`}>
+        className={`key flex-1 min-w-0 min-h-[180px] sm:min-h-[220px] rounded-[1.75rem] px-3 py-6 sm:px-5 sm:py-8 ${out ? "key-wrong anim-shake" : "key-white"} session-still`}>
         {numerals ? (
           <span className={`text-[96px] sm:text-[140px] font-black leading-none tabular-nums ${counting !== null && counting >= count ? "text-buddy" : ""}`}>{count}</span>
         ) : (
-          <span className={`w-full h-full flex flex-wrap content-center ${wide ? "justify-around gap-x-3 gap-y-10" : "justify-center gap-1 max-w-[12.5rem] mx-auto"}`}>
+          <span className={`w-full flex flex-wrap content-center items-center ${wide ? "justify-around gap-x-3 gap-y-8 sm:gap-y-10" : `justify-center gap-1 mx-auto ${big ? "max-w-[18rem]" : "max-w-[12.5rem]"}`}`}>
             {Array.from({ length: count }, (_, i) => {
               const isPaired = phase === "together" && i < paired && i < Math.min(a, b);
               const extra = leftover && i >= Math.min(a, b);
               return (
                 <span key={i} className={`rounded-xl ${isPaired ? "bg-buddy-tint shadow-[inset_0_0_0_2.5px_var(--buddy)]" : ""} ${extra ? "anim-pulse-ring bg-sun-tint" : ""}`}>
-                  <PixelToken token={token} size={wide ? (big ? 76 : 56) : big ? 58 : 44} />
+                  <PixelToken token={token} size={wide ? (big ? 88 : 56) : big ? 72 : 44} />
                 </span>
               );
             })}
@@ -244,9 +244,12 @@ export function CompareTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"co
   }
 
   return (
-    <div className="tray flex-1 min-h-[260px] p-4 sm:p-5 flex items-stretch gap-3 sm:gap-5">
-      {side("a", a)}
-      {side("b", b)}
+    <div className="tray flex-1 min-h-[260px] p-4 sm:p-5 flex items-center justify-center">
+      {/* The two cards grow with what is on them (both as tall as the fuller one), not with the screen. */}
+      <div className="w-full max-w-[46rem] flex items-stretch gap-3 sm:gap-5">
+        {side("a", a)}
+        {side("b", b)}
+      </div>
     </div>
   );
 }
