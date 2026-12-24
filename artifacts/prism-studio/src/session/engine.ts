@@ -4,33 +4,56 @@
 // 2. applyResult: what they know now. Three rules come from FiveStudy: a right answer after help doesn't count as
 //    knowing; nothing counts as learned until it is right again on a later day; reviews come after 1, 3, 7, 14, 30 days.
 // 3. nextSkill / makeItem: what to do next. A miss comes straight back with new numbers, then again tomorrow.
+//    A child who has never missed in a strand skips ahead, so a six-year-old isn't kept counting to three.
 
 import {
+  ALL_WORDS,
+  DIGRAPH_WORDS,
+  DIGRAPHS,
+  FIRST_SET,
   FOUR_SOUND_WORDS,
+  LETTER_GROUPS,
   LETTERS,
+  LISTEN_WORDS,
+  LOOKALIKES,
   MIRRORS,
+  NUMBERS,
   READABLE_WORDS,
+  SIGHT_WORDS,
+  SOUNDS_SAME,
   THREE_SOUND_WORDS,
   TWO_SOUND_WORDS,
+  graphemesOf,
   type LetterForm,
+  type SightWord,
   type Word,
 } from "./content.ts";
 
 export type Strand = "math" | "read" | "write";
 export type SkillId =
-  | "count"
-  | "add-see"
-  | "add-cover"
-  | "sounds-2"
-  | "first-letter"
-  | "sounds-3"
-  | "read-word"
-  | "write-letter";
+  // Math
+  | "count" | "subitize" | "compare" | "one-more" | "one-less" | "add-see" | "count-20" | "add-cover"
+  | "take-see" | "bonds-5" | "take-cover" | "bonds-10" | "make-ten"
+  // Reading
+  | "sounds-2" | "first-sound" | "first-letter" | "sounds-3" | "last-sound" | "read-word" | "sight-words"
+  | "digraph" | "read-digraph" | "read-blend"
+  // Writing
+  | "write-letter" | "write-letter-2" | "write-number";
 
+/**
+ * Each strand is one ladder, easiest first. Skills already saved on devices keep their names and their order
+ * relative to each other; new ones slot in between.
+ */
 export const LADDERS: Record<Strand, SkillId[]> = {
-  math: ["count", "add-see", "add-cover"],
-  read: ["sounds-2", "first-letter", "sounds-3", "read-word"],
-  write: ["write-letter"],
+  math: [
+    "count", "subitize", "compare", "one-more", "one-less", "add-see", "count-20", "add-cover",
+    "take-see", "bonds-5", "take-cover", "bonds-10", "make-ten",
+  ],
+  read: [
+    "sounds-2", "first-sound", "first-letter", "sounds-3", "last-sound", "read-word", "sight-words",
+    "digraph", "read-digraph", "read-blend",
+  ],
+  write: ["write-letter", "write-letter-2", "write-number"],
 };
 export const ALL_SKILLS: SkillId[] = [...LADDERS.math, ...LADDERS.read, ...LADDERS.write];
 
@@ -41,30 +64,94 @@ export function strandOf(skill: SkillId): Strand {
 
 export type Finding =
   // Right answers: how they got there
-  | "knew-it" | "in-head" | "count-on" | "count-all" | "heard-all" | "read-it" | "wrote-it"
+  | "knew-it" | "in-head" | "count-on" | "count-all" | "heard-all" | "read-it" | "wrote-it" | "saw-it" | "used-ten"
   // Counting and adding
   | "double-count" | "skipped-one" | "one-group" | "only-visible" | "recount-start" | "off-by-one" | "guess"
+  // One more, one less, taking away
+  | "no-change" | "wrong-way" | "counted-gone" | "count-back-start"
+  // Comparing, number bonds, teens
+  | "looks-bigger" | "more-for-fewer" | "gave-part" | "gave-whole" | "stopped-at-ten"
   // Sounds and reading
-  | "whole-word" | "two-chunks" | "missed-sound" | "extra-sound" | "hears-end" | "mirror" | "letter-mixup"
-  | "first-letter-only" | "end-only" | "picture-guess"
+  | "whole-word" | "two-chunks" | "missed-sound" | "extra-sound" | "hears-end" | "hears-start" | "sound-mixup"
+  | "mirror" | "letter-mixup" | "half-digraph" | "first-letter-only" | "end-only" | "picture-guess" | "word-flip"
   // Writing
   | "starts-low" | "backwards" | "lost-path";
 
 export type Item =
   | { kind: "count"; skill: "count"; n: number }
+  /** Dots shown for a moment, then hidden: how many without counting? */
+  | { kind: "flash"; skill: "subitize"; n: number; pattern: "dice" | "frame" | "line"; ms: number }
+  /** Two groups (or two numbers): which is more, or which is fewer? */
+  | { kind: "compare"; skill: "compare"; a: number; b: number; ask: "more" | "fewer"; spread: "a" | "b" | null; numerals: boolean }
+  /** One more or one less than n, shown as dots, under a cup, or as a bare number. */
+  | { kind: "step"; skill: "one-more" | "one-less"; n: number; show: "dots" | "cup" | "number" }
   | { kind: "add"; skill: "add-see" | "add-cover"; a: number; b: number }
+  /** A full ten and some more. */
+  | { kind: "teen"; skill: "count-20"; n: number }
+  /** n were there and k went away. */
+  | { kind: "take"; skill: "take-see" | "take-cover"; n: number; k: number }
+  /** A five or ten frame with `part` filled: how many more to fill it? */
+  | { kind: "bond"; skill: "bonds-5" | "bonds-10"; whole: 5 | 10; part: number }
+  /** a + b across ten, with a ten frame to fill first. */
+  | { kind: "make-ten"; skill: "make-ten"; a: number; b: number }
   | { kind: "sounds"; skill: "sounds-2" | "sounds-3"; word: Word }
-  | { kind: "letter"; skill: "first-letter"; word: Word; options: string[] }
-  | { kind: "read"; skill: "read-word"; word: Word; options: Word[] }
-  | { kind: "write"; skill: "write-letter"; form: LetterForm; level: number };
+  /** Which picture starts (or ends) with the same sound as this one? */
+  | { kind: "match"; skill: "first-sound" | "last-sound"; word: Word; options: Word[] }
+  | { kind: "letter"; skill: "first-letter" | "digraph"; word: Word; options: string[] }
+  | { kind: "read"; skill: "read-word" | "read-digraph" | "read-blend"; word: Word; options: Word[] }
+  /** Hear a word, find it written. */
+  | { kind: "sight"; skill: "sight-words"; word: SightWord; options: string[] }
+  | { kind: "write"; skill: "write-letter" | "write-letter-2" | "write-number"; form: LetterForm; level: number };
 
 export function itemKey(item: Item): string {
   switch (item.kind) {
     case "count": return `count:${item.n}`;
+    case "flash": return `subitize:${item.n}:${item.pattern}`;
+    case "compare": return `compare:${item.a}-${item.b}:${item.ask}${item.numerals ? ":n" : ""}`;
+    case "step": return `${item.skill}:${item.n}`;
     case "add": return `${item.skill}:${item.a}+${item.b}`;
-    case "write": return `write:${item.form.letter}`;
+    case "teen": return `count-20:${item.n}`;
+    case "take": return `${item.skill}:${item.n}-${item.k}`;
+    case "bond": return `${item.skill}:${item.part}`;
+    case "make-ten": return `make-ten:${item.a}+${item.b}`;
+    case "write": return `${item.skill === "write-number" ? "number" : "write"}:${item.form.letter}`;
+    case "sight": return `sight:${item.word.text}`;
     default: return `${item.skill}:${item.word.text}`;
   }
+}
+
+/** The right answer: a number, a side, a letter chunk or a word. */
+export function answerOf(item: Item): number | string | null {
+  switch (item.kind) {
+    case "count":
+    case "flash":
+    case "teen": return item.n;
+    case "add":
+    case "make-ten": return item.a + item.b;
+    case "step": return item.n + (item.skill === "one-more" ? 1 : -1);
+    case "take": return item.n - item.k;
+    case "bond": return item.whole - item.part;
+    case "compare": {
+      const bigger = item.a > item.b ? "a" : "b";
+      return item.ask === "more" ? bigger : bigger === "a" ? "b" : "a";
+    }
+    case "sounds": return item.word.sounds.length;
+    case "letter": return graphemesOf(item.word)[0];
+    case "match": {
+      const at = item.skill === "first-sound" ? 0 : -1;
+      return item.options.find((o) => o.text !== item.word.text && o.sounds.at(at) === item.word.sounds.at(at))?.text ?? null;
+    }
+    case "read": return item.word.text;
+    case "sight": return item.word.text;
+    case "write": return null;
+  }
+}
+
+/** Number keys an item needs: up to 10, or up to 20 for the teens. */
+export function keysFor(item: Item): number {
+  if (item.kind === "teen" || item.kind === "make-ten" || (item.kind === "step" && item.show === "number")) return 20;
+  const answer = answerOf(item);
+  return typeof answer === "number" && answer > 10 ? 20 : 10;
 }
 
 // ---------------------------------------------------------------------------
@@ -94,10 +181,12 @@ const tapSummary = (taps: Tap[]) => {
   };
 };
 
+const rightNoTouch = (ms: number): Finding => (ms < QUICK_MS ? "knew-it" : "in-head");
+
 export function diagnoseCount(n: number, taps: Tap[], answer: number, ms: number): Diagnosis {
   const t = tapSummary(taps);
   if (answer === n) {
-    if (t.unique === 0) return { correct: true, finding: ms < QUICK_MS ? "knew-it" : "in-head" };
+    if (t.unique === 0) return { correct: true, finding: rightNoTouch(ms) };
     return { correct: true, finding: "count-all" };
   }
   if (t.repeats > 0 && answer > n) return { correct: false, finding: "double-count" };
@@ -116,7 +205,7 @@ export function diagnoseAdd(
   const sum = a + b;
   const t = tapSummary(taps);
   if (answer === sum) {
-    if (t.unique === 0) return { correct: true, finding: ms < QUICK_MS ? "knew-it" : "in-head" };
+    if (t.unique === 0) return { correct: true, finding: rightNoTouch(ms) };
     if (covered) return { correct: true, finding: "count-on" };
     // Touching only one group means the other one was already a number in their head.
     const oneGroupOnly = (t.a === 0 && t.b === b) || (t.b === 0 && t.a === a);
@@ -137,6 +226,101 @@ export function diagnoseAdd(
   return { correct: false, finding: "off-by-one" };
 }
 
+/** Dots seen for a moment. Right with no second look: they saw the amount, they didn't count it. */
+export function diagnoseFlash(n: number, answer: number, peeks: number): Diagnosis {
+  if (answer === n) return { correct: true, finding: peeks === 0 ? "saw-it" : "in-head" };
+  return { correct: false, finding: Math.abs(answer - n) === 1 ? "off-by-one" : "guess" };
+}
+
+/** Which side they chose. Picking the group that takes up more room is the classic slip at four and five. */
+export function diagnoseCompare(item: Extract<Item, { kind: "compare" }>, picked: "a" | "b"): Diagnosis {
+  if (picked === answerOf(item)) return { correct: true, finding: "knew-it" };
+  if (item.spread && picked === item.spread) return { correct: false, finding: "looks-bigger" };
+  if (item.ask === "fewer") return { correct: false, finding: "more-for-fewer" };
+  return { correct: false, finding: "guess" };
+}
+
+export function diagnoseStep(item: Extract<Item, { kind: "step" }>, taps: Tap[], answer: number, ms: number): Diagnosis {
+  const dir = item.skill === "one-more" ? 1 : -1;
+  const t = tapSummary(taps);
+  if (answer === item.n + dir) return { correct: true, finding: t.unique > 0 ? "count-all" : rightNoTouch(ms) };
+  if (answer === item.n) return { correct: false, finding: "no-change" };
+  if (answer === item.n - dir) return { correct: false, finding: "wrong-way" };
+  if (t.unique === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: "off-by-one" };
+}
+
+/** Taps: group "a" are the ones that stay, group "b" the ones that went away. */
+export function diagnoseTake(item: Extract<Item, { kind: "take" }>, taps: Tap[], answer: number, ms: number): Diagnosis {
+  const { n, k } = item;
+  const left = n - k;
+  const covered = item.skill === "take-cover";
+  const t = tapSummary(taps);
+  if (answer === left) {
+    if (t.unique === 0) return { correct: true, finding: rightNoTouch(ms) };
+    // Counting back on the ones leaving, from the number in the cup, is the same trick as counting on.
+    if (covered) return { correct: true, finding: t.b > 0 ? "count-on" : "in-head" };
+    return { correct: true, finding: t.a === left && t.b === 0 ? "count-all" : "in-head" };
+  }
+  if (answer === n) return { correct: false, finding: "no-change" };
+  if (answer === k) return { correct: false, finding: "counted-gone" };
+  if (answer === n + k) return { correct: false, finding: "wrong-way" };
+  // 7 in the cup, 2 hop out: "seven, six" lands on 6. The starting number was counted as one of the leavers.
+  if (covered && answer === left + 1) return { correct: false, finding: "count-back-start" };
+  if (!covered && t.repeats > 0 && answer > left) return { correct: false, finding: "double-count" };
+  if (!covered && t.a > 0 && t.a < left && answer === t.a) return { correct: false, finding: "skipped-one" };
+  if (t.unique === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: "off-by-one" };
+}
+
+/** `filled`: empty squares they touched to fill in before answering. */
+export function diagnoseBond(item: Extract<Item, { kind: "bond" }>, filled: number, answer: number, ms: number): Diagnosis {
+  const missing = item.whole - item.part;
+  if (answer === missing) return { correct: true, finding: filled > 0 ? "count-all" : rightNoTouch(ms) };
+  if (answer === item.part) return { correct: false, finding: "gave-part" };
+  if (answer === item.whole) return { correct: false, finding: "gave-whole" };
+  if (filled === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: Math.abs(answer - missing) === 1 ? "off-by-one" : "guess" };
+}
+
+/** Taps: group "a" are the ten in the full frame, group "b" the ones after it. */
+export function diagnoseTeen(n: number, taps: Tap[], answer: number, ms: number): Diagnosis {
+  const extra = n - 10;
+  const t = tapSummary(taps);
+  if (answer === n) {
+    if (t.unique === 0) return { correct: true, finding: rightNoTouch(ms) };
+    // Only the ones after the ten: the full frame was already "ten" in their head.
+    if (t.a === 0 && t.b === extra) return { correct: true, finding: "used-ten" };
+    return { correct: true, finding: t.unique >= n ? "count-all" : "in-head" };
+  }
+  if (answer === 10) return { correct: false, finding: "stopped-at-ten" };
+  if (answer === extra) return { correct: false, finding: "one-group" };
+  if (t.repeats > 0 && answer > n) return { correct: false, finding: "double-count" };
+  if (t.unique > 0 && t.unique < n && answer === t.unique) return { correct: false, finding: "skipped-one" };
+  if (t.unique === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: "off-by-one" };
+}
+
+/** `moved`: counters slid into the first frame. `counted`: the rest touched one by one. */
+export function diagnoseMakeTen(
+  item: Extract<Item, { kind: "make-ten" }>,
+  moved: number,
+  counted: number,
+  answer: number,
+  ms: number
+): Diagnosis {
+  const sum = item.a + item.b;
+  if (answer === sum) {
+    if (moved >= 10 - item.a) return { correct: true, finding: "used-ten" };
+    if (moved === 0 && counted === 0) return { correct: true, finding: rightNoTouch(ms) };
+    return { correct: true, finding: "count-all" };
+  }
+  if (answer === 10) return { correct: false, finding: "stopped-at-ten" };
+  if (answer === item.a || answer === item.b) return { correct: false, finding: "one-group" };
+  if (Math.abs(answer - sum) === 1) return { correct: false, finding: "off-by-one" };
+  return { correct: false, finding: "guess" };
+}
+
 export function diagnoseSounds(word: Word, lit: number): Diagnosis {
   const n = word.sounds.length;
   if (lit === n) return { correct: true, finding: "heard-all" };
@@ -145,19 +329,65 @@ export function diagnoseSounds(word: Word, lit: number): Diagnosis {
   return { correct: false, finding: lit === 2 && n === 3 ? "two-chunks" : "missed-sound" };
 }
 
+/** Matching by sound, not by letter: cat and kite start the same. */
+export function diagnoseMatch(item: Extract<Item, { kind: "match" }>, picked: Word): Diagnosis {
+  const first = item.skill === "first-sound";
+  const same = (x: Word, at: number) => x.sounds.at(at) === item.word.sounds.at(at);
+  if (picked.text !== item.word.text && same(picked, first ? 0 : -1)) return { correct: true, finding: "heard-all" };
+  if (first && same(picked, -1)) return { correct: false, finding: "hears-end" };
+  if (!first && same(picked, 0)) return { correct: false, finding: "hears-start" };
+  return { correct: false, finding: "sound-mixup" };
+}
+
+/** The letter that makes a word's last sound, when one plain letter does. */
+export function endLetter(word: Word): string | null {
+  const g = graphemesOf(word);
+  if (g.length === word.sounds.length) {
+    const last = g[g.length - 1];
+    if (last.length === 1) return last;
+    return ({ ck: "k", ll: "l", gg: "g", ss: "s", ff: "f" } as Record<string, string>)[last] ?? null;
+  }
+  const sound = word.sounds[word.sounds.length - 1];
+  return sound.length === 1 && word.text.endsWith(sound) ? sound : null;
+}
+
 export function diagnoseLetter(word: Word, picked: string): Diagnosis {
   const first = word.text[0];
   if (picked === first) return { correct: true, finding: "heard-all" };
   if (MIRRORS[first]?.includes(picked)) return { correct: false, finding: "mirror" };
-  if (picked === word.text[word.text.length - 1]) return { correct: false, finding: "hears-end" };
+  if (picked === endLetter(word)) return { correct: false, finding: "hears-end" };
   return { correct: false, finding: "letter-mixup" };
+}
+
+/** sh, ch, th: two letters, one sound. Choosing just the s of sh is the usual slip. */
+export function diagnoseDigraph(word: Word, picked: string): Diagnosis {
+  const first = graphemesOf(word)[0];
+  if (picked === first) return { correct: true, finding: "heard-all" };
+  if (picked === first[0]) return { correct: false, finding: "half-digraph" };
+  if ((DIGRAPHS as readonly string[]).includes(picked)) return { correct: false, finding: "sound-mixup" };
+  return { correct: false, finding: "letter-mixup" };
+}
+
+/** True when `short` is `long` with one letter taken out: fog in frog, ten in tent. */
+export function dropsOneLetter(long: string, short: string): boolean {
+  if (long.length !== short.length + 1) return false;
+  for (let i = 0; i < long.length; i++) if (long.slice(0, i) + long.slice(i + 1) === short) return true;
+  return false;
 }
 
 export function diagnoseRead(word: Word, picked: Word): Diagnosis {
   if (picked.text === word.text) return { correct: true, finding: "read-it" };
+  if (dropsOneLetter(word.text, picked.text)) return { correct: false, finding: "missed-sound" };
   if (picked.text[0] === word.text[0]) return { correct: false, finding: "first-letter-only" };
   if (picked.text.slice(-1) === word.text.slice(-1)) return { correct: false, finding: "end-only" };
   return { correct: false, finding: "picture-guess" };
+}
+
+export function diagnoseSight(word: SightWord, picked: string): Diagnosis {
+  if (picked === word.text) return { correct: true, finding: "read-it" };
+  if (picked.length > 1 && [...picked].reverse().join("") === word.text) return { correct: false, finding: "word-flip" };
+  if (picked[0].toLowerCase() === word.text[0].toLowerCase()) return { correct: false, finding: "first-letter-only" };
+  return { correct: false, finding: "guess" };
 }
 
 export interface StrokeTrace {
@@ -242,6 +472,20 @@ export function applyResult(state: SkillState | undefined, ev: Evidence): SkillS
 export const isSolid = (s: SkillState | undefined): boolean => !!s && s.step >= 0;
 export const isRemembered = (s: SkillState | undefined): boolean => !!s && s.step >= 1;
 
+/** The highest rung that is solid, or -1. Rungs below it that were never tried are taken as known. */
+export function topSolid(strand: Strand, progress: Progress): number {
+  const ladder = LADDERS[strand];
+  for (let i = ladder.length - 1; i >= 0; i--) if (isSolid(progress[ladder[i]])) return i;
+  return -1;
+}
+
+/** Where a child is on a strand: the rung they are working on now. */
+export function frontier(strand: Strand, progress: Progress): SkillId | null {
+  const ladder = LADDERS[strand];
+  const top = topSolid(strand, progress);
+  return ladder.find((id, i) => i > top && !isSolid(progress[id])) ?? null;
+}
+
 // ---------------------------------------------------------------------------
 // What to do next
 // ---------------------------------------------------------------------------
@@ -260,6 +504,15 @@ export interface LogEntry {
 export const SESSION_PLAN: Strand[] = [
   "math", "read", "math", "read", "write", "math", "read", "math", "read", "write", "math", "read",
 ];
+
+/** How far a child who has never missed jumps once a rung is solid. */
+const JUMP: Record<Strand, number> = { math: 3, read: 2, write: 1 };
+
+/** Never missed a first try on this strand, tonight or before: still finding where they belong. */
+function placing(strand: Strand, progress: Progress, mine: LogEntry[]): boolean {
+  const before = LADDERS[strand].flatMap((id) => progress[id]?.recent ?? []);
+  return before.every((e) => e.ok) && mine.every((e) => e.ok);
+}
 
 export function nextSkill(
   strand: Strand,
@@ -290,16 +543,32 @@ export function nextSkill(
   });
   if (due) return { skill: due, comeback: true };
 
-  // 3. The first rung they haven't got yet.
-  const rung = ladder.find((id) => !isSolid(progress[id]));
-  if (rung) return { skill: rung, comeback: false };
+  const top = topSolid(strand, progress);
 
-  // 4. All solid: whichever was practised longest ago.
+  // 3. Placement: every first try right so far. Finish the rung being tried, then leap ahead.
+  if (placing(strand, progress, mine)) {
+    const trying = ladder.find((id, i) => i > top && (progress[id]?.recent.length ?? 0) > 0 && !isSolid(progress[id]));
+    if (trying) return { skill: trying, comeback: false };
+    if (top === -1) return { skill: ladder[0], comeback: false };
+    if (top < ladder.length - 1) return { skill: ladder[Math.min(top + JUMP[strand], ladder.length - 1)], comeback: false };
+  }
+
+  // 4. The rung they're working on. After three in a row of it, one they know, as a breather.
+  const rung = frontier(strand, progress);
+  if (rung) {
+    const lastThree = mine.slice(-3);
+    if (top >= 0 && lastThree.length === 3 && lastThree.every((e) => e.skill === rung)) {
+      return { skill: ladder[top], comeback: false };
+    }
+    return { skill: rung, comeback: false };
+  }
+
+  // 5. All solid: whichever of the top rungs was practised longest ago.
   const lastSeen = (id: SkillId) => {
     const tonight = mine.map((e) => e.skill).lastIndexOf(id);
     return (progress[id]?.recent.at(-1)?.day ?? 0) * 100 + tonight;
   };
-  return { skill: [...ladder].sort((x, y) => lastSeen(x) - lastSeen(y))[0], comeback: false };
+  return { skill: [...ladder.slice(-4)].sort((x, y) => lastSeen(x) - lastSeen(y))[0], comeback: false };
 }
 
 export type Rng = () => number;
@@ -315,12 +584,135 @@ export function shuffle<T>(rng: Rng, list: T[]): T[] {
   return out;
 }
 
+/** Mostly the newest group, sometimes an older one, so earlier things stay fresh. */
+function fromLevels<T>(rng: Rng, groups: T[][], L: number): T {
+  const upTo = groups.slice(0, L + 1);
+  const newest = upTo[upTo.length - 1];
+  return rng() < 0.7 || upTo.length === 1 ? pick(rng, newest) : pick(rng, upTo.slice(0, -1).flat());
+}
+
+const VOWEL_SOUNDS = new Set(["a", "e", "i", "o", "u", "ee", "ie", "oa", "oo", "ow", "ai", "ar", "or", "er", "air", "uh"]);
+const firstLetterSound = (word: Word) => (word.text[0] === "c" ? "k" : word.text[0]);
+
+/** Words whose first letter plainly makes their first sound (no sh, ch, th, wh, kn). */
+const FIRST_LETTER_WORDS = ALL_WORDS.filter(
+  (x) => /^[a-z]/.test(x.text) && x.sounds[0] === firstLetterSound(x) && !/^(sh|ch|th|wh|kn|x)/.test(x.text)
+);
+
+function letterItem(rng: Rng, L: number): Item {
+  const groups = LETTER_GROUPS.map((g) => FIRST_LETTER_WORDS.filter((x) => g.includes(x.text[0])));
+  const word = fromLevels(rng, groups, L);
+  const first = word.text[0];
+  const options = new Set([first]);
+  if (MIRRORS[first] && L >= 1) options.add(pick(rng, MIRRORS[first]));
+  const end = endLetter(word);
+  // "k" and "c" make the same sound, and "s" can too: never offer one beside the other as a wrong answer.
+  const clash: Record<string, string[]> = { c: ["k", "s"], k: ["c"], s: ["c"] };
+  if (end && end !== first && !clash[first]?.includes(end)) options.add(end);
+  const known = LETTER_GROUPS.slice(0, L + 1).flat();
+  for (const x of shuffle(rng, known)) {
+    if (options.size >= 3) break;
+    if (!clash[first]?.includes(x)) options.add(x);
+  }
+  return { kind: "letter", skill: "first-letter", word, options: shuffle(rng, [...options]) };
+}
+
+function digraphItem(rng: Rng): Item {
+  const pool = ALL_WORDS.filter((x) => (DIGRAPHS as readonly string[]).includes(x.sounds[0]) && x.text.startsWith(x.sounds[0]));
+  const word = pick(rng, pool);
+  const first = word.sounds[0];
+  const other = pick(rng, DIGRAPHS.filter((d) => d !== first));
+  return { kind: "letter", skill: "digraph", word: { ...word, graphemes: [first, ...word.text.slice(2).split("")] }, options: shuffle(rng, [first, first[0], other]) };
+}
+
+const rhymes = (x: Word, y: Word) => x.sounds.slice(-2).join() === y.sounds.slice(-2).join();
+
+function matchItem(rng: Rng, skill: "first-sound" | "last-sound", L: number): Item {
+  const at = skill === "first-sound" ? 0 : -1;
+  const away = skill === "first-sound" ? -1 : 0;
+  const pool = LISTEN_WORDS.filter((x, i, all) => all.findIndex((y) => y.text === x.text) === i && x.text !== "yo-yo");
+  for (let tries = 0; ; tries++) {
+    const word = pick(rng, pool);
+    // The end of a word is heard most clearly after a vowel: "x" (k s) and endings like "st" come later.
+    if (skill === "last-sound" && (VOWEL_SOUNDS.has(word.sounds.at(-1)!) || !VOWEL_SOUNDS.has(word.sounds.at(-2) ?? "a"))) continue;
+    const others = shuffle(rng, pool.filter((x) => x.text !== word.text));
+    const clearEnd = (x: Word) => skill === "first-sound" || VOWEL_SOUNDS.has(x.sounds.at(-2) ?? "");
+    const right = others.find((x) =>
+      clearEnd(x) &&
+      x.sounds.at(at) === word.sounds.at(at) &&
+      x.sounds.at(away) !== word.sounds.at(away) &&
+      (L === 0 || !rhymes(x, word))
+    );
+    // The wrong picture that shares the other end of the word, so listening to the wrong end shows up.
+    const tempting = others.find((x) => x !== right && x.sounds.at(away) === word.sounds.at(away) && x.sounds.at(at) !== word.sounds.at(at));
+    const plain = others.find((x) => x !== right && x !== tempting && x.sounds.at(at) !== word.sounds.at(at) && x.sounds.at(away) !== word.sounds.at(away));
+    if (!right || !plain || (!tempting && tries < 30)) continue;
+    const options = [right, tempting ?? others.find((x) => x !== right && x !== plain && x.sounds.at(at) !== word.sounds.at(at))!, plain];
+    return { kind: "match", skill, word, options: shuffle(rng, options) };
+  }
+}
+
+function readItem(rng: Rng, skill: "read-word" | "read-digraph" | "read-blend"): Item {
+  const pool = skill === "read-word" ? READABLE_WORDS : skill === "read-digraph" ? DIGRAPH_WORDS : FOUR_SOUND_WORDS;
+  const word = pick(rng, pool);
+  const others = shuffle(rng, [...pool, ...READABLE_WORDS].filter((x, i, all) => x.text !== word.text && all.findIndex((y) => y.text === x.text) === i));
+  // Each wrong picture stands for one way of misreading the word.
+  const dropped = others.find((x) => dropsOneLetter(word.text, x.text));
+  const sameStart = others.find((x) => x !== dropped && x.text[0] === word.text[0]);
+  const sameEnd =
+    others.find((x) => x !== dropped && x !== sameStart && x.text.slice(-2) === word.text.slice(-2)) ??
+    others.find((x) => x !== dropped && x !== sameStart && x.text.slice(-1) === word.text.slice(-1));
+  const options = [word];
+  for (const x of [dropped, sameStart, sameEnd, ...others]) {
+    if (options.length >= 3) break;
+    if (x && !options.includes(x)) options.push(x);
+  }
+  return { kind: "read", skill, word, options: shuffle(rng, options) };
+}
+
+function sightItem(rng: Rng, L: number): Item {
+  const word = fromLevels(rng, SIGHT_WORDS, L);
+  const never = new Set([word.text, ...(SOUNDS_SAME[word.text] ?? [])]);
+  const options = [word.text];
+  const look = (LOOKALIKES[word.text] ?? []).filter((x) => !never.has(x));
+  if (look.length) options.push(pick(rng, look));
+  for (const x of shuffle(rng, SIGHT_WORDS.flat().map((y) => y.text))) {
+    if (options.length >= 3) break;
+    if (!options.includes(x) && !never.has(x) && !(SOUNDS_SAME[x] ?? []).includes(word.text)) options.push(x);
+  }
+  return { kind: "sight", skill: "sight-words", word, options: shuffle(rng, options) };
+}
+
 function buildItem(skill: SkillId, level: number, rng: Rng): Item {
   const L = Math.min(3, Math.max(1, level)) - 1;
   switch (skill) {
     case "count": {
       const [lo, hi] = [[2, 5], [4, 8], [7, 10]][L];
       return { kind: "count", skill, n: between(rng, lo, hi) };
+    }
+    case "subitize": {
+      const [lo, hi] = [[1, 4], [3, 6], [5, 10]][L];
+      const n = between(rng, lo, hi);
+      const pattern = n > 6 ? "frame" : L === 0 ? pick(rng, ["dice", "line"] as const) : pick(rng, ["dice", "frame"] as const);
+      return { kind: "flash", skill, n, pattern, ms: [2000, 1500, 1200][L] };
+    }
+    case "compare": {
+      const numerals = L === 2 && rng() < 0.5;
+      const ask = L === 2 && rng() < 0.5 ? "fewer" : "more";
+      const [lo, hi, gapLo, gapHi] = numerals ? [1, 20, 1, 5] : [[1, 7, 3, 5], [3, 9, 1, 2], [2, 9, 1, 3]][L];
+      const small = between(rng, lo, hi - gapLo);
+      const big = Math.min(hi, small + between(rng, gapLo, gapHi));
+      const smallSide = rng() < 0.5 ? "a" : "b";
+      const [a, b] = smallSide === "a" ? [small, big] : [big, small];
+      // From the second level, the smaller group is often spread out to take up more room.
+      const spread = !numerals && ask === "more" && L >= 1 && rng() < 0.6 ? smallSide : null;
+      return { kind: "compare", skill, a, b, ask, spread, numerals };
+    }
+    case "one-more":
+    case "one-less": {
+      const show = (["dots", "cup", "number"] as const)[L];
+      const [lo, hi] = [[2, 5], [3, 9], [9, 19]][L];
+      return { kind: "step", skill, n: between(rng, skill === "one-less" ? Math.max(lo, 2) : lo, hi), show };
     }
     case "add-see": {
       const max = [5, 8, 10][L];
@@ -333,56 +725,69 @@ function buildItem(skill: SkillId, level: number, rng: Rng): Item {
       const a = between(rng, [3, 4, 5][L], Math.min([5, 7, 8][L], 10 - b));
       return { kind: "add", skill, a, b };
     }
+    case "count-20":
+      return { kind: "teen", skill, n: between(rng, 11, [13, 16, 20][L]) };
+    case "take-see":
+    case "take-cover": {
+      const see = skill === "take-see";
+      const [nLo, nHi, kLo, kHi] = see ? [[3, 5, 1, 2], [5, 8, 1, 3], [6, 10, 2, 5]][L] : [[4, 6, 1, 1], [5, 8, 1, 2], [7, 10, 2, 3]][L];
+      const n = between(rng, nLo, nHi);
+      return { kind: "take", skill, n, k: Math.min(n - 1, between(rng, kLo, kHi)) };
+    }
+    case "bonds-5":
+      return { kind: "bond", skill, whole: 5, part: between(rng, [3, 1, 1][L], 4) };
+    case "bonds-10":
+      return { kind: "bond", skill, whole: 10, part: between(rng, [6, 3, 1][L], 9) };
+    case "make-ten": {
+      const a = between(rng, [9, 8, 6][L], 9);
+      const b = between(rng, 11 - a, Math.min([14, 16, 18][L] - a, 9));
+      return { kind: "make-ten", skill, a, b };
+    }
     case "sounds-2":
       // Mixed with three-sound words, so "always two" can't pass.
       return { kind: "sounds", skill, word: pick(rng, rng() < 0.7 ? TWO_SOUND_WORDS : THREE_SOUND_WORDS) };
     case "sounds-3":
       return { kind: "sounds", skill, word: pick(rng, L === 2 && rng() < 0.4 ? FOUR_SOUND_WORDS : THREE_SOUND_WORDS) };
-    case "first-letter": {
-      const word = pick(rng, READABLE_WORDS);
-      const first = word.text[0];
-      const last = word.text[word.text.length - 1];
-      const options = new Set([first]);
-      if (MIRRORS[first] && level >= 2) options.add(pick(rng, MIRRORS[first]));
-      if (last !== first) options.add(last);
-      // "k" and "s" can both sound right for a word that starts with "c".
-      const spare = shuffle(rng, "smtpndblhgcrf".split("")).filter((x) => !(first === "c" && x === "s"));
-      for (const x of spare) {
-        if (options.size >= 3) break;
-        options.add(x);
-      }
-      return { kind: "letter", skill, word, options: shuffle(rng, [...options]) };
-    }
-    case "read-word": {
-      const word = pick(rng, READABLE_WORDS);
-      const others = shuffle(rng, READABLE_WORDS.filter((x) => x.text !== word.text));
-      // Each wrong picture stands for one way of misreading the word.
-      const sameStart = others.find((x) => x.text[0] === word.text[0]);
-      const sameEnd =
-        others.find((x) => x !== sameStart && x.text.slice(-2) === word.text.slice(-2)) ??
-        others.find((x) => x !== sameStart && x.text.slice(-1) === word.text.slice(-1));
-      const options = [word, sameStart, sameEnd].filter((x): x is Word => !!x);
-      for (const x of others) {
-        if (options.length >= 3) break;
-        if (!options.includes(x)) options.push(x);
-      }
-      return { kind: "read", skill, word, options: shuffle(rng, options) };
-    }
+    case "first-sound":
+    case "last-sound":
+      return matchItem(rng, skill, L);
+    case "first-letter":
+      return letterItem(rng, L);
+    case "digraph":
+      return digraphItem(rng);
+    case "read-word":
+    case "read-digraph":
+    case "read-blend":
+      return readItem(rng, skill);
+    case "sight-words":
+      return sightItem(rng, L);
     case "write-letter":
-      return { kind: "write", skill, form: pick(rng, LETTERS.slice(0, [5, 10, LETTERS.length][L])), level: L + 1 };
+      return { kind: "write", skill, form: pick(rng, LETTERS.slice(0, [5, 9, FIRST_SET][L])), level: L + 1 };
+    case "write-letter-2": {
+      const second = LETTERS.slice(FIRST_SET);
+      return { kind: "write", skill, form: pick(rng, second.slice(0, [5, 9, second.length][L])), level: L + 1 };
+    }
+    case "write-number":
+      return { kind: "write", skill, form: pick(rng, NUMBERS.slice(0, [4, 7, NUMBERS.length][L])), level: L + 1 };
   }
 }
 
 /** A fresh item for a skill, avoiding anything already seen tonight. */
 export function makeItem(skill: SkillId, level: number, usedKeys: string[], rng: Rng = Math.random): Item {
   let item = buildItem(skill, level, rng);
-  for (let i = 0; i < 40 && usedKeys.includes(itemKey(item)); i++) item = buildItem(skill, level, rng);
+  // A small level can run out of new items in one night; then borrow from the levels either side.
+  for (const at of [level, level - 1, level + 1, level - 2, level + 2]) {
+    if (at < 1 || at > 3) continue;
+    for (let i = 0; i < 40 && usedKeys.includes(itemKey(item)); i++) item = buildItem(skill, at, rng);
+    if (!usedKeys.includes(itemKey(item))) break;
+  }
   return item;
 }
 
 /** Quick and right without touching a dot, on something not yet solid: ask to see it before believing it. */
 export function shouldAskToShow(d: Diagnosis, item: Item, state: SkillState | undefined, askedTonight: number): boolean {
-  return d.correct && d.finding === "knew-it" && item.skill === "add-see" && !isSolid(state) && askedTonight < 1;
+  const canShow = item.skill === "add-see" || item.skill === "take-see";
+  return d.correct && d.finding === "knew-it" && canShow && !isSolid(state) && askedTonight < 1;
 }
 
 export function dayNumber(date = new Date()): number {

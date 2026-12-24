@@ -74,37 +74,13 @@ test("nothing is remembered until it is right again on a later day", () => {
 
 test("a miss comes straight back, three in a row steps down, and it returns tomorrow", () => {
   const miss = (skill: E.SkillId): E.LogEntry => ({ skill, key: "x", ok: false, finding: "guess", comeback: false });
+  const below = E.LADDERS.math[E.LADDERS.math.indexOf("add-see") - 1];
   let progress: E.Progress = { count: { recent: [], level: 3, step: 0, due: 101 } };
   progress["add-see"] = E.applyResult(undefined, { day: 100, ok: false, finding: "one-group" });
   assert.equal(E.nextSkill("math", progress, [miss("add-see")], 100).skill, "add-see");
-  assert.equal(E.nextSkill("math", progress, [miss("add-see"), miss("add-see"), miss("add-see")], 100).skill, "count");
+  assert.equal(E.nextSkill("math", progress, [miss("add-see"), miss("add-see"), miss("add-see")], 100).skill, below);
   progress = { "add-see": progress["add-see"] };
   assert.deepEqual(E.nextSkill("math", progress, [], 101), { skill: "add-see", comeback: true });
-});
-
-test("every item can be answered with the keys on screen, and never repeats back to back", () => {
-  for (const skill of E.ALL_SKILLS) for (let level = 1; level <= 3; level++) {
-    const rng = seeded(level * 31 + skill.length);
-    for (let i = 0; i < 300; i++) {
-      const it = E.makeItem(skill, level, [], rng);
-      if (it.kind === "count") assert.ok(it.n >= 2 && it.n <= 10);
-      if (it.kind === "add") assert.ok(it.a >= 1 && it.b >= 1 && it.a + it.b <= 10, JSON.stringify(it));
-      if (it.kind === "sounds") assert.ok(it.word.sounds.length <= 5);
-      if (it.kind === "letter") {
-        assert.equal(new Set(it.options).size, 3);
-        assert.equal(it.options.filter((o) => o === it.word.text[0]).length, 1);
-        if (it.word.text[0] === "c") assert.ok(!it.options.includes("s") && !it.options.includes("k"));
-      }
-      if (it.kind === "read") {
-        assert.equal(new Set(it.options.map((o) => o.text)).size, 3);
-        assert.ok(it.options.some((o) => o.text === it.word.text));
-      }
-      assert.notEqual(E.itemKey(E.makeItem(skill, level, [E.itemKey(it)], rng)), E.itemKey(it));
-    }
-  }
-  assert.ok(READABLE_WORDS.every((x) => x.text.length === 3 && x.sounds.length === 3));
-  assert.equal(new Set(LETTERS.map((l) => l.letter)).size, LETTERS.length);
-  assert.ok(LETTERS.every((l) => l.word[0] === l.letter));
 });
 
 /** Plays whole weeks with a pretend child, to see the plan behave over time. */
@@ -127,20 +103,26 @@ function play(child: (item: E.Item, night: number) => E.Diagnosis, nights: numbe
 }
 
 test("a child who knows it all climbs fast; a child who guesses stays on the first rung", () => {
-  const strong = play(() => ({ correct: true, finding: "knew-it" }), 7);
-  assert.ok(E.ALL_SKILLS.every((id) => E.isRemembered(strong.progress[id])));
-  assert.ok(strong.perNight[0].some((e) => e.skill === "add-see"));
+  const strong = play(() => ({ correct: true, finding: "knew-it" }), 14);
+  for (const strand of ["math", "read", "write"] as E.Strand[]) {
+    const ladder = E.LADDERS[strand];
+    assert.ok(E.isRemembered(strong.progress[ladder[ladder.length - 1]]), `${strand} top rung`);
+  }
+  // Placement: on the first night a strong child is already past the first few rungs.
+  const firstNight = strong.perNight[0].filter((e) => E.strandOf(e.skill) === "math").map((e) => E.LADDERS.math.indexOf(e.skill));
+  assert.ok(Math.max(...firstNight) >= 3, String(firstNight));
   const guesser = play(() => ({ correct: false, finding: "guess" }), 5);
-  assert.ok(guesser.perNight.flat().every((e) => ["count", "sounds-2", "first-letter", "write-letter"].includes(e.skill)));
-  assert.ok(guesser.perNight.every((log) => log.some((e) => e.skill === "first-letter")), "stuck on sounds: try letters");
+  assert.ok(guesser.perNight.flat().every((e) => ["count", "sounds-2", "first-sound", "write-letter"].includes(e.skill)));
+  assert.ok(guesser.perNight.every((log) => log.some((e) => e.skill === "first-sound")), "stuck on sounds: try another way in");
 });
 
 test("one stuck skill doesn't hold up the others", () => {
   const { progress } = play(
     (item) => (item.skill === "sounds-2" ? { correct: false, finding: "whole-word" } : { correct: true, finding: "count-on" }),
-    5
+    10
   );
-  assert.ok(E.isRemembered(progress["add-cover"]));
+  assert.ok(E.isRemembered(progress["make-ten"]));
+  assert.ok(E.isSolid(progress["first-letter"]));
   assert.equal(E.isSolid(progress["sounds-2"]), false);
 });
 

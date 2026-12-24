@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Finding, LogEntry } from "./engine.ts";
-import { ALL_SKILLS, makeItem } from "./engine.ts";
+import type { Item } from "./engine.ts";
+import { ALL_SKILLS, answerOf, makeItem } from "./engine.ts";
 import { askLine, hintLine, parentNote, togetherLine } from "./lines.ts";
 
 const e = (over: Partial<LogEntry>): LogEntry => ({ skill: "add-cover", key: "k", ok: true, finding: "count-on", comeback: false, ...over });
@@ -22,20 +23,49 @@ test("the note picks the slip that happened most, with something to do about it"
 });
 
 test("the buddy never says the answer", () => {
-  const adding: Finding[] = ["double-count", "skipped-one", "one-group", "only-visible", "recount-start", "off-by-one", "guess"];
-  const slips: Record<string, Finding[]> = {
-    count: ["double-count", "skipped-one", "off-by-one", "guess"],
+  const counting: Finding[] = ["double-count", "skipped-one", "off-by-one", "guess"];
+  const adding: Finding[] = [...counting, "one-group", "only-visible", "recount-start"];
+  const slips: Record<Item["kind"], Finding[]> = {
+    count: counting,
     add: adding,
-    read: ["first-letter-only", "end-only", "picture-guess"],
-    letter: ["hears-end", "mirror", "letter-mixup"],
+    flash: ["off-by-one", "guess"],
+    compare: ["looks-bigger", "more-for-fewer", "guess"],
+    step: ["no-change", "wrong-way", "off-by-one", "guess"],
+    teen: [...counting, "one-group", "stopped-at-ten"],
+    take: [...counting, "no-change", "wrong-way", "counted-gone", "count-back-start"],
+    bond: ["gave-part", "gave-whole", "off-by-one", "guess"],
+    "make-ten": ["stopped-at-ten", "one-group", "off-by-one", "guess"],
+    read: ["first-letter-only", "end-only", "picture-guess", "missed-sound"],
+    letter: ["hears-end", "mirror", "letter-mixup", "half-digraph", "sound-mixup"],
     sounds: ["whole-word", "two-chunks", "missed-sound", "extra-sound"],
+    match: ["hears-end", "hears-start", "sound-mixup"],
+    sight: ["word-flip", "first-letter-only", "guess"],
     write: ["starts-low", "backwards", "lost-path"],
   };
   for (const skill of ALL_SKILLS) for (let i = 0; i < 150; i++) {
     const item = makeItem(skill, 1 + (i % 3), []);
-    const said = [askLine(item), togetherLine(item), ...slips[item.kind].map((f) => hintLine(f, item))].join(" ").toLowerCase();
-    if (item.kind === "read") assert.ok(!new RegExp(`\\b${item.word.text}\\b`).test(said), item.word.text);
-    if (item.kind === "count") assert.doesNotMatch(said, new RegExp(`\\b${item.n}\\b`));
-    if (item.kind === "add") assert.doesNotMatch(said, new RegExp(`\\b${item.a + item.b}\\b`));
+    const lines = [askLine(item), togetherLine(item), ...slips[item.kind].map((f) => hintLine(f, item))];
+    for (const said of lines) assert.ok(said.length > 0 && !said.includes("undefined"), `${skill}: ${said}`);
+    const all = lines.join(" ").toLowerCase();
+    if (item.kind === "read") assert.ok(!new RegExp(`\\b${item.word.text}\\b`).test(all), item.word.text);
+    const answer = answerOf(item);
+    // Numbers the question itself gives (5 in "5 were in the cup") may be said, even when they happen to equal the answer.
+    const given = item.kind === "take" ? [item.n, item.k] : item.kind === "step" ? [item.n] : item.kind === "bond" ? [item.whole] : [];
+    if (typeof answer === "number" && item.kind !== "sounds" && !given.includes(answer)) {
+      assert.doesNotMatch(all, new RegExp(`\\b${answer}\\b`), `${skill}: ${all}`);
+    }
+    if (item.kind === "letter") assert.ok(!all.includes(`"${answerOf(item)}"`));
   }
+});
+
+test("every slip the engine can find has a hint, and the sticky ones have something to try at home", () => {
+  const note = parentNote({
+    child: "Rafi",
+    minutes: 10,
+    log: [e({ ok: false, finding: "looks-bigger" }), e({ ok: false, finding: "looks-bigger" }), e({ ok: true, finding: "used-ten" })],
+    gained: ["make-ten"],
+    addedBefore: null,
+  });
+  assert.match(text(note), /spread-out/);
+  assert.match(text(note), /making a ten/);
 });

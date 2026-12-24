@@ -4,6 +4,7 @@
 import type { Finding, Item, LogEntry, SkillId } from "./engine.ts";
 
 const upper = (word: string) => word[0].toUpperCase() + word.slice(1);
+const listOf = (words: string[]) => `${words.slice(0, -1).join(", ")}, or ${words[words.length - 1]}`;
 
 export function askLine(item: Item): string {
   switch (item.kind) {
@@ -12,10 +13,40 @@ export function askLine(item: Item): string {
       return item.skill === "add-cover"
         ? `${item.a} are hiding under the cup. ${item.b} more came to play. How many altogether?`
         : `${item.a} and ${item.b}. How many altogether?`;
+    case "flash": return "Quick look! How many dots?";
+    case "compare":
+      if (item.numerals) return item.ask === "more" ? "Which number is bigger?" : "Which number is smaller?";
+      return item.ask === "more" ? "Which side has more?" : "Which side has fewer?";
+    case "step": {
+      const more = item.skill === "one-more";
+      if (item.show === "number") return `What is one ${more ? "more" : "less"} than ${item.n}?`;
+      if (item.show === "cup") {
+        return more
+          ? `${item.n} are under the cup. One more comes along. How many altogether?`
+          : `${item.n} are under the cup. One sneaks out. How many are still in the cup?`;
+      }
+      return more ? `Here are ${item.n}. One more is coming. How many now?` : `Here are ${item.n}. One is leaving. How many now?`;
+    }
+    case "teen": return "How many altogether?";
+    case "take":
+      return item.skill === "take-cover"
+        ? `${item.n} were in the cup. ${item.k} hopped out. How many are still in the cup?`
+        : `There were ${item.n}. ${item.k} went away. How many are left?`;
+    case "bond": return `How many more to make ${item.whole}?`;
+    case "make-ten": return `${item.a} and ${item.b}. How many altogether?`;
     case "sounds": return `${upper(item.word.text)}. Say it slowly. Light one dot for each sound you hear.`;
-    case "letter": return `${upper(item.word.text)}. Which letter does ${item.word.text} start with?`;
+    case "match":
+      return `Which one ${item.skill === "first-sound" ? "starts" : "ends"} like ${item.word.text}? ${listOf(item.options.map((o) => o.text))}?`;
+    case "letter":
+      return item.skill === "digraph"
+        ? `${upper(item.word.text)}. Which letters does ${item.word.text} start with?`
+        : `${upper(item.word.text)}. Which letter does ${item.word.text} start with?`;
     case "read": return "Read this word. Which picture is it?";
-    case "write": return `Let's write the first letter of ${item.form.word}. Start at the big dot.`;
+    case "sight": return `Find the word ${item.word.text}. As in: ${item.word.phrase}.`;
+    case "write":
+      return item.skill === "write-number"
+        ? `Let's write the number ${item.form.word}. Start at the big dot.`
+        : `Let's write the first letter of ${item.form.word}. Start at the big dot.`;
   }
 }
 
@@ -24,17 +55,47 @@ export function hintLine(finding: Finding, item: Item): string {
   switch (finding) {
     case "double-count": return "I think one got counted twice. Touch each one just once.";
     case "skipped-one": return "One is still waiting to be counted. Can you find it?";
-    case "one-group": return "That's one group. Now put both groups together.";
+    case "one-group":
+      return item.kind === "teen" ? "That's only the ones after the ten. Don't forget the full ten." : "That's one group. Now put both groups together.";
     case "only-visible": return "You counted the ones we can see. Don't forget the ones under the cup!";
     case "recount-start":
       return item.kind === "add" ? `${item.a} are already counted. What number comes after ${item.a}?` : "Nearly. What number comes next?";
-    case "off-by-one": return "Ooh, close. Touch each one and count again.";
-    case "guess": return "Let's find out for sure. Touch each one and count.";
+    case "off-by-one":
+      if (item.kind === "flash") return "Ooh, close. Have another look.";
+      if (item.kind === "bond") return "Ooh, close. Touch each empty space as you count.";
+      return item.kind === "step" && item.show === "number" ? "Ooh, close. Count on from the number." : "Ooh, close. Touch each one and count again.";
+    case "guess":
+      if (item.kind === "flash") return "Have another look. Then tell me.";
+      if (item.kind === "compare") return "Let's look carefully. Match them up, one and one.";
+      if (item.kind === "sight") return "Look at each letter. Which one is the word?";
+      if (item.kind === "make-ten" || item.kind === "bond") return "Let's find out for sure. Fill the empty spaces first.";
+      return "Let's find out for sure. Touch each one and count.";
+    case "no-change":
+      return item.kind === "take" ? "That's how many there were at the start. Some went away." : "That's the number we started with. Something changed!";
+    case "wrong-way":
+      if (item.kind === "take") return "Some went away, so now there are fewer, not more.";
+      return item.skill === "one-more" ? "One more makes it bigger. Count up." : "One less makes it smaller. Count down.";
+    case "counted-gone": return "Those are the ones that left. How many stayed?";
+    case "count-back-start":
+      return item.kind === "take" ? `Don't count ${item.n} itself. Say the next number down for each one that left.` : "Nearly. Count back one more time.";
+    case "looks-bigger": return "That side takes up more room. Does it really have more? Match them up.";
+    case "more-for-fewer": return "Fewer means not as many. Look again.";
+    case "gave-part": return "That's how many are in already. How many empty spaces are left?";
+    case "gave-whole": return item.kind === "bond" ? `${item.whole} is when it's full. How many more do we need?` : "Have another go.";
+    case "stopped-at-ten": return "That's one full ten. Now count on the others too.";
+    case "hears-start": return item.kind === "match" ? `Those start the same. Listen to the very end of ${item.word.text}.` : "Listen to the end.";
+    case "sound-mixup":
+      if (item.kind === "match") return `Say ${item.word.text} slowly. Listen to the ${item.skill === "first-sound" ? "very start" : "very end"}.`;
+      return item.kind === "letter" ? `Listen to the very start. ${upper(item.word.text)}.` : "Listen again.";
+    case "half-digraph": return "That letter is part of it. Here, two letters work together to make one sound.";
+    case "word-flip": return "Those have the same letters in a different order. Look at the first letter.";
     case "whole-word": return item.kind === "sounds" ? `Stretch it out, like a snail. ${upper(item.word.text)}.` : "Listen again.";
     case "two-chunks": return "You found the start! The rest has more sounds hiding in it.";
-    case "missed-sound": return "So close. One more sound is hiding.";
+    case "missed-sound": return item.kind === "read" ? "So close. Look again at every letter." : "So close. One more sound is hiding.";
     case "extra-sound": return "That's a few too many. Listen for the sounds, not the letters.";
-    case "hears-end": return item.kind === "letter" ? `That's how it ends. How does ${item.word.text} start?` : "Listen to the start.";
+    case "hears-end":
+      if (item.kind === "match") return `Those end the same. Listen to the very start of ${item.word.text}.`;
+      return item.kind === "letter" ? `That's how it ends. How does ${item.word.text} start?` : "Listen to the start.";
     case "mirror": return "Those two look like twins! Look which way it's facing.";
     case "letter-mixup": return item.kind === "letter" ? `Listen to the very start. ${upper(item.word.text)}.` : "Listen again.";
     case "first-letter-only": return "Good start! That one begins the same. Now read all the way to the end.";
@@ -52,9 +113,18 @@ export function togetherLine(item: Item): string {
     case "count": return "Let's count together. Then you tell me how many.";
     case "add":
       return item.skill === "add-cover" ? "Let's peek and count together. Then you tell me." : "Let's count them together. Then you tell me.";
+    case "flash": return "Let's look together and count them. Then you tell me.";
+    case "compare": return item.numerals ? "Let's count up together and see which comes later." : "Let's match them up, one and one. Then you choose.";
+    case "step": return item.skill === "one-more" ? "Let's count up together. Then you tell me." : "Let's count down together. Then you tell me.";
+    case "teen": return "The full frame is ten. Let's count on from ten together.";
+    case "take": return item.skill === "take-cover" ? "Let's count back together. Then you tell me." : "Let's count the ones that stayed. Then you tell me.";
+    case "bond": return "Let's fill the empty spaces together. Then you tell me.";
+    case "make-ten": return "Let's fill the ten first, then count on.";
     case "sounds": return "Watch the dots. Then you do it.";
+    case "match":
     case "letter": return "Let's listen together. Then you choose.";
     case "read": return "Let's sound it out together. Then you choose.";
+    case "sight": return "Let's look at the letters together. Then you choose.";
     case "write": return "Watch me first. Then you try.";
   }
 }
@@ -66,7 +136,9 @@ export const PRAISE: Partial<Record<Finding, string[]>> = {
   "in-head": ["You worked that out in your head!"],
   "heard-all": ["You heard every sound!", "Good listening!"],
   "read-it": ["You read that all by yourself!", "You read it!"],
-  "wrote-it": ["That's a lovely letter.", "You wrote it!"],
+  "wrote-it": ["That's lovely writing.", "You wrote it!"],
+  "saw-it": ["You saw it in a flash!", "Sharp eyes!"],
+  "used-ten": ["You used the ten! That's a clever shortcut.", "Ten and some more. Smart thinking!"],
 };
 export const AFTER_HELP = ["You stuck with it. That's how brains grow.", "You fixed it yourself!"];
 
@@ -87,13 +159,31 @@ export const line = {
 
 const SKILL_NAMES: Record<SkillId, string> = {
   count: "counting up to 10",
+  subitize: "seeing small amounts at a glance, without counting",
+  compare: "telling which group has more",
+  "one-more": "finding one more",
+  "one-less": "finding one less",
   "add-see": "adding two groups",
+  "count-20": "counting from 11 to 20",
   "add-cover": "adding on from a number",
+  "take-see": "taking away",
+  "bonds-5": "pairs of numbers that make 5",
+  "take-cover": "taking away by counting back",
+  "bonds-10": "pairs of numbers that make 10",
+  "make-ten": "adding past 10 by making a ten first",
   "sounds-2": "hearing the sounds in short words",
-  "sounds-3": "hearing three sounds in a word",
+  "first-sound": "hearing the first sound in a word",
   "first-letter": "matching first sounds to letters",
+  "sounds-3": "hearing three sounds in a word",
+  "last-sound": "hearing the last sound in a word",
   "read-word": "reading three-letter words",
+  "sight-words": "reading common little words like “the” and “was”",
+  digraph: "the letter pairs sh, ch and th",
+  "read-digraph": "reading words with sh, ch, th and ck",
+  "read-blend": "reading words like “frog” and “tent”",
   "write-letter": "writing letters",
+  "write-letter-2": "writing the trickier letters",
+  "write-number": "writing numbers",
 };
 
 const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
@@ -150,17 +240,78 @@ const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
   "starts-low": { saw: "starts some letters from the bottom", tryThis: "Write letters with a finger in flour or sand, always from the top." },
   "lost-path": { saw: "loses the path partway through a letter", tryThis: "Trace one big letter together on paper, slowly, without lifting the finger." },
   backwards: { saw: "draws some letter strokes in the opposite direction", tryThis: "Trace one big letter on paper together, with your finger leading." },
+  "no-change": {
+    saw: "sometimes gives the starting number after one is added or taken away",
+    tryThis: "Put out 4 grapes, add one, and ask “Same, more, or fewer now?”",
+  },
+  "wrong-way": {
+    saw: "sometimes counts up when something is taken away, or down when one is added",
+    tryThis: "Act it out with toys: one joins the group, then one leaves the group.",
+  },
+  "counted-gone": {
+    saw: "counts the ones that went away instead of the ones that are left",
+    tryThis: "Line up 6 toys, put 2 to bed in a box, and ask how many are still up.",
+  },
+  "count-back-start": {
+    saw: "counts back but says the starting number again, so the answer comes out one too big",
+    tryThis: "Stand on step 7 and walk down two, saying “6, 5” as you go.",
+  },
+  "looks-bigger": {
+    saw: "thinks a spread-out group has more because it takes up more room, which is very common at this age",
+    tryThis: "Make two rows of coins, one spread out wide. Match them up one to one to see which really has more.",
+  },
+  "more-for-fewer": { saw: "mixes up “fewer” and “more”", tryThis: "At snack time ask “Who has fewer?” and then “Who has more?”" },
+  "gave-part": {
+    saw: "gives the part already there instead of how many more are needed",
+    tryThis: "Hold up 3 fingers and ask “How many more to make 5?” Then unfold the rest together.",
+  },
+  "gave-whole": {
+    saw: "says the total instead of how many more are needed",
+    tryThis: "Put out 5 cups and 3 spoons. How many more spoons so every cup has one?",
+  },
+  "stopped-at-ten": { saw: "stops at ten and forgets the ones after it", tryThis: "Count 15 things in two rows: a row of ten, then the rest." },
+  "hears-start": { saw: "listens to the start of a word when asked about the end", tryThis: "Say “dog” and “bug” and ask if they end the same." },
+  "sound-mixup": {
+    saw: "is still learning to pick out one sound in a word",
+    tryThis: "Say a word slowly, like “mmmoon”, and ask what sound comes first.",
+  },
+  "half-digraph": {
+    saw: "reads sh, ch and th as one letter, like s for ship",
+    tryThis: "Write “sh” big on paper and say “shhh” together while pointing at both letters.",
+  },
+  "word-flip": {
+    saw: "mixes up words made of the same letters, like “was” and “saw”",
+    tryThis: "Write “was” and “saw” on two cards. Point at the first letter of each as you read them.",
+  },
 };
 
 const NEXT_STEP: Record<SkillId, string> = {
   count: "Count something real together tomorrow: stairs, socks or grapes.",
+  subitize: "Roll a die and call out the number before anyone counts the dots.",
+  compare: "Put two piles of grapes side by side. Which has more? Match them up to check.",
+  "one-more": "On the stairs, ask “We're on 4. What's one more?” and step up to check.",
+  "one-less": "At snack time, eat one and ask “How many now?”",
   "add-see": "At snack time, ask “You have 3 and I have 2. How many altogether?”",
+  "count-20": "Count 15 coins into two rows: a row of ten, then the rest.",
   "add-cover": "Hide 5 grapes under a cup, add 2 beside it and ask how many altogether.",
+  "take-see": "Line up 6 toys. Two go to bed. How many are still up?",
+  "bonds-5": "Hold up 5 fingers, fold some down and ask how many are folded.",
+  "take-cover": "Hide 7 coins under a cup, slide 2 out and ask how many are still hiding.",
+  "bonds-10": "Hold up 7 fingers. How many more to make 10?",
+  "make-ten": "With 8 grapes on a plate and 5 more beside it, move 2 over to make 10. Then count on.",
   "sounds-2": "Say “bee” slowly together. Can you both hear two sounds?",
-  "sounds-3": "Pick a word at dinner and count its sounds on your fingers.",
+  "first-sound": "Play I Spy with first sounds: “I spy something that starts with mmm.”",
   "first-letter": "Play I Spy with first sounds, not letter names.",
+  "sounds-3": "Pick a word at dinner and count its sounds on your fingers.",
+  "last-sound": "Say two words and ask if they end the same, like dog and bug.",
   "read-word": "Write “dog” or “sun” on a sticky note and let them read it to you.",
+  "sight-words": "Look for “the” in a picture book together and count how many you find.",
+  digraph: "Hunt for sh, ch and th on cereal boxes and signs.",
+  "read-digraph": "Write “ship” and “shop” and read them together. What changed?",
+  "read-blend": "Write “frog” on a sticky note and stick it on the fridge for them to read to you.",
   "write-letter": "Ask them to write the first letter of their name for you.",
+  "write-letter-2": "Write a letter from their name in big chalk letters outside, starting from the top.",
+  "write-number": "Ask them to write how old they are, starting from the top.",
 };
 
 export interface ParentNote {
