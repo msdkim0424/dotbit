@@ -5,7 +5,7 @@ import path from "path";
 import fs from "fs";
 
 // Production is served as static files, so each page needs its own index.html for a direct visit or reload.
-const PAGES = ["play", "parent", "privacy", "terms", "classic"];
+const PAGES = ["play", "parent", "privacy", "terms"];
 function pageCopies() {
   return {
     name: "dotbit-page-copies",

@@ -6,7 +6,7 @@ import "./index.css";
 //   /        landing page (parents)
 //   /play    the ten-minute nightly session (the product)
 //   /parent  parent dashboard: account, children, nightly notes
-//   /classic the older tutor-chat app, kept reachable while it is folded in
+//   (the older tutor-chat app in App.tsx is not routed; see the note below)
 //   /privacy, /terms  legal pages
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const path = window.location.pathname.replace(/\/$/, "").slice(base.length) || "/";
@@ -15,7 +15,7 @@ const pages: Record<string, () => Promise<{ default: React.ComponentType }>> = {
   "/": () => import("./landing/Landing"),
   "/play": () => import("./session/TenMinutes"),
   "/parent": () => import("./parent/ParentHome"),
-  "/classic": () => import("./App"),
+  // /classic (the old tutor-chat app) is off: it sends a child's name to an outside AI service, which the privacy page rules out.
   "/privacy": () => import("./landing/Privacy"),
   "/terms": () => import("./landing/Terms"),
 };
