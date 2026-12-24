@@ -6,9 +6,13 @@ import { HopDots, Wordmark } from "../components/Wordmark";
 import type { Progress } from "../session/engine";
 import { dayNumber } from "../session/engine";
 import type { SavedNote } from "../session/store";
+import { lastSynced } from "../account/sync";
 import {
+  deleteAccount,
   deleteChild,
   deleteFamilyData,
+  loadDevice,
+  parkedFamilies,
   listChildren,
   onDeviceChange,
   onSyncState,
@@ -24,6 +28,7 @@ import {
   type ChildProfile,
 } from "./account";
 import { ChildForm } from "./ChildForm";
+import { accountDeletionWords, parkedNotice, unsentReason } from "./safety";
 import { nightsThisWeek, STANDING_WORDS, STRANDS, summarize } from "./skills";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -48,21 +53,23 @@ export default function ParentHome() {
       // From the device only: this runs whenever the device changes, including the sync's own save.
       const list = await listChildren({ sync: false });
       setChildren(list);
-      setProblem("");
     } catch {
       setChildren((prev) => prev ?? []);
       setProblem("We couldn't reach your account just now. What's on this device is shown below.");
     }
   }, []);
 
-  // Signing in or out changes whose children these are: sync first, then read.
+  // Signing in or out changes whose children these are. Show the device's copy at once (offline
+  // first), then sync and read again.
   useEffect(() => {
     if (account.status === "loading") return;
     let live = true;
     void (async () => {
-      if (account.status === "signed-in") {
+      await refresh();
+      if (live && account.status === "signed-in") {
         try {
           await syncNow();
+          if (live) setProblem("");
         } catch {
           if (live) setProblem("Couldn't sync just now. We'll try again next time you open this page.");
         }
@@ -113,13 +120,13 @@ export default function ParentHome() {
   return (
     <div className="min-h-dvh">
       <header className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-6 pb-2 flex items-center gap-4">
-        <a href={`${base}/`} aria-label="Dotbit home" className="inline-flex items-center min-h-12 min-w-12"><Wordmark /></a>
+        <a href={`${base}/`} aria-label="Dotbit home" className="inline-flex items-center min-h-12 min-w-12 shrink-0"><Wordmark /></a>
         <span className="text-[15px] font-extrabold text-ink-2 border-l-2 border-key-edge pl-4 whitespace-nowrap">For grown-ups</span>
-        <span className={`ml-auto min-w-0 text-[14px] font-bold text-ink-2 truncate ${account.status === "signed-in" ? "" : "hidden sm:block"}`}>
+        <span className="hidden sm:block ml-auto min-w-0 text-[14px] font-bold text-ink-2 truncate">
           {account.status === "signed-in" ? account.email : "On this device"}
         </span>
         {account.status === "signed-in" && sync !== "idle" && (
-          <span role="status" className="shrink-0 rounded-full bg-white px-3 py-1 text-[13px] font-extrabold text-ink-2">
+          <span role="status" className="ml-auto sm:ml-0 shrink-0 rounded-full bg-white px-3 py-1 text-[13px] font-extrabold text-ink-2">
             {sync === "syncing" ? "Syncing…" : sync === "offline" ? "Offline, saved here" : "Not synced yet"}
           </span>
         )}
@@ -129,6 +136,7 @@ export default function ParentHome() {
         {problem && (
           <p role="status" className="card px-5 py-4 text-[16px] font-bold text-ink-2">{problem}</p>
         )}
+        <Parked version={version} />
 
         {children.length === 0 || mode === "add" ? (
           <section className="card p-6 sm:p-8 max-w-[560px] w-full mx-auto mt-4">
@@ -153,7 +161,13 @@ export default function ParentHome() {
               </div>
             )}
           </section>
-        ) : (
+        ) : null}
+        {children.length === 0 && mode !== "add" && account.status === "signed-in" ? (
+          <div className="max-w-[560px] w-full mx-auto">
+            <AccountCard email={account.email} signedIn childNames={[]} sync={sync} onDeleted={refresh} />
+          </div>
+        ) : null}
+        {children.length === 0 || mode === "add" ? null : (
           <>
             <ChildPicker children={children} current={child?.id ?? null} onPick={setSelected} onAdd={() => setMode("add")} />
             {child && (
@@ -173,6 +187,14 @@ export default function ParentHome() {
                   await refresh();
                 }}
                 signedIn={account.status === "signed-in"}
+                email={account.email}
+                childNames={children.map((c) => c.name)}
+                sync={sync}
+                onFamilyGone={async () => {
+                  localStorage.removeItem(SELECTED_KEY);
+                  setSelected(null);
+                  await refresh();
+                }}
               />
             )}
           </>
@@ -210,7 +232,7 @@ function ChildPicker({ children, current, onPick, onAdd }: {
   );
 }
 
-function ChildPage({ child, data, editing, onEdit, onSaved, onDeleted, signedIn }: {
+function ChildPage({ child, data, editing, onEdit, onSaved, onDeleted, signedIn, email, childNames, sync, onFamilyGone }: {
   child: ChildProfile;
   data: ChildData | null;
   editing: boolean;
@@ -218,6 +240,10 @@ function ChildPage({ child, data, editing, onEdit, onSaved, onDeleted, signedIn 
   onSaved: () => Promise<void>;
   onDeleted: () => Promise<void>;
   signedIn: boolean;
+  email?: string;
+  childNames: string[];
+  sync: SyncState;
+  onFamilyGone: () => Promise<void>;
 }) {
   const today = dayNumber();
   const notes = data ? [...data.notes].sort((a, b) => b.at.localeCompare(a.at)) : [];
@@ -275,7 +301,8 @@ function ChildPage({ child, data, editing, onEdit, onSaved, onDeleted, signedIn 
           </section>
         )}
 
-        <Settings child={child} editing={editing} onEdit={onEdit} onSaved={onSaved} onDeleted={onDeleted} signedIn={signedIn} />
+        <ChildSettings child={child} editing={editing} onEdit={onEdit} onSaved={onSaved} onDeleted={onDeleted} signedIn={signedIn} />
+        <AccountCard email={email} signedIn={signedIn} childNames={childNames} sync={sync} onDeleted={onFamilyGone} />
       </div>
     </div>
   );
@@ -356,7 +383,7 @@ function Knows({ name, progress, today }: { name: string; progress: Progress | n
   );
 }
 
-function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
+function ChildSettings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
   child: ChildProfile;
   editing: boolean;
   onEdit: (on: boolean) => void;
@@ -367,8 +394,8 @@ function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   return (
-    <section className="card p-6 sm:p-7 flex flex-col gap-5" aria-labelledby="settings">
-      <h2 id="settings" className="text-[15px] font-extrabold text-ink-2">Settings</h2>
+    <section className="card p-6 sm:p-7 flex flex-col gap-5" aria-labelledby="child-settings">
+      <h2 id="child-settings" className="text-[15px] font-extrabold text-ink-2">{child.name}&apos;s settings</h2>
 
       {editing ? (
         <ChildForm start={child} onCancel={() => onEdit(false)}
@@ -383,16 +410,6 @@ function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
       )}
 
       <div className="pt-5 border-t-2 border-mist">
-        {signedIn ? (
-          <button type="button" onClick={() => void signOut()} className="key key-white min-h-12 px-5 text-[16px]">
-            Sign out
-          </button>
-        ) : (
-          <SignIn />
-        )}
-      </div>
-
-      <div className="pt-5 border-t-2 border-mist">
         {confirming ? (
           <div className="flex flex-col gap-3" role="alertdialog" aria-labelledby="delete-ask">
             <p id="delete-ask" className="text-[17px] font-bold leading-snug">
@@ -404,11 +421,13 @@ function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
                   setBusy(true);
                   try {
                     await deleteChild(child.id);
-                    await onDeleted();
+                  } catch {
+                    // Gone from this device already; the account hears at the next sync.
                   } finally {
                     setBusy(false);
                     setConfirming(false);
                   }
+                  await onDeleted();
                 }}>
                 Delete
               </button>
@@ -424,9 +443,38 @@ function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
           </button>
         )}
       </div>
+    </section>
+  );
+}
 
-      {signedIn && <div className="pt-5 border-t-2 border-mist"><DeleteFamily onDeleted={onDeleted} /></div>}
-
+/** Signing in and out, and the deletions that reach past one child. */
+function AccountCard({ email, signedIn, childNames, sync, onDeleted }: {
+  email?: string;
+  signedIn: boolean;
+  childNames: string[];
+  sync: SyncState;
+  onDeleted: () => Promise<void>;
+}) {
+  return (
+    <section className="card p-6 sm:p-7 flex flex-col gap-5" aria-labelledby="account">
+      <h2 id="account" className="text-[15px] font-extrabold text-ink-2">Your account</h2>
+      {signedIn ? (
+        <>
+          <p className="text-[16px] font-bold leading-snug -mt-2 break-words">Signed in as {email}</p>
+          <div className="flex flex-col gap-4">
+            <button type="button" onClick={() => void signOut()} className="key key-white min-h-12 px-5 text-[16px] self-start">
+              Sign out
+            </button>
+            <ForgetDevice sync={sync} />
+          </div>
+          <div className="pt-5 border-t-2 border-mist flex flex-col gap-1">
+            <DeleteFamily onDeleted={onDeleted} />
+            <DeleteAccount email={email} childNames={childNames} onDeleted={onDeleted} />
+          </div>
+        </>
+      ) : (
+        <SignIn />
+      )}
       <p className="pt-5 border-t-2 border-mist text-[14px] text-ink-2 leading-relaxed">
         Dotbit has no ads and never uses the microphone or camera. We don&apos;t sell or share your child&apos;s data.{" "}
         {signedIn
@@ -438,22 +486,61 @@ function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
   );
 }
 
+/** Sign out and take the family off this device, once it is all in the account. */
+function ForgetDevice({ sync }: { sync: SyncState }) {
+  const [state, setState] = useState<"idle" | "busy" | "refused">("idle");
+  const device = loadDevice();
+  const reason = unsentReason({
+    sync,
+    lastSynced: lastSynced(),
+    deletedIds: device.deletedIds,
+    wipePending: device.wipePending,
+    children: device.children,
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      <button type="button" disabled={reason !== null || state === "busy"} aria-describedby="forget-why"
+        className="key key-white min-h-12 px-5 text-[16px] self-start text-left leading-tight py-3"
+        onClick={async () => {
+          setState("busy");
+          try {
+            await signOut({ forgetDevice: true });
+            setState("idle");
+          } catch {
+            setState("refused");
+          }
+        }}>
+        {state === "busy" ? "Signing out…" : "Sign out and remove from this device"}
+      </button>
+      <p id="forget-why" className="text-[14px] text-ink-2 leading-snug">
+        {state === "refused"
+          ? "Some of it hadn't reached your account yet, so nothing was removed. Try again in a moment."
+          : reason ?? "Your family stays in your account. Sign in again on any device to bring it back."}
+      </p>
+    </div>
+  );
+}
+
 function DeleteFamily({ onDeleted }: { onDeleted: () => Promise<void> }) {
   const [step, setStep] = useState<"idle" | "ask" | "busy" | "error">("idle");
   if (step === "idle") {
     return (
       <button type="button" onClick={() => setStep("ask")}
-        className="text-[15px] font-bold text-coral-edge underline underline-offset-4 cursor-pointer min-h-12 self-start">
-        Delete everything in this account
+        className="text-[15px] font-bold text-coral-edge underline underline-offset-4 cursor-pointer min-h-12 self-start text-left">
+        Delete every child&apos;s data, keep the account
       </button>
     );
   }
   return (
-    <div className="flex flex-col gap-3" role="alertdialog" aria-labelledby="family-ask">
+    <div className="flex flex-col gap-3 py-2" role="alertdialog" aria-labelledby="family-ask">
       <p id="family-ask" className="text-[17px] font-bold leading-snug">
-        Delete every child, all progress and every note, from your account and from this device? This can&apos;t be undone.
+        Delete every child, all progress and every note, from your account and from this device? Your sign-in stays. This can&apos;t be undone.
       </p>
-      {step === "error" && <p role="alert" className="text-[15px] font-bold text-coral-edge">That didn&apos;t work. Check your connection and try again.</p>}
+      {step === "error" && (
+        <p role="alert" className="text-[15px] font-bold text-coral-edge">
+          It&apos;s gone from this device. Your account couldn&apos;t be reached, so it will be deleted there at the next sync.
+        </p>
+      )}
       <div className="flex flex-wrap gap-3">
         <button type="button" disabled={step === "busy"} className="key key-coral min-h-12 px-5 text-[16px]"
           onClick={async () => {
@@ -463,16 +550,68 @@ function DeleteFamily({ onDeleted }: { onDeleted: () => Promise<void> }) {
               await onDeleted();
               setStep("idle");
             } catch {
+              await onDeleted();
               setStep("error");
             }
           }}>
-          Delete everything
+          Delete every child&apos;s data
         </button>
         <button type="button" onClick={() => setStep("idle")} className="key key-white min-h-12 px-5 text-[16px]">
           Keep it
         </button>
       </div>
     </div>
+  );
+}
+
+function DeleteAccount({ email, childNames, onDeleted }: { email?: string; childNames: string[]; onDeleted: () => Promise<void> }) {
+  const [step, setStep] = useState<"idle" | "ask" | "busy" | "error">("idle");
+  if (step === "idle") {
+    return (
+      <button type="button" onClick={() => setStep("ask")}
+        className="text-[15px] font-bold text-coral-edge underline underline-offset-4 cursor-pointer min-h-12 self-start">
+        Delete my account
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3 py-2" role="alertdialog" aria-labelledby="account-ask">
+      <p id="account-ask" className="text-[17px] font-bold leading-snug">{accountDeletionWords(email, childNames)}</p>
+      {step === "error" && (
+        <p role="alert" className="text-[15px] font-bold text-coral-edge">
+          Your account couldn&apos;t be reached, so it wasn&apos;t deleted. Check your connection and try again.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" disabled={step === "busy"} className="key key-coral min-h-12 px-5 text-[16px]"
+          onClick={async () => {
+            setStep("busy");
+            try {
+              await deleteAccount();
+              await onDeleted();
+              setStep("idle");
+            } catch {
+              await onDeleted();
+              setStep("error");
+            }
+          }}>
+          {step === "busy" ? "Deleting…" : "Delete my account"}
+        </button>
+        <button type="button" onClick={() => setStep("idle")} className="key key-white min-h-12 px-5 text-[16px]">
+          Keep it
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Other parents' children this device is holding for them. */
+function Parked({ version }: { version: number }) {
+  void version; // re-read whenever the device save changes
+  const notice = parkedNotice(parkedFamilies());
+  if (!notice) return null;
+  return (
+    <p role="status" className="card px-5 py-4 text-[16px] font-bold text-ink-2 leading-snug">{notice}</p>
   );
 }
 
