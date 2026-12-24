@@ -29,6 +29,8 @@ const NOTE_AFTER = 3;
 /** Number Stairs is offered after the session only if this much of the ten minutes is left. */
 const STAIRS_MIN_MS = 90 * 1000;
 const SPECIES: SpeciesKey[] = ["pip", "mochi", "bibo", "lumi"];
+/** Long enough for real double names ("Maximilian-Alexander"); the headings wrap past it. */
+const NAME_MAX = 20;
 const STRAND_DOT: Record<Strand, string> = { math: "bg-sky", read: "bg-coral", write: "bg-sun" };
 const BASE = import.meta.env.BASE_URL.replace(/\/?$/, "/");
 
@@ -317,6 +319,34 @@ function Night() {
  * Press and hold, so a child tapping around doesn't leave the session or open the grown-up's page.
  * Keyboard users (grown-ups, nearly always) can press Enter.
  */
+/**
+ * A hold finishes while the finger is still down, and the screen under it changes. Lifting the finger would
+ * then tap whatever just appeared there (a mouse keeps its click on the old button; a touch does not).
+ * So the release of that pointer, and the click it makes, are eaten.
+ */
+function swallowRelease(pointerId: number) {
+  const eat = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const stop = () => {
+    window.removeEventListener("click", eat, true);
+    window.removeEventListener("pointerup", up, true);
+    window.removeEventListener("pointercancel", up, true);
+    clearTimeout(safety);
+  };
+  const up = (e: PointerEvent) => {
+    if (e.pointerId !== pointerId) return;
+    e.stopPropagation();
+    // The click follows the pointerup; give it a moment to arrive, then stop eating.
+    setTimeout(stop, 450);
+  };
+  window.addEventListener("click", eat, true);
+  window.addEventListener("pointerup", up, true);
+  window.addEventListener("pointercancel", up, true);
+  const safety = setTimeout(stop, 15000);
+}
+
 function HoldButton({
   label, onDone, ms = 1200, className = "", children,
 }: {
@@ -334,16 +364,18 @@ function HoldButton({
     setHolding(false);
   };
   return (
-    <button type="button" data-holding={holding} aria-label={`${label}. Press and hold.`}
+    <button type="button" data-holding={holding} aria-label={/hold/i.test(label) ? label : `${label}. Press and hold.`}
       style={{ "--hold-ms": `${ms}ms` } as React.CSSProperties}
       className={`session-hold key key-white ${className}`}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
+        const { pointerId } = e;
+        e.currentTarget.setPointerCapture?.(pointerId);
         setHolding(true);
         timer.current = setTimeout(() => {
           setHolding(false);
           navigator.vibrate?.(12);
+          swallowRelease(pointerId);
           onDone();
         }, ms);
       }}
@@ -386,9 +418,9 @@ function Setup({ start, onDone, onCancel }: { start: Child | null; onDone: (chil
         <h1 className="text-[34px] sm:text-[40px] font-black leading-tight tracking-tight">Who&apos;s playing?</h1>
         <label>
           <span className="label">Child&apos;s first name</span>
-          <input className="field" value={name} maxLength={20} autoComplete="off" autoCorrect="off"
+          <input className="field" value={name} maxLength={NAME_MAX} autoComplete="off" autoCorrect="off"
             autoCapitalize="words" spellCheck={false} enterKeyHint="go" required
-            onChange={(e) => setName(e.target.value)} />
+            onChange={(e) => setName(e.target.value.slice(0, NAME_MAX))} />
         </label>
         <fieldset>
           <legend className="label">Pick a buddy</legend>
@@ -501,7 +533,9 @@ function Ready({
         <BuddyStage cast={[{ species: child.buddy }]} maxHeight={short ? 220 : 300} />
       </div>
       <div className={`flex flex-col items-center ${short ? "gap-3" : "gap-6 sm:gap-7"}`}>
-        <h1 className="text-[36px] sm:text-[46px] font-black leading-none tracking-tight text-center">Hi {child.name}!</h1>
+        <h1 className={`session-name ${child.name.length > 10 ? "text-[30px] sm:text-[42px]" : "text-[36px] sm:text-[46px]"} font-black leading-none tracking-tight text-center`}>
+          Hi {child.name}!
+        </h1>
         <button type="button"
           onClick={() => {
             unlockAudio();
@@ -926,7 +960,9 @@ function Bye({
         <BuddyStage cast={[{ species: child.buddy, mood: "celebrating" }]} maxHeight={short ? 220 : 320} />
       </div>
       <div className={`flex flex-col items-center ${short ? "gap-4" : "gap-6"}`}>
-        <h1 className={`${short ? "text-[28px]" : "text-[34px] sm:text-[44px]"} font-black leading-tight tracking-tight text-center`}>{line.bye(child.name)}</h1>
+        <h1 className={`session-name ${short || child.name.length > 10 ? "text-[28px] sm:text-[40px]" : "text-[34px] sm:text-[44px]"} font-black leading-tight tracking-tight text-center`}>
+          {line.bye(child.name)}
+        </h1>
         {stairs && (
           <button type="button" onClick={() => {
             unlockAudio();
@@ -1006,7 +1042,7 @@ function Note({ note, nights, onDone }: { note: ParentNote; nights: number[]; on
           </section>
         ))}
         <WeekDots nights={nights} />
-        <a href={`${BASE}parent`} className="text-[16px] font-extrabold text-ink-2 underline underline-offset-4 self-start">
+        <a href={`${BASE}parent`} className="inline-flex items-center min-h-12 -my-2 text-[16px] font-extrabold text-ink-2 underline underline-offset-4 self-start">
           See every night on the parent page
         </a>
       </article>

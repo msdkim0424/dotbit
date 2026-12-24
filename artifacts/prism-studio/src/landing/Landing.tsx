@@ -209,7 +209,7 @@ export default function Landing() {
                 <li><strong className="text-white">No ads, no trackers.</strong> Nothing is sold, and nothing follows your child around the internet.</li>
                 <li><strong className="text-white">Nothing listens.</strong> DOTBIT never turns on the microphone or camera. The buddy's voice comes from your device.</li>
               </ul>
-              <a href={href("privacy")} className="self-start text-[17px] font-extrabold text-buddy underline underline-offset-4 py-1">
+              <a href={href("privacy")} className="self-start inline-flex items-center min-h-12 text-[17px] font-extrabold text-buddy underline underline-offset-4">
                 Read the privacy policy
               </a>
             </div>

@@ -789,7 +789,7 @@ export function NumberStairs({
               onClick={onExit}
               aria-label="Close Number Stairs"
               title="Close"
-              className="key key-white w-10 h-10 rounded-full"
+              className="key key-white w-12 h-12 rounded-full"
             >
               <X className="w-5 h-5" />
             </button>
@@ -868,7 +868,9 @@ export function NumberStairs({
               <Play className="w-6 h-6 fill-current" />
               Start climbing
             </button>
-            <p className="text-[15px] font-bold text-ink-2">Tap a stair, or use the arrow keys.</p>
+            <p className="text-[15px] font-bold text-ink-2">
+              Tap a stair<span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">, or use the arrow keys</span>.
+            </p>
           </div>
         )}
 

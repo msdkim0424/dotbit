@@ -39,8 +39,9 @@
   height: clamp(5.25rem, 22vw, 10.5rem);
 }
 .session-dot {
-  width: clamp(2.6rem, 11.5vw, 4.25rem);
-  height: clamp(2.6rem, 11.5vw, 4.25rem);
+  /* Never under 48px: these are what a child presses most. */
+  width: clamp(3rem, 11.5vw, 4.25rem);
+  height: clamp(3rem, 11.5vw, 4.25rem);
   border-radius: 999px;
   background: #fff;
   box-shadow:
@@ -209,6 +210,13 @@
   background: color-mix(in srgb, var(--color-night) 55%, transparent);
 }
 
+/* A long name wraps instead of running off a phone screen. */
+.session-name {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
 /* Who's playing tonight? */
 .session-pick-tile {
   width: clamp(9.5rem, 26vw, 13rem);
@@ -245,7 +253,7 @@
     padding: 0.5rem;
   }
   .session-key {
-    height: clamp(2.6rem, 12dvh, 3.25rem);
+    height: clamp(3rem, 12dvh, 3.25rem);
   }
   .session-picture {
     width: clamp(5.5rem, 30dvh, 8.5rem);
@@ -256,12 +264,12 @@
     height: clamp(4.25rem, 24dvh, 6.5rem);
   }
   .session-dot {
-    width: clamp(2.2rem, 11dvh, 3rem);
-    height: clamp(2.2rem, 11dvh, 3rem);
+    width: 3rem;
+    height: 3rem;
   }
   .session-counter {
-    width: 2.9rem;
-    height: 2.9rem;
+    width: 3rem;
+    height: 3rem;
     border-radius: 0.9rem;
   }
   .session-cup {
