@@ -27,11 +27,12 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   fullyParallel: true,
   workers: 4,
-  reporter: [["list"], ["html", { open: "never" }], ["json", { outputFile: "test-results/results.json" }]],
+  // No HTML report by default (disk): `--reporter=html` when you want one.
+  reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${DEV_PORT}`,
     headless: true,
-    trace: "retain-on-failure",
+    trace: process.env.E2E_TRACE ? "retain-on-failure" : "off",
     screenshot: "only-on-failure",
   },
   projects: [

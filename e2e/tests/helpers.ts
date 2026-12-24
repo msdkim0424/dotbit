@@ -16,6 +16,10 @@ export async function fakeSpeech(page: Page, { msPerLine = 40 }: { msPerLine?: n
   await page.addInitScript((ms) => {
     const said: string[] = [];
     (window as unknown as { __said: string[] }).__said = said;
+    /** Every device-voice line with when it started and ended (performance.now()), for overlap checks. */
+    const speech: { text: string; start: number; end: number }[] = [];
+    (window as unknown as { __speech: typeof speech }).__speech = speech;
+    const live: { u: SpeechSynthesisUtterance; at: (typeof speech)[number]; timer: ReturnType<typeof setTimeout> }[] = [];
     const synth = {
       speaking: false,
       pending: false,
@@ -23,17 +27,33 @@ export async function fakeSpeech(page: Page, { msPerLine = 40 }: { msPerLine?: n
       onvoiceschanged: null,
       getVoices: () => [],
       cancel() {
+        // Like a real voice: a cancelled line stops now and still reports its end.
         this.speaking = false;
+        for (const l of live.splice(0)) {
+          clearTimeout(l.timer);
+          l.at.end = performance.now();
+          l.u.onend?.(new Event("end") as SpeechSynthesisEvent);
+        }
       },
       pause() {},
       resume() {},
       speak(u: SpeechSynthesisUtterance) {
         said.push(u.text);
+        const at = { text: u.text, start: performance.now(), end: 0 };
+        speech.push(at);
         this.speaking = true;
-        setTimeout(() => {
-          this.speaking = false;
-          u.onend?.(new Event("end") as SpeechSynthesisEvent);
-        }, ms);
+        setTimeout(() => u.onstart?.(new Event("start") as SpeechSynthesisEvent), 0);
+        const entry = {
+          u,
+          at,
+          timer: setTimeout(() => {
+            live.splice(live.indexOf(entry), 1);
+            this.speaking = live.length > 0;
+            at.end = performance.now();
+            u.onend?.(new Event("end") as SpeechSynthesisEvent);
+          }, ms),
+        };
+        live.push(entry);
       },
       addEventListener() {},
       removeEventListener() {},
@@ -113,7 +133,8 @@ export async function audit(
 export async function snap(page: Page, info: TestInfo, name: string, opts?: { allowScrollY?: boolean; root?: string }) {
   const dir = path.join(SHOTS, info.project.name);
   fs.mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: path.join(dir, `${name}.png`) });
+  // Screenshots only on request (E2E_SHOTS=1): the disk on this Mac is tight. The audit always runs.
+  if (process.env.E2E_SHOTS) await page.screenshot({ path: path.join(dir, `${name}.png`) });
   const issues = await audit(page, opts);
   const log = path.join(dir, "audit.jsonl");
   for (const i of issues) fs.appendFileSync(log, JSON.stringify({ test: info.title, screen: name, ...i }) + "\n");

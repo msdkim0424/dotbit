@@ -1,6 +1,6 @@
 // The parent page: signed out (everything on this device), and signed in against the Supabase stub in fixtures.ts.
 import type { Page } from "@playwright/test";
-import { DEVICE_KEY, fakeSpeech, playButton, playSession, snap, watchErrors } from "./helpers";
+import { audit, DEVICE_KEY, fakeSpeech, playButton, playSession, snap, watchErrors } from "./helpers";
 import { AUTH_KEY, expect, sessionJson, test, type StubAccount } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
@@ -227,4 +227,28 @@ test("a child added while the first sync after sign-in is still running reaches 
   await expect
     .poll(() => account.family(parent.id).children.map((c) => c.name), { timeout: 20_000, message: "the new child never reached the account" })
     .toEqual(["Juno"]);
+});
+
+test("round 2 recheck: every skill has plain words, a name's tails aren't cut, the Privacy link is 48px", async ({ page }) => {
+  await page.goto("/parent");
+  await addChild(page, "Peggy", "Lumi");
+  const all: string[] = await page.evaluate(async () => (await import(/* @vite-ignore */ "/src/session/engine.ts")).ALL_SKILLS);
+  // What the page would show if a skill had no words: its id with dashes as spaces, capitalised.
+  const fallback = new Set(all.map((id) => { const p = id.replace(/[-_]+/g, " ").trim(); return p.charAt(0).toUpperCase() + p.slice(1); }));
+  const knows = page.getByRole("region", { name: "What Peggy knows" });
+  await expect(knows).toBeVisible();
+  // Skills not started yet sit in closed "Not started yet: N skills" sections: open them all, as a parent would.
+  const summaries = knows.locator("summary");
+  for (let i = 0; i < (await summaries.count()); i++) await summaries.nth(i).click();
+  const issues = (await audit(page, { root: "section[aria-labelledby=knows]" })).filter((i) => i.kind !== "page-overflow-y");
+  expect(issues, "layout problems in the skill list").toEqual([]);
+  const rows = await knows.getByRole("listitem").evaluateAll((lis) => lis.map((li) => li.querySelector("p")?.textContent?.trim() ?? ""));
+  expect(rows.length, "one row per skill").toBe(all.length);
+  expect(rows.filter((r) => fallback.has(r)), "skills shown by their code names").toEqual([]);
+
+  const h1 = await page.getByRole("heading", { name: "Peggy", level: 1 }).evaluate((h) => ({ need: h.scrollHeight, have: h.clientHeight }));
+  expect(h1.need, `name heading needs ${h1.need}px, has ${h1.have}px`).toBeLessThanOrEqual(h1.have + 1);
+
+  const privacy = await page.getByRole("link", { name: "Privacy" }).last().boundingBox();
+  expect(privacy!.height, "Privacy link height").toBeGreaterThanOrEqual(47.5);
 });

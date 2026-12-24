@@ -41,8 +41,11 @@ npm run report               # the last HTML report
   are answered by hand: lighting dots, and tracing every stroke with the mouse.
 - **The curriculum** (`curriculum.spec.ts`) mounts one task at a time through `src/session/tasks/harness.dev.tsx`, for
   every skill in the engine's `ALL_SKILLS`.
-- **Screenshots and a layout audit** (targets under 48px, sideways scrolling, cut-off text) go to `e2e/shots/<project>/`.
-  They are rewritten on every run and not committed.
+- **The recorded voice** (`voice.spec.ts`) turns clips on (`localStorage["dotbit:voice"]="clips"`) and hooks Web Audio
+  to see which clip file plays when, next to the fake device voice's own timing.
+- **Layout audit** (targets under 48px, sideways scrolling, cut-off text) runs on every screen and goes to
+  `e2e/shots/<project>/audit.jsonl`. Screenshots are taken only with `E2E_SHOTS=1`, and traces of failures only with
+  `E2E_TRACE=1`. The disk on this Mac is tight: delete `test-results`, `shots` and `.app` after a run.
 
 ## Files
 
@@ -54,5 +57,6 @@ npm run report               # the last HTML report
 | `tests/parent.spec.ts` | `/parent` signed out (add, rename, delete, sign-in link) and signed in (sync, sign out, remove from this device, offline, delete my account or every child's data while offline) |
 | `tests/two-devices.spec.ts` | One night on the iPad continued on a phone and back; two devices changing the same child while one is offline |
 | `tests/offline.spec.ts` | Production build: direct visits, and `/play` and `/parent` working offline after one visit |
+| `tests/voice.spec.ts` | Recorded clips: a whole night (order, no overlap, the right clip for the words), sound off, stopping, clips offline |
 | `tests/edge.spec.ts` | Corrupt, old and wrong-shaped saves, an unknown buddy, a long name, no localStorage, no speech |
 | `tests/smoke.spec.ts` | Every route loads with no errors or failed requests |
