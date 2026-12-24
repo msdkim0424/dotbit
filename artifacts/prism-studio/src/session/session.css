@@ -91,10 +91,26 @@
 }
 .session-hold[data-holding="true"]::before {
   transform: scaleX(1);
-  transition: transform 1000ms linear;
+  transition: transform var(--hold-ms, 1000ms) linear;
 }
 .session-hold > * {
   position: relative;
+}
+/* "Keep holding" sits under the label without moving it. */
+.session-hold {
+  flex-direction: column;
+  gap: 0;
+}
+.session-hold-hint {
+  font-size: 0.72em;
+  line-height: 1;
+  height: 0;
+  overflow: visible;
+  transform: translateY(0.2em);
+  color: var(--color-ink-2);
+}
+.session-hold[data-holding="true"] .session-hold-hint {
+  height: auto;
 }
 @media (max-width: 420px) {
   .session-counter {
@@ -116,5 +132,162 @@
   .session-cup {
     width: 12rem;
     height: 13rem;
+  }
+}
+
+/* ---------------------------------------------------------------------- */
+/* The page: touch behaviour, safe areas, layouts                          */
+/* ---------------------------------------------------------------------- */
+
+/* A child's taps and drags should never select text, open the callout menu, bounce the page or zoom. */
+.session-page,
+.session-page body {
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.session-page body {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.session-page input,
+.session-page textarea,
+.session-note {
+  user-select: text;
+  -webkit-user-select: text;
+}
+.session-page button,
+.session-page a,
+.session-page [role="button"] {
+  /* No double-tap zoom on anything a child presses. */
+  touch-action: manipulation;
+}
+
+/* Every screen keeps clear of the notch and the home bar. */
+.session-screen,
+.session-play {
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  padding-left: max(1.25rem, env(safe-area-inset-left));
+  padding-right: max(1.25rem, env(safe-area-inset-right));
+}
+.session-play {
+  height: 100dvh;
+  min-height: 620px;
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-left: max(0.9rem, env(safe-area-inset-left));
+  padding-right: max(0.9rem, env(safe-area-inset-right));
+  overflow: hidden;
+}
+@media (min-width: 640px) {
+  .session-play {
+    padding-top: max(1.25rem, env(safe-area-inset-top));
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    padding-left: max(1.5rem, env(safe-area-inset-left));
+    padding-right: max(1.5rem, env(safe-area-inset-right));
+  }
+}
+
+/* The speech bubble is a button ("hear it again"); keep it looking like a bubble when disabled. */
+.session-bubble:disabled {
+  cursor: default;
+}
+
+/* The stop question, over the session. */
+.session-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+  background: color-mix(in srgb, var(--color-night) 55%, transparent);
+}
+
+/* Who's playing tonight? */
+.session-pick-tile {
+  width: clamp(9.5rem, 26vw, 13rem);
+  height: auto;
+  padding: 1.1rem 0.75rem 1rem;
+  border-radius: 1.75rem;
+}
+.session-pick-tile[data-buddy="pip"] { --ring: inset 0 0 0 3px #2ad69b; }
+.session-pick-tile[data-buddy="mochi"] { --ring: inset 0 0 0 3px #ff7a6b; }
+.session-pick-tile[data-buddy="bibo"] { --ring: inset 0 0 0 3px #5aa2ff; }
+.session-pick-tile[data-buddy="lumi"] { --ring: inset 0 0 0 3px #ffc533; }
+
+/* A phone on its side: buddy and words beside each other, the puzzle gets the rest. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .session-screen {
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+  .session-split {
+    flex-direction: row;
+    gap: 1.75rem;
+  }
+  .session-split-stage {
+    flex: 1 1 55%;
+    max-width: 30rem;
+  }
+  .session-play {
+    min-height: 0;
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .session-play .tray.tray {
+    min-height: 0 !important;
+    padding: 0.5rem;
+  }
+  .session-key {
+    height: clamp(2.6rem, 12dvh, 3.25rem);
+  }
+  .session-picture {
+    width: clamp(5.5rem, 30dvh, 8.5rem);
+    height: clamp(5.5rem, 30dvh, 8.5rem);
+  }
+  .session-choice {
+    width: clamp(4.25rem, 24dvh, 6.5rem);
+    height: clamp(4.25rem, 24dvh, 6.5rem);
+  }
+  .session-dot {
+    width: clamp(2.2rem, 11dvh, 3rem);
+    height: clamp(2.2rem, 11dvh, 3rem);
+  }
+  .session-counter {
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 0.9rem;
+  }
+  .session-cup {
+    width: 5.25rem;
+    height: 5.75rem;
+  }
+  .session-letter {
+    width: clamp(4.25rem, 16vw, 7rem);
+  }
+  .session-pick-tile {
+    width: clamp(8rem, 20vw, 11rem);
+    padding: 0.75rem 0.5rem;
+  }
+}
+
+/* Motion: the global rule in index.css shortens animations; these loops simply stop. */
+@media (prefers-reduced-motion: reduce) {
+  .session-next {
+    animation: none;
+  }
+  .session-hold::before {
+    transition: none;
+  }
+  /* Holding still shows, without the sweep. */
+  .session-hold[data-holding="true"]::before {
+    transform: scaleX(1);
+    opacity: 0.55;
   }
 }
