@@ -1,34 +1,74 @@
-import { defineConfig } from "@playwright/test";
+import { defineConfig, devices } from "@playwright/test";
 
-// Uses the Google Chrome already installed on this Mac (no browser download).
-// The suite starts its own Vite dev server on port 5184 (hot reload off) on a snapshot of the last commit.
-const PORT = 5184;
+// Chrome: the Google Chrome already installed on this Mac. WebKit: Playwright's build (`npx playwright install webkit`),
+// the engine iPad Safari uses, run with iPad touch and viewport settings.
+//
+// Two servers, both on a snapshot of the last commit (see snapshot.mjs), both pointed at a Supabase address that
+// only the test stub answers (tests/fixtures.ts), so no test can reach the real project:
+//   5184  Vite dev server, hot reload off: the app as developers run it (exposes data-item for the session driver).
+//   5185  vite preview of a production build: the service worker and offline tests.
+export const DEV_PORT = 5184;
+export const PROD_PORT = 5185;
+const stubEnv = {
+  VITE_SUPABASE_URL: "https://e2e-stub.supabase.co",
+  VITE_SUPABASE_ANON_KEY: "e2e-anon-key",
+};
+const vite = "../artifacts/prism-studio/node_modules/.bin/vite";
+const live = process.env.E2E_SOURCE === "live";
+// E2E_NO_PROD=1 skips the production build (quicker while working on tests that don't need it).
+const noProd = live || !!process.env.E2E_NO_PROD;
+
+const ipad = devices["iPad (gen 7)"];
+const chrome = { channel: "chrome" as const };
 
 export default defineConfig({
   testDir: "./tests",
   timeout: 240_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  workers: 3,
-  reporter: [["list"], ["html", { open: "never" }]],
+  workers: 4,
+  reporter: [["list"], ["html", { open: "never" }], ["json", { outputFile: "test-results/results.json" }]],
   use: {
-    baseURL: `http://localhost:${PORT}`,
-    channel: "chrome",
+    baseURL: `http://localhost:${DEV_PORT}`,
     headless: true,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "ipad-landscape", use: { viewport: { width: 1024, height: 768 }, hasTouch: true } },
-    { name: "ipad-portrait", use: { viewport: { width: 768, height: 1024 }, hasTouch: true } },
-    { name: "phone", use: { viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 3 } },
+    { name: "chrome-ipad-landscape", use: { ...chrome, viewport: { width: 1024, height: 768 }, hasTouch: true } },
+    { name: "chrome-ipad-portrait", use: { ...chrome, viewport: { width: 768, height: 1024 }, hasTouch: true } },
+    { name: "chrome-phone", use: { ...chrome, viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 3 } },
+    {
+      name: "webkit-ipad-landscape",
+      use: { browserName: "webkit", userAgent: ipad.userAgent, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    },
+    {
+      name: "webkit-ipad-portrait",
+      use: { browserName: "webkit", userAgent: ipad.userAgent, viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    },
   ],
-  webServer: {
-    command: `PORT=${PORT} ../artifacts/prism-studio/node_modules/.bin/vite dev --config vite.e2e.config.ts`,
-    cwd: import.meta.dirname,
-    url: `http://localhost:${PORT}/play`,
-    // Never reuse: a server left over from another run may be serving other code.
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `PORT=${DEV_PORT} ${vite} dev --config vite.e2e.config.ts`,
+      cwd: import.meta.dirname,
+      env: stubEnv,
+      url: `http://localhost:${DEV_PORT}/play`,
+      // Never reuse: a server left over from another run may be serving other code.
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    ...(noProd
+      ? []
+      : [
+          {
+            // The production build is made from the snapshot, into the snapshot's own dist/ (never the app's).
+            command: `${vite} build --config vite.e2e.config.ts --logLevel warn && PORT=${PROD_PORT} ${vite} preview --config vite.e2e.config.ts --strictPort`,
+            cwd: import.meta.dirname,
+            env: stubEnv,
+            url: `http://localhost:${PROD_PORT}/`,
+            reuseExistingServer: false,
+            timeout: 240_000,
+          },
+        ]),
+  ],
 });

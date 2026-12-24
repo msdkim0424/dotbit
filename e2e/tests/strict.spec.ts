@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { backToReady, byeHold, fakeSpeech, freshStart, playButton, playSession, said, setUp, snap, stopSession, watchErrors } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -37,7 +37,7 @@ test("the ten-minute limit ends the session after the current puzzle", async ({ 
 });
 
 test("phone held sideways: the session fits without scrolling", async ({ page }, info) => {
-  test.skip(info.project.name !== "phone", "phone only");
+  test.skip(info.project.name !== "chrome-phone", "phone only");
   await page.setViewportSize({ width: 844, height: 390 });
   await freshStart(page);
   await setUp(page, "Lia");
@@ -63,7 +63,8 @@ test("grown-ups' button on the bye screen: Enter opens the note, a quick tap doe
   expect(errors).toEqual([]);
 });
 
-test("a touch press-and-hold opens the note (iPad has no mouse)", async ({ page }, info) => {
+test("a touch press-and-hold opens the note (iPad has no mouse)", async ({ page, browserName }, info) => {
+  test.skip(browserName !== "chromium", "a held touch needs Chrome's DevTools protocol; Playwright's WebKit can only tap");
   await freshStart(page);
   await setUp(page, "Uma");
   await playButton(page).click();
@@ -99,6 +100,7 @@ test("Number Stairs after the session opens and comes back to the bye screen", a
 
 /** Holds a button with a real touch (CDP), so the browser makes the same click a finger would on release. */
 async function touchHold(page: import("@playwright/test").Page, name: RegExp, ms = 1700) {
+  test.skip(page.context().browser()?.browserType().name() !== "chromium", "a held touch needs Chrome's DevTools protocol; Playwright's WebKit can only tap");
   const box = (await page.getByRole("button", { name }).boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;

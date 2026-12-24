@@ -1,0 +1,105 @@
+// The production build (vite build + vite preview on port 5185): direct visits to every page, and the service
+// worker: after one visit online, /play opens and plays with no network.
+import type { Page } from "@playwright/test";
+import { fakeSpeech, snap, watchErrors } from "./helpers";
+import { expect, test } from "./fixtures";
+
+test.skip(process.env.E2E_SOURCE === "live" || !!process.env.E2E_NO_PROD, "needs the production build (not built with E2E_SOURCE=live or E2E_NO_PROD)");
+test.use({ baseURL: "http://localhost:5185" });
+
+test.beforeEach(async ({ page }) => {
+  await fakeSpeech(page);
+});
+
+/** Waits for the offline worker to control the page and for the warm-up (registerSW.ts keeps files after 2.5 s). */
+async function workerReady(page: Page) {
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15_000 });
+  await page.waitForTimeout(3500);
+}
+
+/** First puzzle of a first night is counting: touch each thing, then press that number. Works without data-item. */
+async function answerCounting(page: Page) {
+  const main = page.locator("main[data-turn]");
+  await expect(main).toHaveAttribute("data-turn", "0");
+  const things = main.locator("[data-thing]");
+  await expect(things.first()).toBeVisible();
+  const n = await things.count();
+  for (let i = 0; i < n; i++) await things.nth(i).click();
+  await main.locator(`[data-answer="${n}"]`).click();
+  await expect(main).toHaveAttribute("data-turn", "1", { timeout: 15_000 });
+}
+
+for (const path of ["/", "/play", "/parent", "/privacy", "/terms"]) {
+  test(`production: a direct visit to ${path} works and logs no errors`, async ({ page }, info) => {
+    const errors = watchErrors(page);
+    const res = await page.goto(path);
+    expect(res?.status()).toBe(200);
+    await expect(page.locator("#root")).not.toBeEmpty();
+    await page.waitForLoadState("networkidle");
+    await snap(page, info, `60-prod${path.replace(/\//g, "-") || "-home"}`);
+    expect(errors).toEqual([]);
+  });
+}
+
+test("offline after one visit to the landing page: /play opens, a child is set up, and the first puzzle plays", async ({ page, context }, info) => {
+  const errors = watchErrors(page);
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Try tonight free/ }).first()).toBeVisible();
+  await workerReady(page);
+
+  await context.setOffline(true);
+  await page.goto("/play");
+  await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
+  await page.getByLabel("Child's first name").fill("Rumi");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("heading", { name: "Hi Rumi!" })).toBeVisible();
+  await page.getByRole("button", { name: "Play" }).click();
+  await answerCounting(page);
+  await snap(page, info, "61-offline-play");
+  // The page's own font must have come from the cache, not fallen back to a system font.
+  const font = await page.evaluate(async () => {
+    await document.fonts.ready;
+    return [...document.fonts].filter((f) => f.status === "loaded").map((f) => `${f.family} ${f.weight}`);
+  });
+  info.annotations.push({ type: "fonts-offline", description: font.join(", ") });
+  expect(font.length, "no web font loaded offline").toBeGreaterThan(0);
+  expect(errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED")), "errors offline").toEqual([]);
+});
+
+test("offline: reloading /play in the middle of a session keeps the child and picks up where it was", async ({ page, context }) => {
+  await page.goto("/play");
+  await workerReady(page);
+  await page.getByLabel("Child's first name").fill("Tove");
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "Play" }).click();
+  await answerCounting(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Hi Tove!" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Keep playing" })).toBeVisible();
+  await page.getByRole("button", { name: "Keep playing" }).click();
+  await expect(page.locator("main[data-turn]")).toHaveAttribute("data-turn", "1");
+});
+
+test("offline: /parent opens after one visit and shows the child from this device", async ({ page, context }) => {
+  await page.goto("/play");
+  await page.getByLabel("Child's first name").fill("Esme");
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.goto("/parent");
+  await expect(page.getByRole("heading", { name: "Esme", level: 1 })).toBeVisible();
+  await workerReady(page);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Esme", level: 1 })).toBeVisible();
+});
+
+test("offline, a page never visited: /privacy says something useful instead of the browser's error page", async ({ page, context }, info) => {
+  await page.goto("/play");
+  await workerReady(page);
+  await context.setOffline(true);
+  const res = await page.goto("/privacy").catch((e) => e as Error);
+  const text = res instanceof Error ? `navigation failed: ${res.message.split("\n")[0]}` : (await page.locator("body").innerText()).slice(0, 200);
+  info.annotations.push({ type: "privacy-offline", description: text });
+  await snap(page, info, "62-offline-unvisited");
+  expect(res instanceof Error, `the browser's own offline error page: ${text}`).toBe(false);
+});

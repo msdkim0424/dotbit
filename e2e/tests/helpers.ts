@@ -1,4 +1,4 @@
-import { expect, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -67,10 +67,14 @@ export interface AuditIssue {
 }
 
 /** Layout checks a strict tester would do by eye: small touch targets, sideways scroll, cut-off text. */
-export async function audit(page: Page, { allowScrollY = true }: { allowScrollY?: boolean } = {}): Promise<AuditIssue[]> {
-  return page.evaluate((allowY) => {
+export async function audit(
+  page: Page,
+  { allowScrollY = true, root = "body" }: { allowScrollY?: boolean; root?: string } = {}
+): Promise<AuditIssue[]> {
+  return page.evaluate(([allowY, rootSel]) => {
+    const top = document.querySelector(rootSel as string) ?? document.body;
     const issues: { kind: string; detail: string }[] = [];
-    const doc = document.documentElement;
+    const doc = rootSel === "body" ? document.documentElement : (top as HTMLElement);
     if (doc.scrollWidth > doc.clientWidth + 1) {
       issues.push({ kind: "page-overflow-x", detail: `page is ${doc.scrollWidth}px wide in a ${doc.clientWidth}px window` });
     }
@@ -79,7 +83,7 @@ export async function audit(page: Page, { allowScrollY = true }: { allowScrollY?
     }
     const label = (el: Element) =>
       (el.getAttribute("aria-label") || (el as HTMLElement).innerText || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
-    for (const el of document.querySelectorAll("button, a[href], input, [role=button]")) {
+    for (const el of top.querySelectorAll("button, a[href], input, [role=button]")) {
       const r = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || style.visibility === "hidden") continue;
@@ -92,7 +96,7 @@ export async function audit(page: Page, { allowScrollY = true }: { allowScrollY?
         issues.push({ kind: "offscreen", detail: `"${label(el)}" sits at ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in a ${innerWidth}x${innerHeight} window` });
       }
     }
-    for (const el of document.querySelectorAll("h1, h2, p, span, button, label, a")) {
+    for (const el of top.querySelectorAll("h1, h2, p, span, button, label, a")) {
       const h = el as HTMLElement;
       const style = getComputedStyle(h);
       // Screen-reader-only text is clipped to 1x1 on purpose.
@@ -102,11 +106,11 @@ export async function audit(page: Page, { allowScrollY = true }: { allowScrollY?
       }
     }
     return issues;
-  }, allowScrollY) as Promise<AuditIssue[]>;
+  }, [allowScrollY, root] as const) as Promise<AuditIssue[]>;
 }
 
 /** Saves a screenshot under e2e/shots/<project>/ and an audit next to it. */
-export async function snap(page: Page, info: TestInfo, name: string, opts?: { allowScrollY?: boolean }) {
+export async function snap(page: Page, info: TestInfo, name: string, opts?: { allowScrollY?: boolean; root?: string }) {
   const dir = path.join(SHOTS, info.project.name);
   fs.mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, `${name}.png`) });
@@ -188,7 +192,7 @@ export async function setUp(page: Page, name = "Maya", buddy?: RegExp) {
 // Playing a session
 // ---------------------------------------------------------------------------
 
-type Item = Record<string, any> & { kind: string; skill: string };
+export type Item = Record<string, any> & { kind: string; skill: string };
 
 export interface TurnRecord {
   turn: number;
@@ -204,19 +208,22 @@ export type Plan = "right" | "wrong-once" | "wrong-twice";
 const sessionMain = (page: Page) => page.locator("main[data-turn]");
 
 async function state(page: Page) {
-  return sessionMain(page).evaluate((m) => ({
-    turn: Number(m.getAttribute("data-turn")),
-    phase: m.getAttribute("data-phase") ?? "",
-    item: JSON.parse(m.getAttribute("data-item") ?? "null"),
-  })).catch(() => null);
+  // page.evaluate, not a locator: a locator waits for <main data-turn> to exist, and when the session ends
+  // between two looks it never will again (the loop would hang instead of seeing the bye screen).
+  return page
+    .evaluate(() => {
+      const m = document.querySelector("main[data-turn]");
+      if (!m) return null;
+      return { turn: Number(m.getAttribute("data-turn")), phase: m.getAttribute("data-phase") ?? "", item: JSON.parse(m.getAttribute("data-item") ?? "null") };
+    })
+    .catch(() => null);
 }
 
 /** Traces one letter stroke-by-stroke with the mouse, in pen order (right) or starting from the wrong end (wrong). */
-async function write(page: Page, right: boolean) {
-  const strokes: { x: number; y: number }[][] = await page.locator("svg[data-write]").evaluate((svg: SVGSVGElement, s) => {
+async function write(page: Page, item: Item, right: boolean, root: Locator) {
+  const strokes: { x: number; y: number }[][] = await root.locator("svg[data-write]").evaluate((svg: SVGSVGElement, paths: string[]) => {
     const ctm = svg.getScreenCTM()!;
-    const item = JSON.parse(svg.closest("main")!.getAttribute("data-item")!);
-    return (item.form.strokes as string[]).map((d) => {
+    return paths.map((d) => {
       const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
       p.setAttribute("d", d);
       const len = p.getTotalLength();
@@ -227,7 +234,7 @@ async function write(page: Page, right: boolean) {
         return { x: q.x, y: q.y };
       });
     });
-  }, null);
+  }, item.form.strokes as string[]);
   if (!right) {
     // Put the pen down at the END of the first stroke and lift it: a "starts low" miss.
     const last = strokes[0].at(-1)!;
@@ -254,8 +261,8 @@ async function answerOf(page: Page, item: Item): Promise<string | number | null>
   }, item);
 }
 
-async function answer(page: Page, item: Item, right: boolean) {
-  const m = sessionMain(page);
+export async function answer(page: Page, item: Item, right: boolean, root: Locator = sessionMain(page)) {
+  const m = root;
   switch (item.kind) {
     case "sounds": {
       const n = item.word.sounds.length;
@@ -270,7 +277,7 @@ async function answer(page: Page, item: Item, right: boolean) {
       return;
     }
     case "write":
-      await write(page, right);
+      await write(page, item, right, m);
       return;
   }
   const key = await answerOf(page, item);

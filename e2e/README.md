@@ -1,33 +1,58 @@
 # DOTBIT end-to-end tests
 
-Playwright tests that play the ten-minute session the way a child would: tapping things, picking answers,
-tracing letters. They run at three sizes: iPad landscape (1024x768), iPad portrait (768x1024) and phone (390x844).
+Playwright tests that use DOTBIT the way a family would: a child tapping things, picking answers and tracing letters,
+and a parent on `/parent`, signed out or signed in. They run in five setups:
+
+| Project | Browser | Size |
+| --- | --- | --- |
+| `chrome-ipad-landscape` | Google Chrome (installed on this Mac) | 1024x768, touch |
+| `chrome-ipad-portrait` | Google Chrome | 768x1024, touch |
+| `chrome-phone` | Google Chrome | 390x844, touch |
+| `webkit-ipad-landscape` | Playwright WebKit (the engine of iPad Safari), iPad user agent, `isMobile` | 1024x768, touch |
+| `webkit-ipad-portrait` | Playwright WebKit | 768x1024, touch |
 
 ```sh
 cd e2e
-npm install          # once; uses the Google Chrome already on this Mac, no browser download
-npm test             # tests the last commit (a snapshot of HEAD in e2e/.app)
-npm run test:live    # tests the working tree as it is right now
-E2E_REF=<sha> npm test   # tests any commit
-npx playwright test -g "first night" --project=phone   # one test, one size
-npm run report       # open the last HTML report
+npm install                  # once
+npx playwright install webkit   # once (about 100 MB); Chrome is the one already on the Mac
+npm test                     # everything, on a snapshot of the last commit (about 15 minutes)
+E2E_NO_PROD=1 npx playwright test tests/parent.spec.ts --project=chrome-phone   # one file, one setup, no production build
+npm run test:live            # the working tree as it is right now (skips the production-build tests)
+E2E_REF=<sha> npm test       # any commit
+npm run report               # the last HTML report
 ```
 
-- The suite starts its own Vite dev server on port **5184** with hot reload off. It never reuses a server that's
-  already running there, so stop any leftover one first (`lsof -ti :5184 | xargs kill`).
-- By default it tests a snapshot of the last commit, not the files on disk: several people edit the app at once,
-  and a half-saved file would show up as a failure that isn't real.
-- Speech is faked (`fakeSpeech` in `tests/helpers.ts`): every line ends after 40 ms, and the test can read what the
-  buddy said. Headless Chrome has no voices, and a real voice would make each session take minutes.
-- The session driver (`playSession`) reads the puzzle from `data-item` on the session's `<main>` (dev builds only)
-  and asks the engine's own `answerOf()` for the right answer, so a new item kind needs no driver change. Sounds
-  and writing are answered by hand: lighting dots, and tracing each stroke with the mouse.
-- Screenshots and a layout audit (touch targets under 48px, sideways scrolling, cut-off text) go to
-  `e2e/shots/<size>/`. They are rewritten on every run and not committed.
+## How it works
+
+- **Snapshot.** `snapshot.mjs` copies the app as of a commit (default `HEAD`) into `e2e/.app`. Several people edit
+  the app at once, and a half-saved file would show up as a failure that isn't real.
+- **Two servers**, both started by the suite and never reused (stop leftovers with `lsof -ti :5184,5185 | xargs kill`):
+  - **5184:** the Vite dev server, hot reload off. It exposes `data-item` on the session's `<main>`, which the driver reads.
+  - **5185:** `vite build` plus `vite preview`. This is the production build, with the service worker, for `offline.spec.ts`.
+- **No real Supabase.** Both servers are built with `VITE_SUPABASE_URL=https://e2e-stub.supabase.co`.
+  `tests/fixtures.ts` answers every `*.supabase.co` request at the network layer with an in-memory account: auth, the
+  four family tables and the three functions, with row-level security per parent. One account is shared by every
+  browser context in a test, so two contexts are two devices of one family. `account.setOffline(context, true)`
+  cuts one device off. Any request the stub doesn't know fails the test. Every spec imports `test` from
+  `./fixtures`, so even signed-out tests can prove nothing was sent.
+- **Speech is faked** (`fakeSpeech`): every line ends after 40 ms, and a test can read what the buddy said.
+- **The session driver** (`playSession`, `answer` in `tests/helpers.ts`) reads the puzzle from `data-item` and asks
+  the engine's own `answerOf()` for the right answer, so a new item kind needs no driver change. Sounds and writing
+  are answered by hand: lighting dots, and tracing every stroke with the mouse.
+- **The curriculum** (`curriculum.spec.ts`) mounts one task at a time through `src/session/tasks/harness.dev.tsx`, for
+  every skill in the engine's `ALL_SKILLS`.
+- **Screenshots and a layout audit** (targets under 48px, sideways scrolling, cut-off text) go to `e2e/shots/<project>/`.
+  They are rewritten on every run and not committed.
+
+## Files
 
 | File | What it covers |
 | --- | --- |
 | `tests/session.spec.ts` | First night end to end (right, wrong once, wrong twice), all-right session, second session, reload mid-session, stopping, sound off, the grown-ups' corner and several children |
-| `tests/strict.spec.ts` | Mute after stop and replay, the ten-minute limit, phone held sideways, keyboard and touch press-and-hold, Number Stairs |
-| `tests/edge.spec.ts` | Corrupt, old-format and wrong-shaped saves, an unknown buddy, a long name, no localStorage, no speech |
-| `tests/smoke.spec.ts` | `/`, `/parent`, `/classic`, `/privacy`, `/terms` and an unknown path load with no errors or failed requests |
+| `tests/strict.spec.ts` | Mute after stop and replay, the ten-minute limit, phone held sideways, keyboard and real-touch press-and-hold (Chrome only), Number Stairs |
+| `tests/curriculum.spec.ts` | All 26 skills: right at levels 1 to 3, wrong, "let me show you" to the end, right after, and the layout |
+| `tests/parent.spec.ts` | `/parent` signed out (add, rename, delete, sign-in link) and signed in (sync, sign out, remove from this device, offline, delete my account or every child's data while offline) |
+| `tests/two-devices.spec.ts` | One night on the iPad continued on a phone and back; two devices changing the same child while one is offline |
+| `tests/offline.spec.ts` | Production build: direct visits, and `/play` and `/parent` working offline after one visit |
+| `tests/edge.spec.ts` | Corrupt, old and wrong-shaped saves, an unknown buddy, a long name, no localStorage, no speech |
+| `tests/smoke.spec.ts` | Every route loads with no errors or failed requests |
