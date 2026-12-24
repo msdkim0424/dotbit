@@ -1,6 +1,7 @@
 // Everything about the child stays in this browser. No account, no server.
 import type { Progress } from "./engine.ts";
 import type { SpeciesKey } from "../lib/supabase";
+import type { ParentNote } from "./lines.ts";
 
 export interface Child {
   name: string;
@@ -11,10 +12,18 @@ export interface SaveFile {
   progress: Progress;
   /** Day numbers of finished sessions. */
   nights: number[];
+  /** Notes from finished sessions, newest last. */
+  notes: SavedNote[];
+}
+
+export interface SavedNote extends ParentNote {
+  day: number;
+  /** ISO time the session ended. */
+  at: string;
 }
 
 const KEY = "dotbit:ten-minutes:v1";
-const EMPTY: SaveFile = { child: null, progress: {}, nights: [] };
+const EMPTY: SaveFile = { child: null, progress: {}, nights: [], notes: [] };
 
 export function load(): SaveFile {
   try {

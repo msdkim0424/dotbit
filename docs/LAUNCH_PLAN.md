@@ -1,0 +1,85 @@
+# DOTBIT launch plan (started 2026-12-24)
+
+Goal: a production-quality web app to launch before the YC application.
+
+**Product:** the ten-minute nightly session at `/play` is the product. A child (4 to 7) plays ten
+minutes a night with a pixel buddy: math, sounds and reading, writing. The tutor watches *how*
+the child answers (`session/engine.ts`), and the parent gets a short note at the end of each night.
+
+**Platform:** a web app tuned for iPad first, then phones, that can be added to the home screen.
+**Accounts:** parents sign in (Supabase) so a child's progress follows them across devices. The session
+still works with no account and no network (offline first: local save, sync when signed in).
+
+## Routes (`src/main.tsx`)
+
+| Path | Page | Owner |
+| --- | --- | --- |
+| `/` | Landing page for parents | landing |
+| `/play` | Ten-minute session | session-shell |
+| `/parent` | Parent dashboard | parent |
+| `/classic` | Old tutor-chat app (kept, to be folded in or retired) | nobody this round |
+| `/privacy`, `/terms` | Legal pages | landing |
+
+## Workstreams and file ownership (round 1)
+
+Each worker edits ONLY its own files. Need a change in someone else's file? Say so in your report.
+`artifacts/prism-studio/` is shortened to `app/` below.
+
+1. **accounts**: `supabase/migrations/20261224_*.sql`, `app/src/account/**`, `app/src/session/store.ts`,
+   `app/src/lib/supabase.ts` (only additions)
+2. **parent**: `app/src/parent/**`
+3. **learning**: `app/src/session/engine.ts`, `content.ts`, `lines.ts`, `tasks/**`, `*.test.ts`
+4. **session-shell**: `app/src/session/TenMinutes.tsx`, `session.css`, `voice.ts`, `DotPicture.tsx`,
+   `app/src/components/DotBitCreature.tsx`, `app/src/components/NumberStairs.tsx`, `app/src/lib/sfx.ts`
+5. **landing**: `app/src/landing/**`, `app/index.html`, `app/public/**`, `app/package.json` (the only one who
+   may add a dependency), new routes in `app/src/main.tsx` (adding entries only)
+6. **qa**: `e2e/**`, `reports/**`. Reads the app and edits none of it.
+
+Shared, owned by the lead: `app/src/main.tsx` (except landing's added routes), `app/src/index.css`,
+`docs/LAUNCH_PLAN.md`, root `package.json`, `app/vite.config.ts`.
+
+## Contracts between workstreams
+
+**Save file** (`session/store.ts`, owned by accounts). Today this is `{ child, progress, nights, notes }` in localStorage.
+accounts may widen it to several children. Keep `load()`/`save()` working for old saves (migrate on read).
+
+**Account API** (`app/src/account/api.ts`, built by accounts, used by parent and session-shell):
+
+```ts
+export interface ChildProfile { id: string; name: string; buddy: SpeciesKey; birthYear?: number }
+export function useAccount(): { status: "loading" | "signed-out" | "signed-in"; email?: string };
+export async function sendSignInLink(email: string): Promise<void>;      // magic link to /parent
+export async function signOut(): Promise<void>;
+export async function listChildren(): Promise<ChildProfile[]>;
+export async function saveChild(c: Omit<ChildProfile, "id"> & { id?: string }): Promise<ChildProfile>;
+export async function deleteChild(id: string): Promise<void>;
+export async function loadChildData(id: string): Promise<{ progress: Progress; nights: number[]; notes: SavedNote[] }>;
+export async function syncNow(): Promise<void>;                          // push local saves, pull remote
+```
+
+When signed out, every function works on the local save, so the dashboard and session never need two code paths.
+
+**Items** (`session/engine.ts`, owned by learning): a new item kind gets its component in `session/tasks/index.tsx`
+(`TaskFor`) and nowhere else. `Progress` stays backward compatible with saves already on devices.
+
+## Rules for every worker
+
+- Plain, warm, short words for children and parents. No jargon, no clichés, no exclamation-mark spam.
+- Kids' privacy comes first (COPPA): collect the least we can, no third-party trackers, no ads, ever.
+- iPad portrait and landscape, phone portrait. Touch targets at least 48px. Works with sound off.
+- `pnpm --filter @workspace/prism-studio run typecheck` and `node --test app/src/session/*.test.ts` pass before you finish.
+- Commit only your own files: `git add <your paths> && git commit -m "..." -- <your paths>`. Never `git add -A`,
+  never push, never stash or reset. If `index.lock` exists, wait and retry.
+- Run a dev server only on your own port: `PORT=<yours> pnpm --filter @workspace/prism-studio run dev`.
+
+## Rounds
+
+- **Round 1** (running): the six workstreams above.
+- **Round 2**: fold in or retire `/classic`; a real domain and deploy; payments (Stripe, needs the owner's account);
+  QA fixes; a second QA pass on real iPad sizes.
+- **Round 3**: launch checklist: error reporting, uptime, backups, analytics that are safe for kids, App Store wrapper (optional).
+
+## Needs the owner
+
+- Apply the Supabase migration (no Supabase CLI or service key on this Mac; anon key only).
+- Domain name, and a Stripe account for payments.

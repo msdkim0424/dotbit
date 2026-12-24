@@ -9,10 +9,7 @@ import {
 } from "./engine";
 import { AFTER_HELP, askLine, hintLine, line, noteAsText, parentNote, PRAISE, togetherLine, type ParentNote } from "./lines";
 import { load, save, type Child, type SaveFile } from "./store";
-import { MathTask } from "./tasks/MathTask";
-import { LetterTask, ReadTask } from "./tasks/PickTasks";
-import { SoundsTask } from "./tasks/SoundsTask";
-import { WriteTask } from "./tasks/WriteTask";
+import { TaskFor } from "./tasks/index";
 import { canAnswer, type Phase } from "./tasks/shared";
 import { hush, pause, say, setMuted } from "./voice";
 import "./session.css";
@@ -65,7 +62,10 @@ export function TenMinutes() {
         onQuit={() => setScreen("ready")}
         onEnd={(result) => {
           setNote(result);
-          update({ nights: [...new Set([...file.nights, dayNumber()])].slice(-60) });
+          update({
+            nights: [...new Set([...file.nights, dayNumber()])].slice(-60),
+            notes: [...file.notes, { ...result, day: dayNumber(), at: new Date().toISOString() }].slice(-120),
+          });
           setScreen("bye");
         }}
       />
@@ -350,11 +350,7 @@ function Session({
       </button>
 
       <React.Fragment key={turn.id}>
-        {(item.kind === "count" || item.kind === "add") && <MathTask item={item} {...props} />}
-        {item.kind === "sounds" && <SoundsTask item={item} {...props} />}
-        {item.kind === "letter" && <LetterTask item={item} {...props} />}
-        {item.kind === "read" && <ReadTask item={item} {...props} />}
-        {item.kind === "write" && <WriteTask item={item} {...props} />}
+        <TaskFor item={item} {...props} />
       </React.Fragment>
     </main>
   );

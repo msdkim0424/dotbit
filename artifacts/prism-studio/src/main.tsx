@@ -2,10 +2,21 @@ import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 
-// The ten-minute session lives at /play and loads none of the account or chat code.
+// One small router: each page loads only its own code.
+//   /        landing page (parents)
+//   /play    the ten-minute nightly session (the product)
+//   /parent  parent dashboard: account, children, nightly notes
+//   /classic the older tutor-chat app, kept reachable while it is folded in
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const isSession = window.location.pathname.replace(/\/$/, "") === `${base}/play`;
-const Page = isSession ? lazy(() => import("./session/TenMinutes")) : lazy(() => import("./App"));
+const path = window.location.pathname.replace(/\/$/, "").slice(base.length) || "/";
+
+const pages: Record<string, () => Promise<{ default: React.ComponentType }>> = {
+  "/": () => import("./landing/Landing"),
+  "/play": () => import("./session/TenMinutes"),
+  "/parent": () => import("./parent/ParentHome"),
+  "/classic": () => import("./App"),
+};
+const Page = lazy(pages[path] ?? pages["/"]);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
