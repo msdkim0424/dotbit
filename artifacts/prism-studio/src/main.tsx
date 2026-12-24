@@ -7,6 +7,7 @@ import "./index.css";
 //   /play    the ten-minute nightly session (the product)
 //   /parent  parent dashboard: account, children, nightly notes
 //   /classic the older tutor-chat app, kept reachable while it is folded in
+//   /privacy, /terms  legal pages
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const path = window.location.pathname.replace(/\/$/, "").slice(base.length) || "/";
 
@@ -15,6 +16,8 @@ const pages: Record<string, () => Promise<{ default: React.ComponentType }>> = {
   "/play": () => import("./session/TenMinutes"),
   "/parent": () => import("./parent/ParentHome"),
   "/classic": () => import("./App"),
+  "/privacy": () => import("./landing/Privacy"),
+  "/terms": () => import("./landing/Terms"),
 };
 const Page = lazy(pages[path] ?? pages["/"]);
 

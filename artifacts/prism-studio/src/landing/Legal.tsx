@@ -1,0 +1,35 @@
+// Layout for the privacy policy and terms. Plain words first; the owner fills the [BRACKETED] parts.
+import React from "react";
+import { SiteFooter, SiteHeader, useTitle } from "./site";
+
+export const CONTACT = "[CONTACT EMAIL]";
+export const UPDATED = "December 24, 2026";
+
+export function LegalPage({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
+  useTitle(`${title} · DOTBIT`);
+  return (
+    <div className="min-h-dvh">
+      <SiteHeader />
+      <main className="max-w-[760px] mx-auto px-5 sm:px-8 pt-10 sm:pt-14">
+        <article className="card p-6 sm:p-10 legal">
+          <h1 className="text-[34px] sm:text-[44px] font-black leading-tight tracking-tight">{title}</h1>
+          <p className="mt-2 text-[15px] font-bold text-ink-3">Last updated {UPDATED}</p>
+          <p className="mt-6 text-[19px] font-bold leading-relaxed">{intro}</p>
+          <div className="mt-4 flex flex-col">{children}</div>
+        </article>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+export function Part({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-8">
+      <h2 className="text-[23px] font-black leading-tight">{title}</h2>
+      <div className="mt-2 flex flex-col gap-3 text-[17px] font-medium leading-relaxed text-ink [&_li]:ml-5 [&_li]:list-disc [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5 [&_strong]:font-extrabold">
+        {children}
+      </div>
+    </section>
+  );
+}

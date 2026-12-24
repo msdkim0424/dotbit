@@ -1,0 +1,96 @@
+import React from "react";
+import { CONTACT, LegalPage, Part } from "./Legal";
+
+export default function Privacy() {
+  return (
+    <LegalPage
+      title="Privacy policy"
+      intro="DOTBIT is made for young children, so we collect as little as we can, only through a parent, and only to run DOTBIT. Here is exactly what that means."
+    >
+      <Part title="The short version">
+        <ul>
+          <li>You can use DOTBIT without an account. Then nothing about your child is sent to us.</li>
+          <li>If a parent signs in, we keep the child's progress so it follows them to other devices.</li>
+          <li>No ads. No third-party trackers or analytics. We never sell or rent anyone's information.</li>
+          <li>DOTBIT never uses the microphone or camera.</li>
+          <li>You can delete everything at any time.</li>
+        </ul>
+      </Part>
+
+      <Part title="Without an account">
+        <p>
+          When your child plays without a parent account, DOTBIT saves these things in your browser's own storage on
+          that device: the first name or nickname you typed, the buddy they chose, which puzzles they've done and how
+          they answered, which nights they played, and the notes written for you after each session.
+        </p>
+        <p>
+          This stays on the device. It is not sent to us. To remove it, clear this site's data in your browser
+          settings, or delete the app from your home screen.
+        </p>
+      </Part>
+
+      <Part title="With a parent account">
+        <p>Only a parent or guardian can create an account. We store:</p>
+        <ul>
+          <li>The parent's email address, so you can sign in.</li>
+          <li>For each child you add: the first name or nickname you choose, their buddy, and, if you give it, the year they were born (so puzzles fit their age).</li>
+          <li>Their progress: puzzles tried, how they answered, which nights they played, and their nightly notes.</li>
+        </ul>
+        <p>
+          We use this only to run DOTBIT for your family: to pick the next puzzle, keep devices in step, and show you
+          the notes. We don't ask children for an email address, a photo, their location or any other contact
+          details, and there is no way for children to talk to other people in DOTBIT.
+        </p>
+      </Part>
+
+      <Part title="Children's privacy">
+        <p>
+          DOTBIT is meant for children under 13, used with a parent or guardian. Children can play without giving us
+          anything. Information about a child reaches us only when a parent signs in and chooses to keep it in their
+          account. As a parent you can review your child's information in the parent dashboard, ask us to stop
+          keeping it, or delete it, at any time.
+        </p>
+        <p>
+          If you think a child gave us information without a parent, email us at {CONTACT} and we'll delete it.
+        </p>
+      </Part>
+
+      <Part title="The buddy's voice">
+        <p>
+          The buddy talks using the voice built into your device, or short recordings that ship with DOTBIT. Nothing
+          your child says or does is recorded, and DOTBIT never asks for the microphone or camera.
+        </p>
+      </Part>
+
+      <Part title="Who else is involved">
+        <p>We don't use advertising networks, social media plugins or third-party analytics. Two companies help us run DOTBIT:</p>
+        <ul>
+          <li><strong>Supabase</strong> stores parent accounts and synced progress, and sends sign-in emails.</li>
+          <li><strong>Our hosting provider</strong> serves the app. Like any website host, it sees basic request details such as IP addresses in its server logs.</li>
+        </ul>
+        <p>They may use this information only to provide their service to us. Our fonts and pictures are served by DOTBIT itself, not by outside services.</p>
+      </Part>
+
+      <Part title="Keeping it safe">
+        <p>
+          Everything travels over an encrypted connection. Each family's information can only be read when signed in
+          as that family. If we ever learn of a breach affecting your information, we'll tell you.
+        </p>
+      </Part>
+
+      <Part title="Deleting your information">
+        <p>
+          In the parent dashboard you can delete a child's progress or your whole account. Deleting removes it from
+          our database. You can also email {CONTACT} and we'll delete it for you and confirm when it's done.
+        </p>
+      </Part>
+
+      <Part title="Changes and contact">
+        <p>
+          If we change this policy we'll update the date at the top, and if a change affects information we already
+          hold, we'll ask parents before it applies. Questions: {CONTACT}.
+        </p>
+      </Part>
+    </LegalPage>
+  );
+}

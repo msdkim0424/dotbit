@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>DOTBIT link preview source</title>
+<!--
+  Source for public/opengraph.png (1200x630 at 2x). Render from artifacts/prism-studio:
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+    --force-device-scale-factor=2 --window-size=1200,630 --virtual-time-budget=4000 \
+    --screenshot=public/opengraph.png "file://$PWD/src/landing/og/og.html"
+-->
+<style>
+  @font-face { font-family: "Rounded"; font-weight: 700; src: url(../../../public/fonts/mplus-rounded-1c-latin-700.woff2) format("woff2"); }
+  @font-face { font-family: "Rounded"; font-weight: 800; src: url(../../../public/fonts/mplus-rounded-1c-latin-800.woff2) format("woff2"); }
+  @font-face { font-family: "Rounded"; font-weight: 900; src: url(../../../public/fonts/mplus-rounded-1c-latin-900.woff2) format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    font-family: "Rounded", system-ui, sans-serif;
+    color: #1f1b45;
+    background: #ebf7f1;
+    display: grid;
+    grid-template-columns: 600px 1fr;
+    gap: 44px;
+    padding: 56px 60px;
+    align-items: center;
+  }
+  .mark { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 900; letter-spacing: -0.02em; }
+  h1 { margin-top: 30px; font-size: 52px; line-height: 1.06; font-weight: 900; letter-spacing: -0.025em; }
+  p.sub { margin-top: 22px; font-size: 24px; line-height: 1.4; font-weight: 700; color: #56527a; }
+  .ages { margin-top: 28px; display: inline-block; padding: 12px 20px; border-radius: 16px; background: #2ad69b; font-size: 22px; font-weight: 900; box-shadow: 0 4px 0 #14a876; }
+  .right { display: flex; flex-direction: column; gap: 18px; }
+  .stage {
+    border-radius: 30px;
+    background: radial-gradient(120% 90% at 50% 0%, #2b2566 0%, transparent 70%), #1b1740;
+    padding: 18px;
+  }
+  .note { background: #fff; border-radius: 26px; padding: 22px 26px; box-shadow: 0 18px 40px -20px rgb(31 27 69 / 0.3); }
+  .note h2 { font-size: 22px; font-weight: 900; line-height: 1.2; }
+  .note .label { margin-top: 12px; font-size: 15px; font-weight: 800; color: #56527a; }
+  .note .text { margin-top: 2px; font-size: 18px; font-weight: 700; line-height: 1.3; }
+</style>
+</head>
+<body>
+  <div>
+    <div class="mark">
+      <svg width="34" height="34" viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="6.5" cy="6.5" r="5.5" fill="#2AD69B" /><circle cx="19.5" cy="6.5" r="5.5" fill="#FF7A6B" />
+        <circle cx="6.5" cy="19.5" r="5.5" fill="#5AA2FF" /><circle cx="19.5" cy="19.5" r="5.5" fill="#FFC533" />
+      </svg>
+      dotbit
+    </div>
+    <h1>Ten minutes a night with a buddy who notices how your child thinks.</h1>
+    <p class="sub">Numbers, sounds, reading and writing. A short note for you after every night.</p>
+    <span class="ages">For ages 4 to 7</span>
+  </div>
+  <div class="right">
+    <div class="stage"><svg id="matrix" width="100%" viewBox="0 0 400 128"></svg></div>
+    <div class="note">
+      <h2>Noor played for 9 minutes and tried 12 puzzles.</h2>
+      <div class="label">Going well</div>
+      <div class="text">Started adding on from a number instead of counting everything from one.</div>
+      <div class="label">Try this tomorrow</div>
+      <div class="text">Scatter six coins and count them by sliding each one to the side.</div>
+    </div>
+  </div>
+<script>
+  // Sprites copied from components/DotBitCreature.tsx.
+  const CAST = [
+    ["#2AD69B", "#B4F7DC", ["......4......","......1......","...1111111...","..111111111..",".11521115211.",".11221112211.",".11111111111.",".14131113141.",".11113331111.","..111111111..","..11.....11.."]],
+    ["#FF7A6B", "#FFD0C9", [".1.........1.",".11.......11.",".11111111111.",".11111111111.",".11521115211.",".11221112211.",".11111411111.",".14113131141.","..111111111..","..111111111..","..11.....11.."]],
+    ["#5AA2FF", "#C6DDFF", ["....4.4.4....","...1111111...","..111111111..",".11521115211.",".11221112211.",".11111111111.",".11311111311.","..113333311.4","..11111111111","..111111111..","..11.....11.."]],
+    ["#FFC533", "#FFEDB3", [".1.........1.",".11.......11.",".111.....111.",".11111111111.",".11521115211.",".11221112211.","..111444111..","..114434411..","...1144411...","....11111....","...11...11..."]],
+  ];
+  const COLS = 59, ROWS = 19, CELL = 400 / COLS;
+  const lit = new Map();
+  CAST.forEach(([color, glow, grid], i) => {
+    const ox = 1 + i * 15, oy = 4;
+    grid.forEach((row, r) => [...row].forEach((ch, c) => {
+      const fill = ch === "1" ? color : ch === "4" ? glow : ch === "5" ? "#fff" : null;
+      if (fill) lit.set(`${ox + c},${oy + r}`, fill);
+    }));
+  });
+  const svg = document.getElementById("matrix");
+  svg.setAttribute("viewBox", `0 0 400 ${ROWS * CELL}`);
+  let out = "";
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const f = lit.get(`${c},${r}`);
+    out += `<circle cx="${(c + 0.5) * CELL}" cy="${(r + 0.5) * CELL}" r="${CELL * 0.4}" fill="${f ?? "#fff"}" ${f ? "" : 'fill-opacity="0.07"'}/>`;
+  }
+  svg.innerHTML = out;
+</script>
+</body>
+</html>

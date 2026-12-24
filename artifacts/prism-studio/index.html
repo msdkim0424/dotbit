@@ -2,32 +2,53 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Dotbit math buddy</title>
-    <meta name="description" content="Count, add and celebrate with a cheerful pixel buddy who listens, talks back and cheers every win. A voice math buddy for ages 4 to 7." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>DOTBIT: ten minutes a night of numbers, reading and writing for ages 4 to 7</title>
+    <meta name="description" content="A short nightly session of counting, sounds, reading and writing with a pixel buddy who notices how your child thinks. You get a note after every night. For children 4 to 7." />
+    <!-- Canonical host until the owner picks a domain: change these URLs together. -->
+    <link rel="canonical" href="https://dotbit-supabase.replit.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="DOTBIT" />
     <meta property="og:url" content="https://dotbit-supabase.replit.app/" />
-    <meta property="og:title" content="DOTBIT: Little learners fall in love with numbers" />
-    <meta property="og:description" content="Count, add and celebrate with a cheerful pixel buddy who listens, talks back and cheers every win." />
+    <meta property="og:title" content="DOTBIT: ten minutes a night with a buddy who notices how your child thinks" />
+    <meta property="og:description" content="Numbers, sounds, reading and writing for ages 4 to 7, with a short note for you after every night." />
     <meta property="og:image" content="https://dotbit-supabase.replit.app/opengraph.png" />
     <meta property="og:image:width" content="2400" />
     <meta property="og:image:height" content="1260" />
-    <meta property="og:image:alt" content="DOTBIT pixel buddies on a retro handheld screen solving 2 plus 3 equals 5 with apples" />
+    <meta property="og:image:alt" content="The four DOTBIT pixel buddies above an example nightly note for a parent" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="DOTBIT: Little learners fall in love with numbers" />
-    <meta name="twitter:description" content="Count, add and celebrate with a cheerful pixel buddy who listens, talks back and cheers every win." />
+    <meta name="twitter:title" content="DOTBIT: ten minutes a night with a buddy who notices how your child thinks" />
+    <meta name="twitter:description" content="Numbers, sounds, reading and writing for ages 4 to 7, with a short note for you after every night." />
     <meta name="twitter:image" content="https://dotbit-supabase.replit.app/opengraph.png" />
-    <meta name="twitter:image:alt" content="DOTBIT pixel buddies on a retro handheld screen solving 2 plus 3 equals 5 with apples" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&display=swap"
-      rel="stylesheet"
-    />
+    <meta name="twitter:image:alt" content="The four DOTBIT pixel buddies above an example nightly note for a parent" />
+
+    <!-- Installable app -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#1b1740" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="DOTBIT" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Fonts are served from this site (public/fonts), so no request goes to an outside font service. -->
+    <link rel="preload" href="/fonts/mplus-rounded-1c-latin-800.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/mplus-rounded-1c-latin-900.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 400; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-400.woff2") format("woff2"); }
+      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 500; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-500.woff2") format("woff2"); }
+      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 700; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-700.woff2") format("woff2"); }
+      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 800; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-800.woff2") format("woff2"); }
+      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 900; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-900.woff2") format("woff2"); }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>DOTBIT needs JavaScript turned on to play.</noscript>
     <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/landing/registerSW.ts"></script>
   </body>
 </html>
