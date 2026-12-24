@@ -470,9 +470,16 @@ function AccountCard({ email, signedIn, childNames, sync, onDeleted }: {
         <>
           <p className="text-[16px] font-bold leading-snug -mt-2 break-words">Signed in as {email}</p>
           <div className="flex flex-col gap-4">
-            <button type="button" onClick={() => void signOut()} className="key key-white min-h-12 px-5 text-[16px] self-start">
-              Sign out
-            </button>
+            {pendingDeletions().account ? (
+              // Signing out now would strand the queued account deletion until this parent signs in again.
+              <p className="text-[15px] font-bold text-ink-2 leading-snug">
+                You'll be signed out once your account is deleted.
+              </p>
+            ) : (
+              <button type="button" onClick={() => void signOut()} className="key key-white min-h-12 px-5 text-[16px] self-start">
+                Sign out
+              </button>
+            )}
             <ForgetDevice sync={sync} />
           </div>
           {!pendingDeletions().account && (
