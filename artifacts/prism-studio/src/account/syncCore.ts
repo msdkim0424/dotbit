@@ -41,13 +41,18 @@ export interface SyncHooks {
   onRefused?: (table: string, row: unknown, error: unknown) => void;
 }
 
-export async function syncOnce(supabase: SupabaseClient, hooks: SyncHooks = {}): Promise<void> {
+export interface SyncResult {
+  /** The parent's account was deleted in this pass: sign out. */
+  accountDeleted?: boolean;
+}
+
+export async function syncOnce(supabase: SupabaseClient, hooks: SyncHooks = {}): Promise<SyncResult> {
   const save = hooks.save ?? ((d: Device) => saveDevice(d, { quiet: true }));
   const { data } = await supabase.auth.getSession();
   const user = data.session?.user;
-  if (!user) return;
+  if (!user) return {};
   // A device that can't keep anything would make up new copies every time: don't send them.
-  if (!canPersist()) return;
+  if (!canPersist()) return {};
   hooks.onStart?.();
 
   // 1. Whose family is on this device?
@@ -61,7 +66,14 @@ export async function syncOnce(supabase: SupabaseClient, hooks: SyncHooks = {}):
     if (loadDevice().epoch !== epoch) throw new SyncRestart();
   };
 
-  // 2. Removals made on this device.
+  // 2. Removals made on this device. Deleting the account comes first, and then there is nothing to pull.
+  if (device.accountDeletePending) {
+    const { error } = await supabase.rpc("delete_my_account");
+    if (error) throw error;
+    const now = loadDevice();
+    save({ ...now, accountId: null, deletedIds: [], wipePending: false, accountDeletePending: false });
+    return { accountDeleted: true };
+  }
   if (device.wipePending) {
     const { error } = await supabase.rpc("delete_my_family_data");
     if (error) throw error;
@@ -127,6 +139,7 @@ export async function syncOnce(supabase: SupabaseClient, hooks: SyncHooks = {}):
     clock: Math.max(clock, now.clock),
     aliases: { ...now.aliases, ...aliases },
   });
+  return {};
 }
 
 /**
@@ -141,8 +154,11 @@ export function switchAccount(device: Device, userId: string): Device {
       children: mergeChildren(prev?.children ?? [], device.children),
       deletedIds: [...new Set([...(prev?.deletedIds ?? []), ...device.deletedIds])],
       wipePending: (prev?.wipePending ?? false) || device.wipePending,
+      ...((prev?.accountDeletePending ?? false) || device.accountDeletePending ? { accountDeletePending: true } : {}),
     };
-    if (family.children.length || family.deletedIds.length || family.wipePending) parked[device.accountId] = family;
+    if (family.children.length || family.deletedIds.length || family.wipePending || family.accountDeletePending) {
+      parked[device.accountId] = family;
+    }
   }
   const mine = parked[userId];
   delete parked[userId];
@@ -156,6 +172,7 @@ export function switchAccount(device: Device, userId: string): Device {
     activeId: children[0]?.id ?? null,
     deletedIds: mine?.deletedIds ?? (device.accountId === null ? device.deletedIds : []),
     wipePending: (mine?.wipePending ?? false) || (device.accountId === null && device.wipePending),
+    accountDeletePending: (mine?.accountDeletePending ?? false) || (device.accountId === null && device.accountDeletePending),
     parked,
   };
 }

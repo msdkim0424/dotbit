@@ -10,7 +10,7 @@ import type { SpeciesKey } from "../lib/supabase";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import type { Progress } from "../session/engine.ts";
 import {
-  addChildIn, deleteLocalChild, deleteLocalFamily, loadDevice, saveDevice, updateChildIn, type SavedNote, type StoredChild,
+  addChildIn, deleteLocalAccount, deleteLocalChild, deleteLocalFamily, loadDevice, saveDevice, updateChildIn, type SavedNote, type StoredChild,
 } from "../session/store.ts";
 import { lastSynced, scheduleSync, settle, syncNow as runSync, syncWithin } from "./sync.ts";
 
@@ -153,24 +153,59 @@ export async function syncNow(): Promise<void> {
 // ---------------------------------------------------------------------------
 
 /**
+ * A deletion is done on this device and waiting for the account: it is sent at every sync until
+ * it gets there. Nothing deleted comes back meanwhile.
+ */
+export class DeletionPending extends Error {
+  readonly what: "family" | "account";
+  constructor(what: "family" | "account", cause?: unknown) {
+    super(
+      what === "account"
+        ? "Removed from this device. Your account will be deleted as soon as this device can reach it."
+        : "Removed from this device. It will be deleted from your account as soon as this device can reach it.",
+      { cause },
+    );
+    this.name = "DeletionPending";
+    this.what = what;
+  }
+}
+
+/** Deletions done on this device that haven't reached the account yet. */
+export function pendingDeletions(): { family: boolean; account: boolean } {
+  const d = loadDevice();
+  return { family: d.wipePending, account: d.accountDeletePending };
+}
+
+/**
  * Wipes everything kept about this family: on this device at once, and in the account (when signed
- * in). Throws if the account couldn't be reached; the wipe is then sent at the next sync.
+ * in). If the account can't be reached, throws DeletionPending: the wipe is sent at the next sync.
  */
 export async function deleteFamilyData(): Promise<void> {
   deleteLocalFamily(signedIn());
   await settle();
-  if (signedIn()) await runSync();
+  if (!signedIn()) return;
+  try {
+    await runSync();
+  } catch (err) {
+    throw new DeletionPending("family", err);
+  }
 }
 
-/** Deletes the parent's account (their email and sign-in) and everything in it, and signs out. */
+/**
+ * Deletes the parent's account (their email and sign-in) and everything in it, and signs out.
+ * Works like deleteFamilyData: the family goes from this device at once; if the account can't be
+ * reached, throws DeletionPending and the deletion is sent at every sync until it gets there
+ * (before anything is pulled, so the children never come back). Signs out once it is done.
+ */
 export async function deleteAccount(): Promise<void> {
   if (!signedIn()) throw new Error("Sign in first.");
-  deleteLocalFamily(false);
+  deleteLocalAccount();
   await settle();
-  const { error } = await supabase.rpc("delete_my_account");
-  if (error) throw error;
-  saveDevice({ ...loadDevice(), accountId: null }, { quiet: true });
-  await supabase.auth.signOut();
+  try {
+    await runSync();
+  } catch (err) {
+    throw new DeletionPending("account", err);
+  }
 }
 
 export { setActiveChild, onDeviceChange, loadDevice, parkedFamilies } from "../session/store.ts";

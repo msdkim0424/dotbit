@@ -55,6 +55,7 @@ export interface ParkedFamily {
   children: StoredChild[];
   deletedIds: string[];
   wipePending: boolean;
+  accountDeletePending?: boolean;
 }
 
 export interface Device {
@@ -68,6 +69,8 @@ export interface Device {
   deletedIds: string[];
   /** "Delete everything" was pressed while signed in and hasn't reached the account yet. */
   wipePending: boolean;
+  /** "Delete my account" was pressed and hasn't reached the account yet. Sent before anything is pulled. */
+  accountDeletePending: boolean;
   /** The largest stamp this device has seen. */
   clock: number;
   /** Goes up with every removal, so a sync already running gives way instead of putting things back. */
@@ -87,7 +90,8 @@ const SELECTED_KEY = "dotbit:parent:selected";
 
 const EMPTY_FILE: SaveFile = { child: null, progress: {}, nights: [], notes: [] };
 export const emptyDevice = (): Device => ({
-  version: 2, activeId: null, accountId: null, children: [], deletedIds: [], wipePending: false, clock: 0, epoch: 0, parked: {},
+  version: 2, activeId: null, accountId: null, children: [], deletedIds: [], wipePending: false, accountDeletePending: false,
+  clock: 0, epoch: 0, parked: {},
   aliases: {},
 });
 
@@ -215,7 +219,10 @@ export function migrate(raw: { v1?: string | null; v2?: string | null }): Device
     if (isObj(v2.parked)) {
       for (const [account, f] of Object.entries(v2.parked)) {
         if (!isObj(f)) continue;
-        parked[account] = { children: childrenOf(f.children), deletedIds: idsOf(f.deletedIds), wipePending: f.wipePending === true };
+        parked[account] = {
+          children: childrenOf(f.children), deletedIds: idsOf(f.deletedIds), wipePending: f.wipePending === true,
+          ...(f.accountDeletePending === true ? { accountDeletePending: true } : {}),
+        };
       }
     }
     const device: Device = {
@@ -225,6 +232,7 @@ export function migrate(raw: { v1?: string | null; v2?: string | null }): Device
       children,
       deletedIds: idsOf(v2.deletedIds),
       wipePending: v2.wipePending === true,
+      accountDeletePending: v2.accountDeletePending === true,
       clock: rev(v2.clock),
       epoch: Number.isInteger(v2.epoch) ? (v2.epoch as number) : 0,
       parked,
@@ -453,6 +461,16 @@ export function deleteLocalChild(id: string): void {
 export function deleteLocalFamily(tellAccount: boolean): void {
   const device = loadDevice();
   saveDevice(wipeFamily(device, tellAccount));
+  forgetChildKeys(device.children);
+}
+
+/**
+ * "Delete my account": the family goes from this device at once, and the deletion waits on the
+ * device until the account has it (the next sync sends it before anything else).
+ */
+export function deleteLocalAccount(): void {
+  const device = loadDevice();
+  saveDevice({ ...wipeFamily(device, true), accountDeletePending: true });
   forgetChildKeys(device.children);
 }
 

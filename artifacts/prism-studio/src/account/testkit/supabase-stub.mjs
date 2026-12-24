@@ -8,7 +8,7 @@ export const supabase = {
       globalThis.__authCb = cb;
       return { data: { subscription: { unsubscribe() {} } } };
     },
-    signOut: async () => ({ error: null }),
+    signOut: async () => { globalThis.__signedOut = true; return { error: null }; },
     signInWithOtp: async () => ({ error: null }),
   },
   from: (...a) => c().from(...a),

@@ -120,6 +120,59 @@ test("regression #7b: deleting the account removes the sign-in and everything in
   assert.deepEqual(api.loadDevice().children, []);
 });
 
+test("deleting the account offline: the children never come back, the UI hears it's pending, and it's sent later", async () => {
+  const { server } = await fresh();
+  await api.saveChild({ name: "Mina", buddy: "pip" });
+  await api.syncNow();
+  server.offline = true;
+  const err = await api.deleteAccount().then(() => null, (e: unknown) => e);
+  assert.ok(err instanceof api.DeletionPending, `got ${err}`);
+  assert.deepEqual(api.pendingDeletions(), { account: true, family: true });
+  assert.deepEqual(api.loadDevice().children, []);
+  // Still offline: a sync fails without bringing anyone back.
+  await api.syncNow().catch(() => {});
+  assert.deepEqual(api.loadDevice().children, []);
+  // Back online: the next sync deletes the account before it pulls anything, and signs out.
+  server.offline = false;
+  const before = server.calls.length;
+  await api.syncNow();
+  assert.equal(server.users.has("P"), false);
+  assert.equal(server.tables.children.length, 0);
+  assert.deepEqual(api.loadDevice().children, []);
+  assert.equal(server.calls.slice(before).includes("select:children"), false, "nothing pulled from a deleted account");
+  assert.deepEqual(api.pendingDeletions(), { account: false, family: false });
+  assert.equal(globalThis.__signedOut, true);
+});
+
+test("a pending account deletion survives another parent signing in, and only goes to its own account", async () => {
+  const { server } = await fresh();
+  await api.saveChild({ name: "Mina", buddy: "pip" });
+  await api.syncNow();
+  server.offline = true;
+  await api.deleteAccount().catch(() => {});
+  server.offline = false;
+  globalThis.__signedOut = false;
+  signIn(server, "Q");
+  await api.syncNow();
+  assert.equal(server.users.has("P"), true, "Q can't delete P's account");
+  assert.equal(server.users.has("Q"), true);
+  assert.equal(globalThis.__signedOut, false);
+  signIn(server, "P");
+  await api.syncNow();
+  assert.equal(server.users.has("P"), false);
+  assert.equal(server.tables.children.length, 0);
+});
+
+test("'delete everything' offline tells the UI it's pending too", async () => {
+  const { server } = await fresh();
+  await api.saveChild({ name: "Mina", buddy: "pip" });
+  await api.syncNow();
+  server.offline = true;
+  const err = await api.deleteFamilyData().then(() => null, (e: unknown) => e);
+  assert.ok(err instanceof api.DeletionPending);
+  assert.deepEqual(api.pendingDeletions(), { account: false, family: true });
+});
+
 test("regression #15: no birth year anywhere", async () => {
   await fresh(null);
   const c = await api.saveChild({ name: "Mina", buddy: "pip", birthYear: 2020 } as never);

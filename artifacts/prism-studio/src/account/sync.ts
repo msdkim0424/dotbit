@@ -59,7 +59,12 @@ export function syncNow(): Promise<void> {
           break;
         }
         try {
-          await syncOnce(supabase, { onStart: () => setState("syncing"), save: saveOwn });
+          const result = await syncOnce(supabase, { onStart: () => setState("syncing"), save: saveOwn });
+          if (result.accountDeleted) {
+            // The sign-in no longer exists: end it on this device too.
+            await supabase.auth.signOut();
+            break;
+          }
         } catch (err) {
           if (!(err instanceof SyncRestart)) throw err;
           again = true;

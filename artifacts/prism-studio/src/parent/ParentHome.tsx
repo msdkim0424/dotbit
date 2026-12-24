@@ -579,7 +579,7 @@ function DeleteAccount({ email, childNames, onDeleted }: { email?: string; child
       <p id="account-ask" className="text-[17px] font-bold leading-snug">{accountDeletionWords(email, childNames)}</p>
       {step === "error" && (
         <p role="alert" className="text-[15px] font-bold text-coral-edge">
-          Your account couldn&apos;t be reached, so it wasn&apos;t deleted. Check your connection and try again.
+          It&apos;s gone from this device. Your account couldn&apos;t be reached, so it will be deleted there as soon as this device is back online. You&apos;ll be signed out then.
         </p>
       )}
       <div className="flex flex-wrap gap-3">
