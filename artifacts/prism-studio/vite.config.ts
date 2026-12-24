@@ -2,6 +2,24 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import fs from "fs";
+
+// Production is served as static files, so each page needs its own index.html for a direct visit or reload.
+const PAGES = ["play", "parent", "privacy", "terms", "classic"];
+function pageCopies() {
+  return {
+    name: "dotbit-page-copies",
+    apply: "build" as const,
+    closeBundle() {
+      const dist = path.resolve(import.meta.dirname, "dist");
+      const html = fs.readFileSync(path.join(dist, "index.html"));
+      for (const page of PAGES) {
+        fs.mkdirSync(path.join(dist, page), { recursive: true });
+        fs.writeFileSync(path.join(dist, page, "index.html"), html);
+      }
+    },
+  };
+}
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 const port = Number(process.env.PORT || 5173);
@@ -12,6 +30,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    pageCopies(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
