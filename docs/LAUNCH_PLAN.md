@@ -17,7 +17,7 @@ still works with no account and no network (offline first: local save, sync when
 | `/` | Landing page for parents | landing |
 | `/play` | Ten-minute session | session-shell |
 | `/parent` | Parent dashboard | parent |
-| `/classic` | Old tutor-chat app (kept, to be folded in or retired) | nobody this round |
+| (`/classic`) | Old tutor-chat app: OFF since 2026-12-24 (sends a child's name to OpenAI). Code kept in `App.tsx`. | nobody |
 | `/privacy`, `/terms` | Legal pages | landing |
 
 ## Workstreams and file ownership (round 1)
