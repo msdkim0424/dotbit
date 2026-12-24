@@ -66,7 +66,7 @@ export default function Terms() {
       <Part title="Changes and contact">
         <p>
           If we change these terms we'll update the date at the top and tell account holders about important changes
-          before they apply. These terms are governed by the laws of [STATE / COUNTRY]. Questions: {CONTACT}.
+          before they apply. These terms are governed by the laws of the Republic of Korea. Questions: {CONTACT}.
         </p>
       </Part>
     </LegalPage>

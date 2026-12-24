@@ -75,11 +75,13 @@ When signed out, every function works on the local save, so the dashboard and se
 ## Rounds
 
 - **Round 1** (running): the six workstreams above. Done: accounts (ab47c4a), parent (505d1b2, 2a28b87).
-- **Round 2**: fold in or retire `/classic`; a real domain and deploy; payments (Stripe, needs the owner's account);
-  QA fixes; a second QA pass on real iPad sizes.
+- **Round 2**: fold in or retire `/classic`; deploy; QA fixes; a second QA pass on real iPad sizes.
+  Payments are **Whop**, not Stripe (Stripe can't pay out in Korea); the owner wires Whop on Replit with its
+  integration. Workers leave payments alone and don't add a paywall.
 - **Round 3**: launch checklist: error reporting, uptime, backups, analytics that are safe for kids, App Store wrapper (optional).
 
 ## Needs the owner
 
 - Apply the Supabase migration (no Supabase CLI or service key on this Mac; anon key only).
-- Domain name, and a Stripe account for payments.
+- Domain: undecided (part of fivestudy or a separate service). Canonical URL stays `dotbit-supabase.replit.app` until then.
+- Contact: support@fivestudy.com. Governing law: Republic of Korea (also consider Korea's PIPA in the privacy text).

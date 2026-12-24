@@ -2,7 +2,7 @@
 import React from "react";
 import { SiteFooter, SiteHeader, useTitle } from "./site";
 
-export const CONTACT = "[CONTACT EMAIL]";
+export const CONTACT = "support@fivestudy.com";
 export const UPDATED = "December 24, 2026";
 
 export function LegalPage({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
