@@ -67,21 +67,25 @@ When signed out, every function works on the local save, so the dashboard and se
 - Plain, warm, short words for children and parents. No jargon, no clichés, no exclamation-mark spam.
 - Kids' privacy comes first (COPPA): collect the least we can, no third-party trackers, no ads, ever.
 - iPad portrait and landscape, phone portrait. Touch targets at least 48px. Works with sound off.
-- `pnpm --filter @workspace/prism-studio run typecheck` and `node --test app/src/session/*.test.ts app/src/account/*.test.ts` pass before you finish.
+- `pnpm --filter @workspace/prism-studio run typecheck` and `node --test app/src/session/*.test.ts app/src/account/*.test.ts app/src/parent/*.test.ts` pass before you finish.
 - Commit only your own files: `git add <your paths> && git commit -m "..." -- <your paths>`. Never `git add -A`,
   never push, never stash or reset. If `index.lock` exists, wait and retry.
 - Run a dev server only on your own port: `PORT=<yours> pnpm --filter @workspace/prism-studio run dev`.
 
 ## Rounds
 
-- **Round 1** (running): the six workstreams above. Done: accounts (ab47c4a), parent (505d1b2, 2a28b87).
-- **Round 2**: fold in or retire `/classic`; deploy; QA fixes; a second QA pass on real iPad sizes.
+- **Round 1** (done 2026-12-24): all six workstreams, plus an outside review of accounts (17 findings, 15 fixed:
+  278102f, b29824f) and QA round 1 (7 failures, all fixed: f01728f, 7658e7f). 80 unit tests; e2e 82/84 on Chrome.
+  `/classic` is off (e87e466). Static hosting writes an index.html per page (b581c53).
+- **Round 2** (running): QA round 2 (WebKit/Safari, new curriculum tasks, signed-in flows with Supabase stubbed,
+  offline, two devices); pending-deletion notice on /parent. Waiting on the owner: privacy officer for Korea's PIPA,
+  recorded voice (ElevenLabs) yes/no, applying the migration.
   Payments are **Whop**, not Stripe (Stripe can't pay out in Korea); the owner wires Whop on Replit with its
   integration. Workers leave payments alone and don't add a paywall.
 - **Round 3**: launch checklist: error reporting, uptime, backups, analytics that are safe for kids, App Store wrapper (optional).
 
 ## Needs the owner
 
-- Apply the Supabase migration (no Supabase CLI or service key on this Mac; anon key only).
+- Apply the Supabase migration (final as of b29824f; steps in docs/SUPABASE_SETUP.md).
 - Domain: undecided (part of fivestudy or a separate service). Canonical URL stays `dotbit-supabase.replit.app` until then.
 - Contact: support@fivestudy.com. Governing law: Republic of Korea (also consider Korea's PIPA in the privacy text).
