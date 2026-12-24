@@ -8,7 +8,13 @@ import { dayNumber } from "../session/engine";
 import type { SavedNote } from "../session/store";
 import {
   deleteChild,
+  deleteFamilyData,
   listChildren,
+  onDeviceChange,
+  onSyncState,
+  setActiveChild,
+  syncState,
+  type SyncState,
   loadChildData,
   saveChild,
   sendSignInLink,
@@ -67,8 +73,17 @@ export default function ParentHome() {
     };
   }, [account.status, refresh]);
 
+  // A sync that pulls new nights, or another tab, changes the save: show it without a reload.
+  const [version, setVersion] = useState(0);
+  useEffect(() => onDeviceChange(() => {
+    setVersion((v) => v + 1);
+    void refresh();
+  }), [refresh]);
+  const sync = useSyncState();
+
   const child = children?.find((c) => c.id === selected) ?? children?.[0] ?? null;
 
+  useEffect(() => setData(null), [child?.id]);
   useEffect(() => {
     if (!child) {
       setData(null);
@@ -77,14 +92,13 @@ export default function ParentHome() {
     localStorage.setItem(SELECTED_KEY, child.id);
     document.documentElement.dataset.buddy = child.buddy;
     let live = true;
-    setData(null);
     loadChildData(child.id)
       .then((d) => live && setData(d))
       .catch(() => live && setData({ progress: {}, nights: [], notes: [] }));
     return () => {
       live = false;
     };
-  }, [child?.id, child?.buddy]);
+  }, [child?.id, child?.buddy, version]);
 
   if (account.status === "loading" || children === null) {
     return (
@@ -103,6 +117,11 @@ export default function ParentHome() {
         <span className={`ml-auto min-w-0 text-[14px] font-bold text-ink-2 truncate ${account.status === "signed-in" ? "" : "hidden sm:block"}`}>
           {account.status === "signed-in" ? account.email : "On this device"}
         </span>
+        {account.status === "signed-in" && sync !== "idle" && (
+          <span role="status" className="shrink-0 rounded-full bg-white px-3 py-1 text-[13px] font-extrabold text-ink-2">
+            {sync === "syncing" ? "Syncing…" : sync === "offline" ? "Offline, saved here" : "Not synced yet"}
+          </span>
+        )}
       </header>
 
       <main className="max-w-[1120px] mx-auto px-5 sm:px-8 pb-14 flex flex-col gap-6">
@@ -219,7 +238,7 @@ function ChildPage({ child, data, editing, onEdit, onSaved, onDeleted, signedIn 
             </div>
           </div>
           <WeekDots nights={data?.nights ?? []} today={today} />
-          <a href={`${base}/play?child=${encodeURIComponent(child.id)}`}
+          <a href={`${base}/play?child=${encodeURIComponent(child.id)}`} onClick={() => setActiveChild(child.id)}
             className="key key-buddy h-15 min-h-14 px-6 text-[19px] self-start no-underline">
             {playedTonight ? "Play again tonight" : "Start tonight's session"}
             <ArrowRight className="w-5 h-5" strokeWidth={3} />
@@ -405,6 +424,8 @@ function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
         )}
       </div>
 
+      {signedIn && <div className="pt-5 border-t-2 border-mist"><DeleteFamily onDeleted={onDeleted} /></div>}
+
       <p className="pt-5 border-t-2 border-mist text-[14px] text-ink-2 leading-relaxed">
         Dotbit has no ads and never uses the microphone or camera. We don&apos;t sell or share your child&apos;s data.{" "}
         {signedIn
@@ -414,6 +435,50 @@ function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
       </p>
     </section>
   );
+}
+
+function DeleteFamily({ onDeleted }: { onDeleted: () => Promise<void> }) {
+  const [step, setStep] = useState<"idle" | "ask" | "busy" | "error">("idle");
+  if (step === "idle") {
+    return (
+      <button type="button" onClick={() => setStep("ask")}
+        className="text-[15px] font-bold text-coral-edge underline underline-offset-4 cursor-pointer min-h-12 self-start">
+        Delete everything in this account
+      </button>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-3" role="alertdialog" aria-labelledby="family-ask">
+      <p id="family-ask" className="text-[17px] font-bold leading-snug">
+        Delete every child, all progress and every note, from your account and from this device? This can&apos;t be undone.
+      </p>
+      {step === "error" && <p role="alert" className="text-[15px] font-bold text-coral-edge">That didn&apos;t work. Check your connection and try again.</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="button" disabled={step === "busy"} className="key key-coral min-h-12 px-5 text-[16px]"
+          onClick={async () => {
+            setStep("busy");
+            try {
+              await deleteFamilyData();
+              await onDeleted();
+              setStep("idle");
+            } catch {
+              setStep("error");
+            }
+          }}>
+          Delete everything
+        </button>
+        <button type="button" onClick={() => setStep("idle")} className="key key-white min-h-12 px-5 text-[16px]">
+          Keep it
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function useSyncState(): SyncState {
+  const [s, setS] = useState<SyncState>(syncState);
+  useEffect(() => onSyncState(setS), []);
+  return s;
 }
 
 function SignIn() {

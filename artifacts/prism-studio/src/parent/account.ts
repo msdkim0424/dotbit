@@ -1,2 +1,2 @@
 // The dashboard reaches accounts only through this file.
-export * from "./accountAdapter";
+export * from "../account/api";
