@@ -57,8 +57,10 @@ export default function Privacy() {
 
       <Part title="The buddy's voice">
         <p>
-          The buddy talks using the voice built into your device, or short recordings that ship with DOTBIT. Nothing
-          your child says or does is recorded, and DOTBIT never asks for the microphone or camera.
+          The buddy talks using short recordings that ship with DOTBIT, or the voice built into your device. We make
+          the recordings ahead of time from our own script, using Google's speech service; no child's name or
+          answers are ever sent to make them. Nothing your child says or does is recorded, and DOTBIT never asks for
+          the microphone or camera.
         </p>
       </Part>
 
@@ -66,7 +68,7 @@ export default function Privacy() {
         <p>We don't use advertising networks, social media plugins or third-party analytics. Two companies help us run DOTBIT:</p>
         <ul>
           <li><strong>Supabase</strong> stores parent accounts and synced progress, and sends sign-in emails.</li>
-          <li><strong>Our hosting provider</strong> serves the app. Like any website host, it sees basic request details such as IP addresses in its server logs.</li>
+          <li><strong>Replit</strong>, our hosting provider, serves the app. Like any website host, it sees basic request details such as IP addresses in its server logs.</li>
         </ul>
         <p>They may use this information only to provide their service to us. Our fonts and pictures are served by DOTBIT itself, not by outside services.</p>
       </Part>
@@ -82,6 +84,28 @@ export default function Privacy() {
         <p>
           In the parent dashboard you can delete a child's progress or your whole account. Deleting removes it from
           our database. You can also email {CONTACT} and we'll delete it for you and confirm when it's done.
+        </p>
+      </Part>
+
+      <Part title="For families in Korea">
+        <p>
+          DOTBIT follows Korea's Personal Information Protection Act. A child under 14 never gives us information
+          directly: their information is kept in an account only when a parent or legal guardian signs in and chooses
+          to keep it, and doing so is the guardian's consent. A guardian can see, correct, stop or delete it at any
+          time in the parent dashboard or by email.
+        </p>
+        <p>
+          We keep information only while your account exists. When you delete a child or your account, it is removed
+          from our database straight away.
+        </p>
+        <p>
+          Our service providers store information outside Korea: Supabase (parent email, children's nicknames,
+          progress and notes, in its data centre in [SUPABASE REGION]) and Replit (the app and its server logs, in the
+          United States). Information goes to them over an encrypted connection when the app syncs, and they keep it
+          until you delete it.
+        </p>
+        <p>
+          Person responsible for personal information (개인정보 보호책임자): Min Sang Kim, {CONTACT}.
         </p>
       </Part>
 
