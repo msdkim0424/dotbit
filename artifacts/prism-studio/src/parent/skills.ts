@@ -1,4 +1,5 @@
 // What a child knows, in words a parent reads at a glance. No screen code, so it can be tested.
+import { FIRST_SET, LETTERS, NUMBERS } from "../session/content.ts";
 import { isRemembered, isSolid, LADDERS, type Progress, type SkillId, type SkillState, type Strand } from "../session/engine.ts";
 
 export type Standing = "remembered" | "solid" | "learning" | "not-started";
@@ -9,23 +10,58 @@ export const STRANDS: { id: Strand; label: string; tone: string; tint: string }[
   { id: "write", label: "Writing", tone: "bg-sun", tint: "bg-sun-tint" },
 ];
 
-const SKILL_WORDS: Partial<Record<string, string>> = {
-  count: "Counting things one by one",
-  "add-see": "Adding two groups they can see",
-  "add-cover": "Adding when one group is hidden",
-  "sounds-2": "Hearing the two sounds in a short word",
-  "first-letter": "Matching a word's first sound to its letter",
-  "sounds-3": "Hearing three or four sounds in a word",
-  "read-word": "Reading short words on their own",
-  "write-letter": "Writing letters the right way round",
+export interface SkillWords {
+  /** What it is, in a parent's words. */
+  name: string;
+  /** One line on what the child does. */
+  about: string;
+}
+
+const letterList = (forms: { letter: string }[]) => forms.map((f) => f.letter).join(", ");
+
+/** Every skill the tutor teaches. Typed by SkillId, so a skill added to the engine must be named here. */
+export const SKILL_WORDS: Record<SkillId, SkillWords> = {
+  // Math
+  count: { name: "Counting things one by one", about: "Touching each thing once and saying how many, up to 10." },
+  subitize: { name: "Seeing how many at a glance", about: "Dots flash up for a moment, like dice or a ten frame: how many, without counting?" },
+  compare: { name: "Telling which group has more", about: "Which has more, or fewer, even when the smaller group is spread out. Later with numbers up to 20." },
+  "one-more": { name: "One more than a number", about: "What comes next: with dots, then with the dots hidden, then just the number, up to 20." },
+  "one-less": { name: "One less than a number", about: "What comes before, the same way: dots, then hidden, then just the number." },
+  "add-see": { name: "Adding two groups they can see", about: "Putting two groups together, up to 10." },
+  "count-20": { name: "Counting past ten", about: "A full ten and some more: the numbers 11 to 20." },
+  "add-cover": { name: "Adding when one group is hidden", about: "One group is under a cup, so they count on from it instead of from one." },
+  "take-see": { name: "Taking away", about: "Some go away while they watch: how many are left? Up to 10." },
+  "bonds-5": { name: "Making five", about: "A frame of five is partly filled: how many more to fill it?" },
+  "take-cover": { name: "Taking away when some are hidden", about: "Some hop out of a cup: how many are still inside? They count back." },
+  "bonds-10": { name: "Making ten", about: "A frame of ten is partly filled: how many more to fill it?" },
+  "make-ten": { name: "Adding past ten", about: "Sums like 8 + 5: fill a ten first, then add what's left." },
+  // Sounds and reading
+  "sounds-2": { name: "Hearing the two sounds in a short word", about: "One tap for each sound they hear in words like bee and shoe." },
+  "first-sound": { name: "Hearing the first sound", about: "Which picture starts with the same sound? Listening only, no letters yet." },
+  "first-letter": { name: "Matching a word's first sound to its letter", about: "Picking the letter a picture's word starts with." },
+  "sounds-3": { name: "Hearing three or four sounds in a word", about: "One tap for each sound in words like cat, fish and frog." },
+  "last-sound": { name: "Hearing the last sound", about: "Which picture ends with the same sound?" },
+  "read-word": { name: "Reading short words on their own", about: "Sounding out words like cat, sun and dog, then finding the picture." },
+  "sight-words": { name: "Knowing common words by sight", about: "Small words like the, said and was. They hear one and find it written." },
+  digraph: { name: "Two letters, one sound", about: "Hearing sh, ch and th at the start of words like ship and chick, and picking those two letters." },
+  "read-digraph": { name: "Reading words with sh, ch, th or ck", about: "Words like ship, fish, bath and duck." },
+  "read-blend": { name: "Reading words with two consonants together", about: "Words like frog, drum, hand and stop." },
+  // Writing
+  "write-letter": { name: "Writing letters: set 1", about: `The letters ${letterList(LETTERS.slice(0, FIRST_SET))}, starting in the right place and going the right way.` },
+  "write-letter-2": { name: "Writing letters: set 2", about: `The trickier letters: ${letterList(LETTERS.slice(FIRST_SET))}.` },
+  "write-number": { name: "Writing numbers", about: `The numbers ${NUMBERS.map((f) => f.letter).sort().join(", ")}, the right way round.` },
 };
 
-/** A skill the dashboard has no words for yet still gets a readable name. */
+/** A skill the dashboard has no words for (an old save, say) still gets a readable name. */
 export function skillWords(skill: SkillId | string): string {
-  const known = SKILL_WORDS[skill];
-  if (known) return known;
-  const plain = skill.replace(/[-_]+/g, " ").trim();
+  const known = (SKILL_WORDS as Record<string, SkillWords | undefined>)[skill];
+  if (known) return known.name;
+  const plain = skill.replace(/[-_]+/g, " ").replace(/\s*\d+$/, "").trim();
   return plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
+export function skillAbout(skill: SkillId | string): string | null {
+  return (SKILL_WORDS as Record<string, SkillWords | undefined>)[skill]?.about ?? null;
 }
 
 export function standingOf(s: SkillState | undefined): Standing {
@@ -65,7 +101,7 @@ function dueWords(due: number | null, today: number, lead: string): string {
 
 export interface StrandSummary {
   strand: Strand;
-  skills: { id: SkillId; words: string; standing: Standing; detail: string | null }[];
+  skills: { id: SkillId; words: string; about: string | null; standing: Standing; detail: string | null }[];
   /** Skills that are solid or remembered. */
   known: number;
 }
@@ -74,7 +110,7 @@ export function summarize(progress: Progress, today: number): StrandSummary[] {
   return STRANDS.map(({ id }) => {
     const skills = LADDERS[id].map((skill) => {
       const s = progress[skill];
-      return { id: skill, words: skillWords(skill), standing: standingOf(s), detail: nextCheck(s, today) };
+      return { id: skill, words: skillWords(skill), about: skillAbout(skill), standing: standingOf(s), detail: nextCheck(s, today) };
     });
     return { strand: id, skills, known: skills.filter((k) => k.standing === "solid" || k.standing === "remembered").length };
   });

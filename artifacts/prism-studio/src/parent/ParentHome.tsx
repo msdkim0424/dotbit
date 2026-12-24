@@ -266,8 +266,8 @@ function ChildPage({ child, data, editing, onEdit, onSaved, onDeleted, signedIn,
           <div className="flex items-center gap-4">
             <BuddyAvatar species={child.buddy} size={76} />
             <div className="min-w-0">
-              <h1 id="child-name" className="text-[30px] sm:text-[34px] font-black leading-none tracking-tight truncate">{child.name}</h1>
-              <p className="mt-2 text-[16px] font-bold text-ink-2">
+              <h1 id="child-name" className="text-[30px] sm:text-[34px] font-black leading-[1.3] pb-1 tracking-tight truncate">{child.name}</h1>
+              <p className="mt-1 text-[16px] font-bold text-ink-2">
                 {week === 0 ? "No sessions yet this week" : `${week} of the last 7 nights`}
               </p>
             </div>
@@ -372,22 +372,40 @@ function Knows({ name, progress, today }: { name: string; progress: Progress | n
             {tone[s.strand].label}
             <span className="ml-auto text-[14px] font-bold text-ink-2">{s.known} of {s.skills.length}</span>
           </h3>
-          <ul className="mt-2 flex flex-col">
-            {s.skills.map((k) => (
-              <li key={k.id} className="flex items-start gap-3 py-2.5 border-t-2 border-mist first:border-t-0">
-                <div className="flex-1 min-w-0">
-                  <p className="text-[16px] font-bold leading-snug">{k.words}</p>
-                  {k.detail && <p className="text-[14px] text-ink-2 leading-snug mt-0.5">{k.detail}</p>}
-                </div>
-                <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-extrabold whitespace-nowrap ${STANDING_WORDS[k.standing].chip}`}>
-                  {STANDING_WORDS[k.standing].label}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <SkillRows skills={s.skills.filter((k) => k.standing !== "not-started")} />
+          {s.skills.some((k) => k.standing === "not-started") && (
+            <details className="group mt-1">
+              <summary className="list-none flex items-center gap-2 min-h-12 cursor-pointer text-[15px] font-bold text-ink-2 hover:text-ink">
+                {s.skills.every((k) => k.standing === "not-started") ? "Not started yet" : "Still to come"}:{" "}
+                {s.skills.filter((k) => k.standing === "not-started").length} skills
+                <ChevronDown className="w-5 h-5 shrink-0 text-ink-3 transition-transform group-open:rotate-180" />
+              </summary>
+              <SkillRows skills={s.skills.filter((k) => k.standing === "not-started")} />
+            </details>
+          )}
         </div>
       ))}
     </section>
+  );
+}
+
+function SkillRows({ skills }: { skills: ReturnType<typeof summarize>[number]["skills"] }) {
+  if (!skills.length) return null;
+  return (
+    <ul className="mt-2 flex flex-col">
+      {skills.map((k) => (
+        <li key={k.id} className="flex items-start gap-3 py-2.5 border-t-2 border-mist first:border-t-0">
+          <div className="flex-1 min-w-0">
+            <p className="text-[16px] font-bold leading-snug">{k.words}</p>
+            {k.about && <p className="text-[14px] text-ink-2 leading-snug mt-0.5">{k.about}</p>}
+            {k.detail && <p className="text-[14px] font-bold text-ink-2 leading-snug mt-1">{k.detail}</p>}
+          </div>
+          <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-extrabold whitespace-nowrap ${STANDING_WORDS[k.standing].chip}`}>
+            {STANDING_WORDS[k.standing].label}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -497,7 +515,10 @@ function AccountCard({ email, signedIn, childNames, sync, onDeleted }: {
         {signedIn
           ? "Progress is kept in your account so it follows your child to other devices."
           : "Without an account, everything stays on this device."}{" "}
-        <a href={`${base}/privacy`} className="font-bold text-ink underline underline-offset-4">Privacy</a>
+        <a href={`${base}/privacy`}
+          className="inline-flex items-center justify-center min-h-12 min-w-12 px-1 -mx-1 -my-3 align-middle font-bold text-ink underline underline-offset-4">
+          Privacy
+        </a>
       </p>
     </section>
   );
