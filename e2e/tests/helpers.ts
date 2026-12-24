@@ -1,0 +1,366 @@
+import { expect, type Page, type TestInfo } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+
+/** The first save format (one child). The app still reads it and moves it to the device save. */
+export const SAVE_KEY = "dotbit:ten-minutes:v1";
+/** Since 93d2793: every child on this device, and which one is playing. */
+export const DEVICE_KEY = "dotbit:device:v2";
+export const SHOTS = path.join(import.meta.dirname, "..", "shots");
+
+/**
+ * Headless Chrome has no voices, and a real voice would make each line take seconds.
+ * This fake ends every line after a short delay and keeps a list of what the buddy said.
+ */
+export async function fakeSpeech(page: Page, { msPerLine = 40 }: { msPerLine?: number } = {}) {
+  await page.addInitScript((ms) => {
+    const said: string[] = [];
+    (window as unknown as { __said: string[] }).__said = said;
+    const synth = {
+      speaking: false,
+      pending: false,
+      paused: false,
+      onvoiceschanged: null,
+      getVoices: () => [],
+      cancel() {
+        this.speaking = false;
+      },
+      pause() {},
+      resume() {},
+      speak(u: SpeechSynthesisUtterance) {
+        said.push(u.text);
+        this.speaking = true;
+        setTimeout(() => {
+          this.speaking = false;
+          u.onend?.(new Event("end") as SpeechSynthesisEvent);
+        }, ms);
+      },
+      addEventListener() {},
+      removeEventListener() {},
+      dispatchEvent: () => true,
+    };
+    Object.defineProperty(window, "speechSynthesis", { value: synth, configurable: true });
+  }, msPerLine);
+}
+
+export async function said(page: Page): Promise<string[]> {
+  return page.evaluate(() => [...((window as unknown as { __said?: string[] }).__said ?? [])]);
+}
+
+/** Collects console errors and uncaught exceptions for the whole test. */
+export function watchErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    // "Failed to load resource" carries no URL; the response listener below records it with one.
+    if (m.type() === "error" && !m.text().startsWith("Failed to load resource")) errors.push(`console: ${m.text()}`);
+  });
+  page.on("response", (r) => {
+    if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`);
+  });
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  return errors;
+}
+
+export interface AuditIssue {
+  kind: "small-target" | "page-overflow-x" | "page-overflow-y" | "clipped-text" | "offscreen";
+  detail: string;
+}
+
+/** Layout checks a strict tester would do by eye: small touch targets, sideways scroll, cut-off text. */
+export async function audit(page: Page, { allowScrollY = true }: { allowScrollY?: boolean } = {}): Promise<AuditIssue[]> {
+  return page.evaluate((allowY) => {
+    const issues: { kind: string; detail: string }[] = [];
+    const doc = document.documentElement;
+    if (doc.scrollWidth > doc.clientWidth + 1) {
+      issues.push({ kind: "page-overflow-x", detail: `page is ${doc.scrollWidth}px wide in a ${doc.clientWidth}px window` });
+    }
+    if (!allowY && doc.scrollHeight > doc.clientHeight + 1) {
+      issues.push({ kind: "page-overflow-y", detail: `page is ${doc.scrollHeight}px tall in a ${doc.clientHeight}px window` });
+    }
+    const label = (el: Element) =>
+      (el.getAttribute("aria-label") || (el as HTMLElement).innerText || el.tagName).trim().replace(/\s+/g, " ").slice(0, 40);
+    for (const el of document.querySelectorAll("button, a[href], input, [role=button]")) {
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      if (r.width === 0 || r.height === 0 || style.visibility === "hidden") continue;
+      if (r.width < 47.5 || r.height < 47.5) {
+        issues.push({ kind: "small-target", detail: `"${label(el)}" is ${Math.round(r.width)}x${Math.round(r.height)}px` });
+      }
+      // On pages meant to scroll, something below the fold is not a problem; sideways is.
+      const off = allowY ? r.right > innerWidth + 1 || r.left < -1 : r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1;
+      if (off) {
+        issues.push({ kind: "offscreen", detail: `"${label(el)}" sits at ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in a ${innerWidth}x${innerHeight} window` });
+      }
+    }
+    for (const el of document.querySelectorAll("h1, h2, p, span, button, label, a")) {
+      const h = el as HTMLElement;
+      const style = getComputedStyle(h);
+      // Screen-reader-only text is clipped to 1x1 on purpose.
+      if (!h.innerText?.trim() || style.overflow === "visible" || (h.clientWidth <= 1 && h.clientHeight <= 1)) continue;
+      if (h.scrollWidth > h.clientWidth + 2 || h.scrollHeight > h.clientHeight + 2) {
+        issues.push({ kind: "clipped-text", detail: `"${label(h)}" needs ${h.scrollWidth}x${h.scrollHeight}, has ${h.clientWidth}x${h.clientHeight}` });
+      }
+    }
+    return issues;
+  }, allowScrollY) as Promise<AuditIssue[]>;
+}
+
+/** Saves a screenshot under e2e/shots/<project>/ and an audit next to it. */
+export async function snap(page: Page, info: TestInfo, name: string, opts?: { allowScrollY?: boolean }) {
+  const dir = path.join(SHOTS, info.project.name);
+  fs.mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`) });
+  const issues = await audit(page, opts);
+  const log = path.join(dir, "audit.jsonl");
+  for (const i of issues) fs.appendFileSync(log, JSON.stringify({ test: info.title, screen: name, ...i }) + "\n");
+  return issues;
+}
+
+export async function freshStart(page: Page, save?: unknown) {
+  await page.addInitScript(
+    ([key, value]) => {
+      if (sessionStorage.getItem("__seeded")) return;
+      sessionStorage.setItem("__seeded", "1");
+      localStorage.clear();
+      if (value !== null) localStorage.setItem(key as string, value as string);
+    },
+    [SAVE_KEY, save === undefined ? null : typeof save === "string" ? save : JSON.stringify(save)]
+  );
+}
+
+/** The active child as the device save holds them: { name, buddy, progress, nights, notes, ... }. */
+export async function readActive(page: Page): Promise<any> {
+  return page.evaluate((k) => {
+    const raw = localStorage.getItem(k);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    return d.children.find((c: { id: string }) => c.id === d.activeId) ?? null;
+  }, DEVICE_KEY);
+}
+
+/** Press and hold with a mouse (or Enter for keyboard users), long enough for the grown-ups' gate. */
+export async function hold(page: Page, name: RegExp | string, ms = 1700) {
+  const button = page.getByRole("button", { name });
+  await expect(button).toBeVisible();
+  const box = (await button.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(ms);
+  await page.mouse.up();
+}
+
+export const playButton = (page: Page) => page.getByRole("button", { name: /^(Play|Keep playing|Play again)$/ });
+export const byeHold = (page: Page) => page.getByRole("button", { name: /Grown-ups: press and hold/ });
+
+/** The X button asks first; a grown-up holds to stop. */
+export async function stopSession(page: Page) {
+  await page.getByRole("button", { name: "Stop playing" }).click();
+  await expect(page.getByRole("dialog", { name: "Stop for tonight?" })).toBeVisible();
+  await hold(page, /Grown-ups: hold to stop/);
+}
+
+/** From the bye screen (if that's where stopping or finishing left us) through the note, back to "Hi <name>!". */
+export async function backToReady(page: Page) {
+  await page.waitForTimeout(300);
+  if (await byeHold(page).isVisible().catch(() => false)) {
+    await hold(page, /Grown-ups: press and hold/);
+    await page.getByRole("button", { name: "Done" }).click();
+  }
+  await expect(page.getByRole("heading", { name: /^Hi .+!$/ })).toBeVisible();
+}
+
+/** Opens the grown-ups' corner on the ready or pick screen. */
+export async function openGrownUps(page: Page) {
+  await hold(page, /^Grown-ups\. Press and hold\.$/);
+  await expect(page.getByRole("navigation", { name: "For grown-ups" })).toBeVisible();
+}
+
+export async function setUp(page: Page, name = "Maya", buddy?: RegExp) {
+  await page.goto("/play");
+  await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
+  await page.getByLabel("Child's first name").fill(name);
+  if (buddy) await page.getByRole("button", { name: buddy }).click();
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("heading", { name: `Hi ${name}!` })).toBeVisible();
+}
+
+// ---------------------------------------------------------------------------
+// Playing a session
+// ---------------------------------------------------------------------------
+
+type Item = Record<string, any> & { kind: string; skill: string };
+
+export interface TurnRecord {
+  turn: number;
+  kind: string;
+  skill: string;
+  plan: Plan;
+  phases: string[];
+}
+
+/** right: answer right first time. wrong-once: miss, then right after the hint. wrong-twice: miss twice, watch, then right. */
+export type Plan = "right" | "wrong-once" | "wrong-twice";
+
+const sessionMain = (page: Page) => page.locator("main[data-turn]");
+
+async function state(page: Page) {
+  return sessionMain(page).evaluate((m) => ({
+    turn: Number(m.getAttribute("data-turn")),
+    phase: m.getAttribute("data-phase") ?? "",
+    item: JSON.parse(m.getAttribute("data-item") ?? "null"),
+  })).catch(() => null);
+}
+
+/** Traces one letter stroke-by-stroke with the mouse, in pen order (right) or starting from the wrong end (wrong). */
+async function write(page: Page, right: boolean) {
+  const strokes: { x: number; y: number }[][] = await page.locator("svg[data-write]").evaluate((svg: SVGSVGElement, s) => {
+    const ctm = svg.getScreenCTM()!;
+    const item = JSON.parse(svg.closest("main")!.getAttribute("data-item")!);
+    return (item.form.strokes as string[]).map((d) => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", d);
+      const len = p.getTotalLength();
+      const n = Math.max(1, Math.round(len / 3));
+      return Array.from({ length: n + 1 }, (_, i) => {
+        const pt = p.getPointAtLength((len * i) / n);
+        const q = new DOMPoint(pt.x, pt.y).matrixTransform(ctm);
+        return { x: q.x, y: q.y };
+      });
+    });
+  }, null);
+  if (!right) {
+    // Put the pen down at the END of the first stroke and lift it: a "starts low" miss.
+    const last = strokes[0].at(-1)!;
+    await page.mouse.move(last.x, last.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    return;
+  }
+  for (const stroke of strokes) {
+    await page.mouse.move(stroke[0].x, stroke[0].y);
+    await page.mouse.down();
+    for (const p of stroke.slice(1)) await page.mouse.move(p.x, p.y);
+    await page.mouse.up();
+  }
+}
+
+/** The engine's own answer key, loaded from the dev server inside the page, so new item kinds need no driver change. */
+async function answerOf(page: Page, item: Item): Promise<string | number | null> {
+  return page.evaluate(async (it) => {
+    const w = window as unknown as { __engine?: { answerOf?: (i: unknown) => string | number | null } };
+    w.__engine ??= await import(/* @vite-ignore */ "/src/session/engine.ts");
+    if (!w.__engine.answerOf) throw new Error("engine.answerOf is missing");
+    return w.__engine.answerOf(it);
+  }, item);
+}
+
+async function answer(page: Page, item: Item, right: boolean) {
+  const m = sessionMain(page);
+  switch (item.kind) {
+    case "sounds": {
+      const n = item.word.sounds.length;
+      const lit = right ? n : n === 1 ? 2 : 1;
+      const dots = m.locator("[data-dot]");
+      // Clear anything lit, then light the right number.
+      for (let i = 0; i < (await dots.count()); i++) {
+        if ((await dots.nth(i).getAttribute("aria-pressed")) === "true") await dots.nth(i).click({ timeout: 3000 });
+      }
+      for (let i = 0; i < lit; i++) await dots.nth(i).click({ timeout: 3000 });
+      await m.locator("[data-done]").click({ timeout: 3000 });
+      return;
+    }
+    case "write":
+      await write(page, right);
+      return;
+  }
+  const key = await answerOf(page, item);
+  if (key === null || key === undefined) throw new Error(`No answer key for item ${JSON.stringify(item)}`);
+  if (right && (item.kind === "count" || item.kind === "add")) {
+    // Count every thing on screen first (covered ones are under the cup), like a careful child.
+    const things = m.locator("[data-thing]");
+    for (let i = 0; i < (await things.count()); i++) await things.nth(i).click({ timeout: 3000 });
+  }
+  if (right) {
+    await m.locator(`[data-answer="${String(key)}"]:not([disabled])`).first().click({ timeout: 3000 });
+    return;
+  }
+  const others = m.locator(`[data-answer]:not([data-answer="${String(key)}"]):not([disabled])`);
+  if ((await others.count()) === 0) throw new Error(`No wrong answer to pick for ${JSON.stringify(item)}`);
+  await others.first().click({ timeout: 3000 });
+}
+
+const ANSWERABLE = new Set(["ask", "retry", "show", "final"]);
+
+/**
+ * Plays whole turns until the bye screen. planFor decides how each turn is answered.
+ * A turn that stays in the same phase for too long is reported as stuck.
+ */
+export async function playSession(
+  page: Page,
+  planFor: (turn: number, item: Item) => Plan,
+  { onTurn, maxTurns = 40, stopAtTurn }: { onTurn?: (turn: number, item: Item) => Promise<void>; maxTurns?: number; stopAtTurn?: number } = {}
+): Promise<TurnRecord[]> {
+  const records: TurnRecord[] = [];
+  let current: TurnRecord | null = null;
+  let misses = 0;
+  let lastKey = "";
+  let sameSince = Date.now();
+  while (true) {
+    if (await byeHold(page).isVisible().catch(() => false)) return records;
+    const s = await state(page);
+    if (!s || !s.item) {
+      await page.waitForTimeout(100);
+      if (Date.now() - sameSince > 20_000) throw new Error("No session screen and no bye screen for 20s");
+      continue;
+    }
+    const key = `${s.turn}:${s.phase}`;
+    if (key !== lastKey) {
+      lastKey = key;
+      sameSince = Date.now();
+    } else if (Date.now() - sameSince > 30_000) {
+      throw new Error(`Stuck: turn ${s.turn} (${s.item.kind}) has been in phase "${s.phase}" for 30s`);
+    }
+    if (!current || current.turn !== s.turn) {
+      if (stopAtTurn !== undefined && s.turn >= stopAtTurn) return records;
+      if (records.length >= maxTurns) throw new Error(`More than ${maxTurns} turns`);
+      current = { turn: s.turn, kind: s.item.kind, skill: s.item.skill, plan: planFor(s.turn, s.item), phases: [] };
+      records.push(current);
+      misses = 0;
+      await onTurn?.(s.turn, s.item);
+    }
+    if (current.phases.at(-1) !== s.phase) current.phases.push(s.phase);
+    if (!ANSWERABLE.has(s.phase)) {
+      await page.waitForTimeout(80);
+      continue;
+    }
+    // Give the new phase's reset (cleared dots, fresh board) a moment to land, as a child's hand would.
+    if (Date.now() - sameSince < 250) {
+      await page.waitForTimeout(250);
+      continue;
+    }
+    const wantWrong = (current.plan === "wrong-once" && misses < 1) || (current.plan === "wrong-twice" && misses < 2);
+    // "show" means: show me how you got it. Answer it right, by touching, whatever the plan.
+    const right = s.phase === "show" ? true : !wantWrong;
+    try {
+      await answer(page, s.item, right);
+    } catch (e) {
+      // A control that went away or got disabled under us: read the screen again. A real stall trips "Stuck" above.
+      if (!String(e).includes("Timeout") && !String(e).includes("detached")) throw e;
+      continue;
+    }
+    if (!right) misses++;
+    // Let the phase move on before reading it again.
+    await page
+      .waitForFunction(
+        (k) => {
+          const m = document.querySelector("main[data-turn]");
+          return !m || `${m.getAttribute("data-turn")}:${m.getAttribute("data-phase")}` !== k;
+        },
+        key,
+        { timeout: 15_000 }
+      )
+      .catch(() => {
+        // Some answers stay in the same phase (a second miss in "final" gives another hint). The loop re-reads.
+      });
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "dotbit-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node snapshot.mjs && playwright test",
+    "test:live": "E2E_SOURCE=live playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}
