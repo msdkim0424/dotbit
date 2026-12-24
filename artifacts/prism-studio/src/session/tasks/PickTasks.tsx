@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { playTapSound } from "../../lib/sfx";
 import { DotPicture } from "../DotPicture";
-import { diagnoseLetter, diagnoseRead, type Item } from "../engine";
+import { diagnoseDigraph, diagnoseLetter, diagnoseRead, type Item } from "../engine";
+import { graphemesOf } from "../content";
 import { pause, say, saySound } from "../voice";
 import { canAnswer, type TaskProps } from "./shared";
 
-/** Hear a word, choose its first letter. */
+/** Hear a word, choose its first letter (or, for sh, ch and th, its first two letters). */
 export function LetterTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<Item, { kind: "letter" }>>) {
   const { word, options } = item;
   const [tried, setTried] = useState<string[]>([]);
@@ -39,11 +40,11 @@ export function LetterTask({ item, phase, onAnswer, onShown }: TaskProps<Extract
           return (
             <button key={letter} type="button" data-answer={letter} disabled={!canAnswer(phase) || out}
               onClick={() => {
-                const d = diagnoseLetter(word, letter);
+                const d = item.skill === "digraph" ? diagnoseDigraph(word, letter) : diagnoseLetter(word, letter);
                 if (!d.correct) setTried([...tried, letter]);
                 onAnswer(d);
               }}
-              className={`key h-28 sm:h-36 text-[64px] sm:text-[84px] font-black pb-3 ${out ? "key-wrong anim-shake" : "key-white"}`}>
+              className={`key h-28 sm:h-36 ${letter.length > 1 ? "text-[54px] sm:text-[72px]" : "text-[64px] sm:text-[84px]"} font-black pb-3 ${out ? "key-wrong anim-shake" : "key-white"}`}>
               {letter}
             </button>
           );
@@ -56,6 +57,7 @@ export function LetterTask({ item, phase, onAnswer, onShown }: TaskProps<Extract
 /** Read a word with nobody saying it, choose its picture. */
 export function ReadTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<Item, { kind: "read" }>>) {
   const { word, options } = item;
+  const chunks = graphemesOf(word);
   const [tried, setTried] = useState<string[]>([]);
   const [at, setAt] = useState(-1);
   const [touched, setTouched] = useState<number[]>([]);
@@ -83,15 +85,16 @@ export function ReadTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<I
 
   return (
     <>
-      <div className="tray flex-1 min-h-[190px] p-4 flex items-center justify-center gap-2 sm:gap-4">
-        {word.text.split("").map((letter, i) => (
-          <button key={i} type="button" disabled={phase === "together"} aria-label={`Letter ${letter}`}
+      <div className="tray flex-1 min-h-[190px] p-4 flex items-center justify-center gap-1.5 sm:gap-4">
+        {chunks.map((letter, i) => (
+          <button key={i} type="button" disabled={phase === "together"} aria-label={letter.length > 1 ? `Letters ${letter}` : `Letter ${letter}`}
             onClick={() => {
               setTouched([...touched, i]);
               playTapSound(i);
             }}
+            style={letter.length > 1 ? { width: "auto", paddingInline: "0.9rem" } : chunks.length > 3 ? { width: "clamp(3.9rem, 19vw, 8.5rem)" } : undefined}
             className={`key session-still session-letter ${at === i ? "key-buddy" : "key-white"}`}>
-            <span className="text-[72px] sm:text-[112px] font-black leading-[1.25]">{letter}</span>
+            <span className={`${chunks.length > 3 ? "text-[56px] sm:text-[96px]" : "text-[72px] sm:text-[112px]"} font-black leading-[1.25]`}>{letter}</span>
             <span aria-hidden="true" className={`w-4 h-4 rounded-full ${at === i || touched.includes(i) ? "bg-ink" : "bg-line"}`} />
           </button>
         ))}

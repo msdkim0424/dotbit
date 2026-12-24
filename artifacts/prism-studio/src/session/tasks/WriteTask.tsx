@@ -25,7 +25,21 @@ function dotsAlong(d: string): Point[] {
   });
 }
 
-/** Write a letter by running a finger through its dots, in the order a pen would go. */
+/** A number shown as that many dots, in rows of five. Zero is an empty plate. */
+function HowMany({ n }: { n: number }) {
+  return (
+    <span className="w-[72px] h-[72px] sm:w-[104px] sm:h-[104px] flex flex-wrap content-center justify-center gap-1 sm:gap-1.5 p-1.5"
+      role="img" aria-label={n === 0 ? "No dots" : `${n} dots`}>
+      {n === 0 ? (
+        <i className="block w-12 h-12 sm:w-16 sm:h-16 rounded-full shadow-[inset_0_0_0_3px_var(--color-key-edge)]" />
+      ) : (
+        Array.from({ length: n }, (_, i) => <i key={i} className="block w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-buddy" />)
+      )}
+    </span>
+  );
+}
+
+/** Write a letter or number by running a finger through its dots, in the order a pen would go. */
 export function WriteTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<Item, { kind: "write" }>>) {
   const { form, level } = item;
   const strokes = useMemo(() => form.strokes.map(dotsAlong), [form]);
@@ -191,10 +205,14 @@ export function WriteTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<
     <div className="tray flex-1 min-h-[360px] p-3 flex items-center justify-center relative">
       <button type="button" onClick={() => void say(form.word)} disabled={phase === "together"} aria-label={`Hear ${form.word}`}
         className="key key-white session-still p-2 rounded-[1.25rem] absolute top-3 left-3">
-        <DotPicture picture={form.picture} className="w-[72px] h-[72px] sm:w-[104px] sm:h-[104px]" />
+        {item.skill === "write-number" ? (
+          <HowMany n={Number(form.letter)} />
+        ) : (
+          <DotPicture picture={form.picture} className="w-[72px] h-[72px] sm:w-[104px] sm:h-[104px]" />
+        )}
       </button>
       <svg ref={svg} data-write={form.letter} viewBox="-12 0 124 152" className="h-[min(60dvh,760px)] w-full touch-none select-none"
-        role="img" aria-label={`Write the letter ${form.letter}`}
+        role="img" aria-label={`Write the ${item.skill === "write-number" ? "number" : "letter"} ${form.letter}`}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <line x1="-4" x2="104" y1="50" y2="50" stroke="white" strokeWidth="1.2" strokeDasharray="4 4" />
         <line x1="-4" x2="104" y1="110" y2="110" stroke="white" strokeWidth="1.8" />
