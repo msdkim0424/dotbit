@@ -1,5 +1,30 @@
 // Lightweight 8-bit Web Audio chiptune sound effects (zero external assets)
 let audioCtx: AudioContext | null = null;
+let quiet = false;
+
+/** Sound off means every beep too, not only the voice. */
+export function setSfxMuted(value: boolean) {
+  quiet = value;
+}
+
+/**
+ * Call from inside a tap. iOS and Safari keep audio locked until a gesture starts it,
+ * and an AudioContext made outside one stays suspended.
+ */
+export function unlockSfx() {
+  const ctx = getCtx();
+  if (!ctx) return;
+  try {
+    // A silent one-sample buffer is the documented way to unlock Web Audio on iOS.
+    const buffer = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {
+    // Nothing to unlock.
+  }
+}
 
 function getCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -13,6 +38,7 @@ function getCtx(): AudioContext | null {
 }
 
 function beep(freq: number, duration: number, type: OscillatorType = "square", gainPeak = 0.06, delay = 0) {
+  if (quiet) return;
   const ctx = getCtx();
   if (!ctx) return;
   const osc = ctx.createOscillator();
