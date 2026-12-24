@@ -2,26 +2,34 @@
 //   signed out: everything works on this device's save (session/store.ts);
 //   signed in:  the same, plus a background sync to the parent's account (account/sync.ts).
 // So callers never need two code paths.
+//
+// Reads take { sync: false } to answer from the device alone. A screen that re-reads because the
+// device changed (onDeviceChange) must use it: the sync's own save is such a change.
 import { useEffect, useState } from "react";
 import type { SpeciesKey } from "../lib/supabase";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
 import type { Progress } from "../session/engine.ts";
 import {
-  emptyDevice, loadDevice, newId, removeChild, saveDevice, type SavedNote, type StoredChild,
+  addChildIn, deleteLocalChild, deleteLocalFamily, loadDevice, saveDevice, updateChildIn, type SavedNote, type StoredChild,
 } from "../session/store.ts";
-import { scheduleSync, syncNow as runSync, syncWithin } from "./sync.ts";
+import { lastSynced, scheduleSync, settle, syncNow as runSync, syncWithin } from "./sync.ts";
 
 export interface ChildProfile {
   id: string;
   name: string;
   buddy: SpeciesKey;
-  birthYear?: number;
 }
 
 export type AccountStatus = "loading" | "signed-out" | "signed-in";
+export interface ReadOptions {
+  /** false: answer from this device only, never reach the account. Default: catch up first if it has been a while. */
+  sync?: boolean;
+}
 
 /** How long a read waits for fresh data from the account before answering from the device. */
 const READ_WAIT_MS = 4000;
+/** A read doesn't sync again if the last sync finished this recently. */
+const FRESH_MS = 30_000;
 
 // ---------------------------------------------------------------------------
 // Who is signed in
@@ -30,6 +38,7 @@ const READ_WAIT_MS = 4000;
 let current: { status: AccountStatus; email?: string } = isSupabaseConfigured ? { status: "loading" } : { status: "signed-out" };
 const accountListeners = new Set<(s: typeof current) => void>();
 const setAccount = (next: typeof current) => {
+  if (next.status === current.status && next.email === current.email) return;
   current = next;
   for (const l of accountListeners) l(next);
 };
@@ -67,10 +76,20 @@ export async function sendSignInLink(email: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Sends anything not yet in the account, then signs out. The children stay on this device so they can keep playing. */
-export async function signOut(): Promise<void> {
+/**
+ * Sends anything not yet in the account, then signs out. The children stay on this device so they
+ * can keep playing, unless forgetDevice: then they are removed from this device too, but only once
+ * everything is safely in the account (otherwise this throws and nothing is removed).
+ */
+export async function signOut(opts: { forgetDevice?: boolean } = {}): Promise<void> {
   if (!isSupabaseConfigured) return;
-  await syncWithin(READ_WAIT_MS);
+  if (opts.forgetDevice) {
+    if (signedIn()) await runSync();
+    await settle();
+    deleteLocalFamily(false);
+  } else {
+    await syncWithin(READ_WAIT_MS);
+  }
   await supabase.auth.signOut();
 }
 
@@ -78,61 +97,48 @@ export async function signOut(): Promise<void> {
 // Children
 // ---------------------------------------------------------------------------
 
-const profileOf = (c: StoredChild): ChildProfile => ({
-  id: c.id,
-  name: c.name,
-  buddy: c.buddy,
-  ...(c.birthYear !== undefined ? { birthYear: c.birthYear } : {}),
-});
+const profileOf = (c: StoredChild): ChildProfile => ({ id: c.id, name: c.name, buddy: c.buddy });
 
-async function fresh(): Promise<void> {
-  if (signedIn()) await syncWithin(READ_WAIT_MS);
+async function fresh(opts: ReadOptions): Promise<void> {
+  if (opts.sync === false || !signedIn()) return;
+  if (opts.sync !== true && Date.now() - lastSynced() < FRESH_MS) return;
+  await syncWithin(READ_WAIT_MS);
 }
 
-export async function listChildren(): Promise<ChildProfile[]> {
-  await fresh();
+export async function listChildren(opts: ReadOptions = {}): Promise<ChildProfile[]> {
+  await fresh(opts);
   return loadDevice().children.map(profileOf);
 }
 
-/** Adds a child (no id) or changes one. A new child becomes the one who plays next if nobody does yet. */
+/** Adds a child (no id) or changes one. A new child becomes the one who plays next. */
 export async function saveChild(c: Omit<ChildProfile, "id"> & { id?: string }): Promise<ChildProfile> {
   const name = c.name.trim().slice(0, 40);
   if (!name) throw new Error("Please add a name.");
-  const birthYear = c.birthYear !== undefined && Number.isInteger(c.birthYear) ? c.birthYear : undefined;
   const device = loadDevice();
-  const now = new Date().toISOString();
-  const existing = c.id ? device.children.find((x) => x.id === c.id) : undefined;
-
-  let saved: StoredChild;
-  if (existing) {
-    saved = { ...existing, name, buddy: c.buddy, updatedAt: now };
-    if (birthYear !== undefined) saved.birthYear = birthYear;
-    else delete saved.birthYear;
-    saveDevice({ ...device, children: device.children.map((x) => (x.id === existing.id ? saved : x)) });
-  } else {
-    saved = {
-      id: c.id ?? newId(),
-      name,
-      buddy: c.buddy,
-      ...(birthYear !== undefined ? { birthYear } : {}),
-      progress: {},
-      nights: [],
-      notes: [],
-      updatedAt: now,
-    };
-    saveDevice({ ...device, children: [...device.children, saved], activeId: device.activeId ?? saved.id });
+  if (c.id && device.children.some((x) => x.id === c.id)) {
+    const next = updateChildIn(device, c.id, () => ({ name, buddy: c.buddy }))!;
+    saveDevice(next);
+    return profileOf(next.children.find((x) => x.id === c.id)!);
   }
-  return profileOf(saved);
+  if (device.children.length >= 10) throw new Error("A family can have up to 10 children.");
+  const next = addChildIn(device, { name, buddy: c.buddy }, c.id);
+  saveDevice(next);
+  return profileOf(next.children[next.children.length - 1]);
 }
 
-/** Removes a child and everything kept about them, here and (when signed in) from the account. */
+/**
+ * Removes a child and everything kept about them: on this device at once (and any sync already
+ * running gives way), and in the account when signed in. Throws if the account couldn't be reached;
+ * the removal is then sent at the next sync.
+ */
 export async function deleteChild(id: string): Promise<void> {
-  saveDevice(removeChild(loadDevice(), id));
+  deleteLocalChild(id);
+  await settle();
   if (signedIn()) await runSync();
 }
 
-export async function loadChildData(id: string): Promise<{ progress: Progress; nights: number[]; notes: SavedNote[] }> {
-  await fresh();
+export async function loadChildData(id: string, opts: ReadOptions = {}): Promise<{ progress: Progress; nights: number[]; notes: SavedNote[] }> {
+  await fresh(opts);
   const c = loadDevice().children.find((x) => x.id === id);
   return c ? { progress: c.progress, nights: c.nights, notes: c.notes } : { progress: {}, nights: [], notes: [] };
 }
@@ -146,14 +152,26 @@ export async function syncNow(): Promise<void> {
 // Beyond the contract
 // ---------------------------------------------------------------------------
 
-/** Wipes everything kept about this family: in the account (when signed in) and on this device. */
+/**
+ * Wipes everything kept about this family: on this device at once, and in the account (when signed
+ * in). Throws if the account couldn't be reached; the wipe is then sent at the next sync.
+ */
 export async function deleteFamilyData(): Promise<void> {
-  if (signedIn()) {
-    const { error } = await supabase.rpc("delete_my_family_data");
-    if (error) throw error;
-  }
-  saveDevice({ ...emptyDevice(), accountId: loadDevice().accountId }, { quiet: true });
+  deleteLocalFamily(signedIn());
+  await settle();
+  if (signedIn()) await runSync();
 }
 
-export { setActiveChild, onDeviceChange, loadDevice } from "../session/store.ts";
+/** Deletes the parent's account (their email and sign-in) and everything in it, and signs out. */
+export async function deleteAccount(): Promise<void> {
+  if (!signedIn()) throw new Error("Sign in first.");
+  deleteLocalFamily(false);
+  await settle();
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) throw error;
+  saveDevice({ ...loadDevice(), accountId: null }, { quiet: true });
+  await supabase.auth.signOut();
+}
+
+export { setActiveChild, onDeviceChange, loadDevice, parkedFamilies } from "../session/store.ts";
 export { onSyncState, syncState, type SyncState } from "./sync.ts";

@@ -45,7 +45,8 @@ export default function ParentHome() {
 
   const refresh = useCallback(async () => {
     try {
-      const list = await listChildren();
+      // From the device only: this runs whenever the device changes, including the sync's own save.
+      const list = await listChildren({ sync: false });
       setChildren(list);
       setProblem("");
     } catch {
@@ -92,7 +93,7 @@ export default function ParentHome() {
     localStorage.setItem(SELECTED_KEY, child.id);
     document.documentElement.dataset.buddy = child.buddy;
     let live = true;
-    loadChildData(child.id)
+    loadChildData(child.id, { sync: false })
       .then((d) => live && setData(d))
       .catch(() => live && setData({ progress: {}, nights: [], notes: [] }));
     return () => {
@@ -112,7 +113,7 @@ export default function ParentHome() {
   return (
     <div className="min-h-dvh">
       <header className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-6 pb-2 flex items-center gap-4">
-        <a href={`${base}/`} aria-label="Dotbit home"><Wordmark /></a>
+        <a href={`${base}/`} aria-label="Dotbit home" className="inline-flex items-center min-h-12 min-w-12"><Wordmark /></a>
         <span className="text-[15px] font-extrabold text-ink-2 border-l-2 border-key-edge pl-4 whitespace-nowrap">For grown-ups</span>
         <span className={`ml-auto min-w-0 text-[14px] font-bold text-ink-2 truncate ${account.status === "signed-in" ? "" : "hidden sm:block"}`}>
           {account.status === "signed-in" ? account.email : "On this device"}

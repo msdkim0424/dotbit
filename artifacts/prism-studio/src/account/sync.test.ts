@@ -1,211 +1,312 @@
-// Two devices, one parent account, a fake Supabase that keeps rows in memory and applies the
-// same rule as the real RLS (a parent sees and changes only rows with their parent_id).
+// Sync passes between devices and a fake account (testkit/harness.mjs applies the same rules as
+// the migration's RLS, triggers and functions). Each device has its own localStorage.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SkillState } from "../session/engine.ts";
-import { loadDevice, removeChild, save, saveDevice, load } from "../session/store.ts";
-import { syncOnce } from "./syncCore.ts";
+import {
+  deleteLocalChild, load, loadDevice, removeChild, save, saveDevice, updateChild, updateChildIn,
+} from "../session/store.ts";
+import { SyncRestart, syncOnce } from "./syncCore.ts";
+// @ts-expect-error: a plain JS test kit
+import { FakeServer, FakeStorage, note, onDevice, skill } from "./testkit/harness.mjs";
 
-type Row = Record<string, unknown>;
-const KEYS: Record<string, string[]> = {
-  children: ["id"],
-  child_progress: ["child_id"],
-  child_nights: ["child_id", "day"],
-  child_notes: ["child_id", "ended_at"],
-};
-
-class FakeServer {
-  tables: Record<string, Row[]> = { children: [], child_progress: [], child_nights: [], child_notes: [] };
-
-  clientFor(uid: string | null): SupabaseClient {
-    const server = this;
-    const mine = (r: Row) => r.parent_id === uid;
-    const done = <T>(data: T) => Promise.resolve({ data, error: null });
-    const fail = (message: string) => Promise.resolve({ data: null, error: { message } });
-
-    const from = (table: string) => ({
-      select(_cols: string) {
-        let rows = server.tables[table].filter(mine);
-        const q = {
-          gte(col: string, v: number) { rows = rows.filter((r) => (r[col] as number) >= v); return q; },
-          order(col: string, o: { ascending: boolean }) {
-            rows = [...rows].sort((a, b) => (String(a[col]) < String(b[col]) ? -1 : 1) * (o.ascending ? 1 : -1));
-            return q;
-          },
-          limit(n: number) { rows = rows.slice(0, n); return q; },
-          then(res: (v: unknown) => unknown, rej?: (e: unknown) => unknown) {
-            return done(structuredClone(rows)).then(res, rej);
-          },
-        };
-        return q;
-      },
-      delete() {
-        return {
-          in(col: string, ids: string[]) {
-            const doomed = server.tables[table].filter((r) => mine(r) && ids.includes(r[col] as string)).map((r) => r.id);
-            server.tables[table] = server.tables[table].filter((r) => !doomed.includes(r.id));
-            if (table === "children") {
-              for (const t of ["child_progress", "child_nights", "child_notes"]) {
-                server.tables[t] = server.tables[t].filter((r) => !doomed.includes(r.child_id));
-              }
-            }
-            return done(null);
-          },
-        };
-      },
-      upsert(rows: Row[], opts: { onConflict: string; ignoreDuplicates?: boolean }) {
-        const key = KEYS[table];
-        assert.deepEqual(opts.onConflict.split(","), key, `onConflict for ${table}`);
-        for (const row of rows) {
-          if (row.parent_id !== uid) return fail("new row violates row-level security policy");
-          if (table !== "children") {
-            const child = server.tables.children.find((c) => c.id === row.child_id);
-            if (!child || child.parent_id !== uid) return fail("violates foreign key constraint");
-          }
-          const at = server.tables[table].findIndex((r) => key.every((k) => String(r[k]) === String(row[k])));
-          if (at === -1) server.tables[table].push({ ...row });
-          else if (server.tables[table][at].parent_id !== uid) return fail("row-level security (USING expression)");
-          else if (!opts.ignoreDuplicates) server.tables[table][at] = { ...server.tables[table][at], ...row };
-        }
-        return done(null);
-      },
-    });
-
-    return {
-      auth: { getSession: async () => ({ data: { session: uid ? { user: { id: uid } } : null } }) },
-      from,
-    } as unknown as SupabaseClient;
-  }
+type Server = InstanceType<typeof FakeServer>;
+const as = (server: Server, uid: string | null) => server.clientFor(uid) as unknown as SupabaseClient;
+/** One sync pass on a device, run again if it was asked to restart. */
+async function sync(device: FakeStorage, server: Server, uid: string | null) {
+  await onDevice(device, async () => {
+    for (let i = 0; i < 4; i++) {
+      try {
+        return await syncOnce(as(server, uid));
+      } catch (e) {
+        if (!(e instanceof SyncRestart)) throw e;
+      }
+    }
+    throw new Error("sync kept restarting");
+  });
 }
-
-class FakeStorage {
-  map = new Map<string, string>();
-  get length() { return this.map.size; }
-  key(i: number) { return [...this.map.keys()][i] ?? null; }
-  getItem(k: string) { return this.map.get(k) ?? null; }
-  setItem(k: string, v: string) { this.map.set(k, v); }
-  removeItem(k: string) { this.map.delete(k); }
-}
-const on = (device: FakeStorage) => {
-  (globalThis as { localStorage?: unknown }).localStorage = device;
-};
-
-const skill = (day: number, ok: boolean, step = -1): SkillState => ({ recent: [{ day, ok, finding: ok ? "knew-it" : "guess" }], level: 1, step, due: null });
-const note = (day: number, at: string) => ({ headline: `Night ${day}`, points: [{ label: "Good", text: "x" }], day, at });
+const on = <T>(device: FakeStorage, fn: () => T): T => onDevice(device, fn);
+const kids = (server: Server, uid: string) => server.tables.children.filter((c: { parent_id: string }) => c.parent_id === uid);
 
 test("two devices and one parent end up with the same family, and nothing played is lost", async () => {
   const server = new FakeServer();
-  const P = "parent-p";
   const ipad = new FakeStorage();
   const phone = new FakeStorage();
-
-  // The iPad was used before accounts existed: an old one-child save.
   ipad.setItem("dotbit:ten-minutes:v1", JSON.stringify({
-    child: { name: "Mina", buddy: "mochi" },
-    progress: { count: skill(20800, true, 0) },
-    nights: [20799, 20800],
+    child: { name: "Mina", buddy: "mochi" }, progress: { count: skill(20800, true, 0) }, nights: [20799, 20800],
     notes: [note(20800, "2026-12-22T20:00:00.000Z")],
   }));
 
-  // The parent signs in on the iPad: the child goes up to the account.
-  on(ipad);
-  await syncOnce(server.clientFor(P));
-  const mina = loadDevice().children[0];
-  assert.equal(loadDevice().accountId, P);
+  await sync(ipad, server, "P");
+  const mina = on(ipad, () => loadDevice().children[0]);
   assert.equal(mina.synced, true);
-  assert.equal(server.tables.children.length, 1);
   assert.equal(server.tables.child_nights.length, 2);
-  assert.equal(server.tables.child_notes.length, 1);
+  // Regression #7: once the new save is written, the old one is gone.
+  assert.equal(ipad.getItem("dotbit:ten-minutes:v1"), null);
 
-  // Then on the phone: the same child, same id, same progress comes down.
-  on(phone);
-  await syncOnce(server.clientFor(P));
-  assert.equal(load().child?.name, "Mina");
-  assert.equal(loadDevice().children[0].id, mina.id);
-  assert.deepEqual(load().progress, { count: skill(20800, true, 0) });
+  await sync(phone, server, "P");
+  assert.equal(on(phone, () => loadDevice().children[0].id), mina.id);
+  assert.deepEqual(on(phone, () => load().progress), { count: skill(20800, true, 0) });
 
-  // Both play offline on different nights.
-  on(ipad);
-  const a = load();
-  save({ ...a, progress: { ...a.progress, count: skill(20812, true, 0) }, nights: [...a.nights, 20812], notes: [...a.notes, note(20812, "2026-12-24T20:00:00.000Z")] });
-  on(phone);
-  const b = load();
-  save({ ...b, progress: { ...b.progress, count: skill(20813, false, -1) }, nights: [...b.nights, 20813], notes: [...b.notes, note(20813, "2026-12-25T20:00:00.000Z")] });
-
-  on(ipad);
-  await syncOnce(server.clientFor(P));
-  on(phone);
-  await syncOnce(server.clientFor(P));
-  on(ipad);
-  await syncOnce(server.clientFor(P));
+  on(ipad, () => updateChild(mina.id, (c) => ({ progress: { count: skill(20812, true, 0) }, nights: [...c.nights, 20812], notes: [...c.notes, note(20812, "2026-12-24T20:00:00.000Z")] })));
+  // A moment later (in the same millisecond the two stamps would tie, and the account's copy would win).
+  await new Promise((r) => setTimeout(r, 5));
+  on(phone, () => updateChild(mina.id, (c) => ({ progress: { count: skill(20813, false) }, nights: [...c.nights, 20813], notes: [...c.notes, note(20813, "2026-12-25T20:00:00.000Z")] })));
+  await sync(ipad, server, "P");
+  await sync(phone, server, "P");
+  await sync(ipad, server, "P");
 
   for (const device of [ipad, phone]) {
-    on(device);
-    const f = load();
+    const f = on(device, () => load());
     assert.deepEqual(f.nights, [20799, 20800, 20812, 20813]);
     assert.deepEqual(f.notes.map((n) => n.day), [20800, 20812, 20813]);
-    // The later night is what the tutor knows now.
-    assert.deepEqual(f.progress.count, skill(20813, false, -1));
+    // The phone answered last: its stamp is larger.
+    assert.deepEqual(f.progress.count, skill(20813, false));
   }
-  assert.equal(server.tables.child_nights.length, 4);
-  assert.equal(server.tables.child_notes.length, 3);
+  assert.deepEqual(server.tables.child_progress[0].progress.count, skill(20813, false));
 });
 
 test("a child added on one device appears on the other; removed on one, removed on both", async () => {
   const server = new FakeServer();
-  const P = "parent-p";
   const ipad = new FakeStorage();
   const phone = new FakeStorage();
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] }));
+  await sync(ipad, server, "P");
+  await sync(phone, server, "P");
+  on(phone, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [], notes: [], revs: {}, profileRev: 1 }] }));
+  await sync(phone, server, "P");
+  await sync(ipad, server, "P");
+  assert.deepEqual(on(ipad, () => loadDevice().children.map((c) => c.name)).sort(), ["Leo", "Mina"]);
 
-  on(ipad);
-  save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] });
-  await syncOnce(server.clientFor(P));
-  on(phone);
-  await syncOnce(server.clientFor(P));
-
-  // A second child, added on the phone.
-  const d = loadDevice();
-  saveDevice({ ...d, children: [...d.children, { id: "leo-id", name: "Leo", buddy: "bibo", progress: {}, nights: [], notes: [], updatedAt: new Date().toISOString() }] });
-  await syncOnce(server.clientFor(P));
-  on(ipad);
-  await syncOnce(server.clientFor(P));
-  assert.deepEqual(loadDevice().children.map((c) => c.name).sort(), ["Leo", "Mina"]);
-
-  // Removed on the iPad...
-  saveDevice(removeChild(loadDevice(), "leo-id"));
-  await syncOnce(server.clientFor(P));
-  assert.deepEqual(loadDevice().deletedIds, []);
-  assert.equal(server.tables.children.length, 1);
-  // ...and the phone, which still had Leo, lets him go instead of sending him back.
-  on(phone);
-  await syncOnce(server.clientFor(P));
-  assert.deepEqual(loadDevice().children.map((c) => c.name), ["Mina"]);
-  assert.equal(server.tables.children.length, 1);
+  on(ipad, () => deleteLocalChild("leo"));
+  await sync(ipad, server, "P");
+  assert.equal(kids(server, "P").length, 1);
+  await sync(phone, server, "P");
+  assert.deepEqual(on(phone, () => loadDevice().children.map((c) => c.name)), ["Mina"]);
+  assert.equal(kids(server, "P").length, 1);
 });
 
-test("a different parent signing in on a shared device sees only their own family", async () => {
+test("regression #2: another parent signing in keeps the first parent's unsynced work and sends it later", async () => {
   const server = new FakeServer();
   const ipad = new FakeStorage();
-  on(ipad);
-  save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] });
-  await syncOnce(server.clientFor("parent-p"));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] }));
+  await sync(ipad, server, "P");
+  const mina = on(ipad, () => loadDevice().children[0].id);
 
-  await syncOnce(server.clientFor("parent-q"));
-  assert.equal(loadDevice().accountId, "parent-q");
-  assert.deepEqual(loadDevice().children, []);
-  // Mina is still in her own parent's account, untouched.
-  assert.equal(server.tables.children.filter((c) => c.parent_id === "parent-p").length, 1);
-  assert.equal(server.tables.child_nights.length, 1);
+  // P signs out. Mina plays two more nights; a cousin is added. None of it has reached P's account.
+  on(ipad, () => updateChild(mina, (c) => ({ nights: [...c.nights, 20801, 20802], notes: [note(20802, "2026-12-24T20:00:00Z")] })));
+  on(ipad, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [20802], notes: [], revs: {}, profileRev: 1 }] }));
+
+  // Q signs in: Q sees Q's own (empty) family; P's is set aside, not thrown away.
+  await sync(ipad, server, "Q");
+  const d = on(ipad, () => loadDevice());
+  assert.deepEqual(d.children, []);
+  assert.deepEqual(d.parked.P.children.map((c) => c.name).sort(), ["Leo", "Mina"]);
+  assert.equal(kids(server, "Q").length, 0);
+
+  // P signs in again: everything reaches P's account.
+  await sync(ipad, server, "P");
+  assert.deepEqual(kids(server, "P").map((c: { name: string }) => c.name).sort(), ["Leo", "Mina"]);
+  assert.deepEqual(server.tables.child_nights.filter((n: { child_id: string }) => n.child_id === mina).map((n: { day: number }) => n.day).sort(), [20800, 20801, 20802]);
+  assert.equal(server.tables.child_notes.length, 1);
+  assert.deepEqual(on(ipad, () => Object.keys(loadDevice().parked)), []);
+});
+
+test("regression #6: a removal waiting to be sent survives another parent signing in", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] }));
+  await sync(ipad, server, "P");
+  // P removes Mina while offline: the removal waits.
+  on(ipad, () => deleteLocalChild(loadDevice().children[0].id));
+  await sync(ipad, server, "Q");
+  assert.equal(kids(server, "P").length, 1, "not sent yet: Q can't touch P's account");
+  await sync(ipad, server, "P");
+  assert.equal(kids(server, "P").length, 0);
+  assert.deepEqual(on(ipad, () => loadDevice().children), []);
+});
+
+test("regression #5: an answer saved while a sync is running is not undone by that sync", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  const full = (ok: boolean, step: number) => ({
+    recent: Array.from({ length: 10 }, (_, i) => ({ day: 20812, ok: i === 9 ? ok : true, finding: "knew-it" })), level: 3, step, due: null,
+  });
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: { count: full(true, 0) }, nights: [], notes: [] }));
+  await sync(ipad, server, "P");
+  const id = on(ipad, () => loadDevice().children[0].id);
+  // The child slips while the next sync is waiting on the network.
+  server.hooks["select:children"] = () => on(ipad, () => updateChild(id, () => ({ progress: { count: full(false, -1) } })));
+  await sync(ipad, server, "P");
+  server.hooks = {};
+  await sync(ipad, server, "P");
+  assert.equal(on(ipad, () => loadDevice().children[0].progress.count!.step), -1);
+  assert.equal(server.tables.child_progress[0].progress.count.step, -1);
+});
+
+test("regression #3: a child removed on another device mid-session gets none of the rest of it, and no sibling does", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  const phone = new FakeStorage();
+  on(ipad, () => {
+    save({ child: { name: "Ana", buddy: "pip" }, progress: {}, nights: [], notes: [] });
+    saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "ben", name: "Ben", buddy: "bibo", progress: {}, nights: [20800], notes: [], revs: {}, profileRev: 1 }] });
+  });
+  const ana = on(ipad, () => loadDevice().activeId!);
+  await sync(ipad, server, "P");
+  await sync(phone, server, "P");
+  on(phone, () => deleteLocalChild(ana));
+  await sync(phone, server, "P");
+  await sync(ipad, server, "P");
+  // Ana's session keeps answering on the iPad: nothing lands anywhere.
+  assert.equal(on(ipad, () => updateChild(ana, (c) => ({ progress: { count: skill(20813, false) }, nights: [...c.nights, 20813] }))), false);
+  await sync(ipad, server, "P");
+  const ben = on(ipad, () => loadDevice().children.find((c) => c.id === "ben")!);
+  assert.deepEqual([ben.name, ben.nights, ben.progress], ["Ben", [20800], {}]);
+  assert.deepEqual(server.tables.child_nights.map((n: { child_id: string; day: number }) => [n.child_id, n.day]), [["ben", 20800]]);
+});
+
+test("regression #4: a removal on this device stops a running sync before it pushes or saves", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] }));
+  await sync(ipad, server, "P");
+  on(ipad, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [], notes: [], revs: {}, profileRev: 1 }] }));
+  // While this pass pulls, the parent removes Leo (who isn't in the account yet).
+  server.hooks["select:children"] = () => on(ipad, () => deleteLocalChild("leo"));
+  await assert.rejects(onDevice(ipad, () => syncOnce(as(server, "P"))), SyncRestart);
+  assert.equal(kids(server, "P").length, 1, "Leo was never pushed");
+  assert.deepEqual(on(ipad, () => loadDevice().children.map((c) => c.name)), ["Mina"]);
+  server.hooks = {};
+  await sync(ipad, server, "P");
+  assert.deepEqual(kids(server, "P").map((c: { name: string }) => c.name), ["Mina"]);
+});
+
+test("regression #8: two devices pushing different skills at once keep both in the account", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  const phone = new FakeStorage();
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] }));
+  await sync(ipad, server, "P");
+  await sync(phone, server, "P");
+  const id = on(ipad, () => loadDevice().children[0].id);
+  on(ipad, () => updateChild(id, () => ({ progress: { count: skill(20812, true) } })));
+  on(phone, () => updateChild(id, () => ({ progress: { "sounds-2": skill(20812, true) } })));
+  // Both pull before either pushes.
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  let first = true;
+  server.hooks["rpc:merge_child_progress"] = async () => {
+    if (first) {
+      first = false;
+      await gate;
+    }
+  };
+  const a = sync(ipad, server, "P");
+  await new Promise((r) => setTimeout(r, 20));
+  await sync(phone, server, "P");
+  release();
+  await a;
+  assert.deepEqual(Object.keys(server.tables.child_progress[0].progress).sort(), ["count", "sounds-2"]);
+});
+
+test("regression #9: a device with a fast clock doesn't win every later edit", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  const phone = new FakeStorage();
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] }));
+  await sync(ipad, server, "P");
+  await sync(phone, server, "P");
+  const id = on(ipad, () => loadDevice().children[0].id);
+  // The phone's clock is two days fast.
+  on(phone, () => saveDevice(updateChildIn(loadDevice(), id, () => ({ name: "Mina J" }), Date.now() + 2 * 86400000)!));
+  await sync(phone, server, "P");
+  await sync(ipad, server, "P");
+  // A day later the parent fixes it on the iPad, whose clock is right. It sticks, everywhere.
+  on(ipad, () => updateChild(id, () => ({ name: "Mina" })));
+  await sync(ipad, server, "P");
+  await sync(phone, server, "P");
+  assert.equal(on(phone, () => loadDevice().children[0].name), "Mina");
+  assert.equal(kids(server, "P")[0].name, "Mina");
+});
+
+test("regression #10: the same child on two devices from before accounts becomes one child", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  const phone = new FakeStorage();
+  ipad.setItem("dotbit:ten-minutes:v1", JSON.stringify({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800] }));
+  phone.setItem("dotbit:ten-minutes:v1", JSON.stringify({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20801] }));
+  const phoneId = on(phone, () => loadDevice().children[0].id);
+  await sync(ipad, server, "P");
+  await sync(phone, server, "P");
+  await sync(ipad, server, "P");
+  assert.equal(kids(server, "P").length, 1);
+  assert.deepEqual(on(phone, () => load().nights), [20800, 20801]);
+  // A session still running under the phone's old id keeps writing to the same child.
+  assert.equal(on(phone, () => updateChild(phoneId, (c) => ({ nights: [...c.nights, 20802] }))), true);
+  assert.deepEqual(on(phone, () => load().nights), [20800, 20801, 20802]);
+});
+
+test("regression #11: one row the account refuses doesn't stop the rest from syncing", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  server.rejectRow = (table: string, row: { headline?: string }) => table === "child_notes" && row.headline === "Night 20801";
+  on(ipad, () => save({
+    child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800, 20801],
+    notes: [note(20800, "2026-12-22T20:00:00Z"), note(20801, "2026-12-23T20:00:00Z")],
+  }));
+  await sync(ipad, server, "P");
+  await sync(ipad, server, "P");
+  assert.equal(server.tables.child_nights.length, 2);
+  assert.deepEqual(server.tables.child_notes.map((n: { day: number }) => n.day), [20800]);
+  assert.equal(on(ipad, () => loadDevice().children[0].notes.length), 2, "kept on the device");
+});
+
+test("an 11th child the account refuses stays on the device and is never taken for a removal", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  on(ipad, () => {
+    save({ child: { name: "Kid 0", buddy: "pip" }, progress: {}, nights: [], notes: [] });
+    const extra = Array.from({ length: 10 }, (_, i) => ({ id: `k${i + 1}`, name: `Kid ${i + 1}`, buddy: "pip" as const, progress: {}, nights: [], notes: [], revs: {}, profileRev: 1 }));
+    saveDevice({ ...loadDevice(), children: [...loadDevice().children, ...extra] });
+  });
+  await sync(ipad, server, "P");
+  await sync(ipad, server, "P");
+  assert.equal(kids(server, "P").length, 10);
+  assert.equal(on(ipad, () => loadDevice().children.length), 11);
+});
+
+test("regression #12: a device that can't save anything sends nothing", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  ipad.setItem("dotbit:ten-minutes:v1", JSON.stringify({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800] }));
+  ipad.failWrites = true;
+  await sync(ipad, server, "P");
+  await sync(ipad, server, "P");
+  assert.equal(kids(server, "P").length, 0);
+  ipad.failWrites = false;
+  await sync(ipad, server, "P");
+  await sync(ipad, server, "P");
+  assert.equal(kids(server, "P").length, 1);
 });
 
 test("signed out, a sync does nothing at all", async () => {
   const server = new FakeServer();
   const ipad = new FakeStorage();
-  on(ipad);
-  save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] });
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] }));
   const before = ipad.getItem("dotbit:device:v2");
-  await syncOnce(server.clientFor(null));
+  await sync(ipad, server, null);
   assert.equal(ipad.getItem("dotbit:device:v2"), before);
   assert.equal(server.tables.children.length, 0);
+});
+
+test("a removal stays removed: removeChild then sync deletes it from the account", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] }));
+  await sync(ipad, server, "P");
+  on(ipad, () => saveDevice(removeChild(loadDevice(), loadDevice().children[0].id)));
+  await sync(ipad, server, "P");
+  assert.equal(server.tables.children.length, 0);
+  assert.equal(server.tables.child_nights.length, 0);
 });

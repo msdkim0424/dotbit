@@ -12,7 +12,7 @@ import { AFTER_HELP, askLine, hintLine, line, noteAsText, parentNote, PRAISE, to
 // Straight from the store, not account/api: the session page shouldn't load the Supabase client to play.
 // (account/api re-exports these same functions.)
 import {
-  load, loadDevice, newId, onDeviceChange, save, saveDevice, setActiveChild, viewOf,
+  addChild as addStoredChild, load, loadDevice, onDeviceChange, resolveId, setActiveChild, updateChild, viewOf,
   type Child, type SaveFile, type StoredChild,
 } from "./store";
 import { TaskFor } from "./tasks/index";
@@ -84,6 +84,15 @@ export function clearTonight() {
   } catch {
     // Nothing kept.
   }
+}
+
+/** The skills whose state differs from `before`: what this session changed. */
+function changedSince(before: Progress, now: Progress): Progress {
+  const out: Progress = {};
+  for (const [k, v] of Object.entries(now) as [SkillId, Progress[SkillId]][]) {
+    if (v && JSON.stringify(v) !== JSON.stringify(before[k])) out[k] = v;
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -196,11 +205,21 @@ function Night() {
       window.removeEventListener("storage", onStorage);
     };
   }, []);
-  const fileRef = useRef(file);
-  fileRef.current = file;
-  const update = useCallback((patch: Partial<SaveFile>) => {
-    save({ ...fileRef.current, ...patch });
-  }, []);
+  // Tonight's session belongs to the child who sat down, by id: its answers, night and note go to
+  // that child even if someone else becomes the active child meanwhile, and nowhere if they're removed.
+  const [playing, setPlaying] = useState<{ id: string; before: Progress } | null>(null);
+  const playingId = playing ? resolveId(loadDevice(), playing.id) : null;
+  const playingChild = playingId ? children.find((c) => c.id === playingId) ?? null : null;
+  // The child playing was removed (here, in another tab, or on another device): the session stops.
+  const lostPlayer = screen === "play" && !playingChild;
+  useEffect(() => {
+    if (lostPlayer) setScreen(children.length ? "pick" : "setup");
+  }, [lostPlayer, children.length]);
+  const startPlaying = () => {
+    if (!activeId) return;
+    setPlaying({ id: activeId, before: file.progress });
+    setScreen("play");
+  };
 
   useEffect(() => {
     document.documentElement.dataset.buddy = child?.buddy ?? "pip";
@@ -220,14 +239,8 @@ function Night() {
         onCancel={child ? () => setScreen(editing || children.length < 2 ? "ready" : "pick") : undefined}
         onDone={(c) => {
           playHatchChime();
-          if (editing) update({ child: c });
-          else {
-            const d = loadDevice();
-            const added: StoredChild = {
-              id: newId(), name: c.name, buddy: c.buddy, progress: {}, nights: [], notes: [], updatedAt: new Date().toISOString(),
-            };
-            saveDevice({ ...d, children: [...d.children, added], activeId: added.id });
-          }
+          if (editing && activeId) updateChild(activeId, () => ({ name: c.name, buddy: c.buddy }));
+          else addStoredChild(c);
           setScreen("ready");
         }}
       />
@@ -246,23 +259,25 @@ function Night() {
       />
     );
   }
-  if (screen === "play") {
+  if (screen === "play" && playing && playingId && playingChild) {
+    const before = playing.before;
     return (
       <Session
-        child={child}
-        before={file.progress}
-        resume={readTonight(activeId)}
-        onKeep={(t) => activeId && writeTonight({ ...t, child: activeId })}
-        onProgress={(progress) => update({ progress })}
+        child={playingChild}
+        before={before}
+        resume={readTonight(playingId)}
+        onKeep={(t) => writeTonight({ ...t, child: playingId })}
+        // Only the skills tonight changed: the rest may have moved on from another device meanwhile.
+        onProgress={(progress) => updateChild(playingId, () => ({ progress: changedSince(before, progress) }))}
         onQuit={() => setScreen("ready")}
         onEnd={(result, activeMs) => {
           setNote(result);
           setUsedMs(activeMs);
           setGreeted(false);
-          update({
-            nights: [...new Set([...file.nights, dayNumber()])].slice(-60),
-            notes: [...file.notes, { ...result, day: dayNumber(), at: new Date().toISOString() }].slice(-120),
-          });
+          updateChild(playingId, (c) => ({
+            nights: [...new Set([...c.nights, dayNumber()])].slice(-60),
+            notes: [...c.notes, { ...result, day: dayNumber(), at: new Date().toISOString() }].slice(-120),
+          }));
           setScreen("bye");
         }}
       />
@@ -271,7 +286,7 @@ function Night() {
   if (screen === "bye") {
     return (
       <Bye
-        child={child}
+        child={playingChild ?? child}
         greet={!greeted}
         stairsMs={LONGEST_MS - usedMs}
         onGreeted={() => setGreeted(true)}
@@ -283,8 +298,8 @@ function Night() {
   if (screen === "stairs") {
     return (
       <Stairs
-        child={child}
-        bestKey={`dotbit:number-stairs:best:${activeId ?? child.name}`}
+        child={playingChild ?? child}
+        bestKey={`dotbit:number-stairs:best:${playingId ?? activeId ?? child.name}`}
         ms={LONGEST_MS - usedMs}
         onPlayed={(ms) => setUsedMs((u) => u + ms)}
         onDone={() => setScreen("bye")}
@@ -292,7 +307,7 @@ function Night() {
     );
   }
   if (screen === "note" && note) {
-    return <Note note={note} nights={file.nights} onDone={() => setScreen("ready")} />;
+    return <Note note={note} nights={(playingChild ?? file).nights} onDone={() => setScreen("ready")} />;
   }
   return (
     <Ready
@@ -300,7 +315,7 @@ function Night() {
       nights={file.nights}
       resume={readTonight(activeId)}
       others={children.length > 1}
-      onPlay={() => setScreen("play")}
+      onPlay={startPlaying}
       onSwitch={() => setScreen("pick")}
       onEdit={() => {
         setSetupMode("edit");
