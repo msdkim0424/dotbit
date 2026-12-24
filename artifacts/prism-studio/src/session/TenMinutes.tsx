@@ -348,18 +348,22 @@ function swallowRelease(pointerId: number) {
     window.removeEventListener("click", eat, true);
     window.removeEventListener("pointerup", up, true);
     window.removeEventListener("pointercancel", up, true);
+    window.removeEventListener("pointerdown", stop, true);
     clearTimeout(safety);
   };
   const up = (e: PointerEvent) => {
     if (e.pointerId !== pointerId) return;
     e.stopPropagation();
-    // The click follows the pointerup; give it a moment to arrive, then stop eating.
-    setTimeout(stop, 450);
+    // The release's own click comes straight after; nothing waits longer than this.
+    clearTimeout(safety);
+    safety = setTimeout(stop, 600);
   };
   window.addEventListener("click", eat, true);
   window.addEventListener("pointerup", up, true);
   window.addEventListener("pointercancel", up, true);
-  const safety = setTimeout(stop, 15000);
+  // Every new tap starts with a pointerdown; the lifted finger's click doesn't. So a new tap ends the eating.
+  window.addEventListener("pointerdown", stop, true);
+  let safety = setTimeout(stop, 15000);
 }
 
 function HoldButton({
