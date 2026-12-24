@@ -17,7 +17,7 @@ import {
 } from "./store";
 import { TaskFor } from "./tasks/index";
 import { canAnswer, type Phase } from "./tasks/shared";
-import { hush, isMuted, pause, retrySpeech, say, setMuted, unlockAudio } from "./voice";
+import { hush, isMuted, pause, preloadItem, retrySpeech, say, setMuted, unlockAudio } from "./voice";
 import "./session.css";
 
 /** A night is ten minutes of playing time. Time with the tab hidden doesn't count. */
@@ -631,7 +631,9 @@ function Session({
 
   const deal = useCallback((id: number): Turn => {
     const { skill, comeback } = nextSkill(SESSION_PLAN[id], progress.current, log.current, today);
-    return { id, comeback, item: makeItem(skill, progress.current[skill]?.level ?? 1, log.current.map((e) => e.key)) };
+    const item = makeItem(skill, progress.current[skill]?.level ?? 1, log.current.map((e) => e.key));
+    preloadItem(item);
+    return { id, comeback, item };
   }, [today]);
 
   const [turn, setTurn] = useState<Turn>(() => deal(resume?.turnId ?? 0));

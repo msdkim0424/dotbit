@@ -10,6 +10,11 @@ const VERSION = "1";
 const PAGES = `dotbit-pages-v${VERSION}`;
 const FILES = `dotbit-files-v${VERSION}`;
 const MAX_FILES = 250;
+// The buddy's recorded lines (public/voice/). Their names are content hashes, so a saved clip never goes stale.
+// Nothing is fetched ahead: a clip is kept once it has been played or fetched for the next puzzle. They get their
+// own cache, capped at a few weeks of nights (about 10 MB), so they never push the app's own files out of FILES.
+const VOICE = `dotbit-voice-v${VERSION}`;
+const MAX_VOICE = 800;
 const SLOW_MS = 3500;
 // Hosts often send "Vary: Origin". Module scripts and fonts are requested with an Origin header and our
 // own warm-up requests without one, so matching must ignore Vary or nothing is ever found offline.
@@ -50,7 +55,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keep = new Set([PAGES, FILES]);
+      const keep = new Set([PAGES, FILES, VOICE]);
       for (const name of await caches.keys()) {
         if (name.startsWith("dotbit-") && !keep.has(name)) await caches.delete(name);
       }
@@ -59,9 +64,21 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-async function trim(cache) {
+async function trim(cache, max = MAX_FILES) {
   const keys = await cache.keys();
-  for (let i = 0; i < keys.length - MAX_FILES; i++) await cache.delete(keys[i]);
+  for (let i = 0; i < keys.length - max; i++) await cache.delete(keys[i]);
+}
+
+async function clip(request) {
+  const cache = await caches.open(VOICE);
+  const saved = await cache.match(request, MATCH);
+  if (saved) return saved;
+  const response = await fetch(request);
+  if (response.ok && response.type === "basic") {
+    await cache.put(request, response.clone());
+    await trim(cache, MAX_VOICE);
+  }
+  return response;
 }
 
 async function page(request) {
@@ -115,6 +132,10 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(page(request));
+    return;
+  }
+  if (url.pathname.includes("/voice/") && url.pathname.endsWith(".mp3")) {
+    event.respondWith(clip(request));
     return;
   }
   const hashed = url.pathname.includes("/assets/");
