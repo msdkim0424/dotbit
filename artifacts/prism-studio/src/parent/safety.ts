@@ -10,6 +10,7 @@ export interface UnsentInput {
   /** From the device save. */
   deletedIds: string[];
   wipePending: boolean;
+  accountDeletePending?: boolean;
   children: { synced?: boolean }[];
 }
 
@@ -22,6 +23,7 @@ export function unsentReason(s: UnsentInput): string | null {
   if (s.sync === "offline") return "You're offline, so some of it is only on this device for now.";
   if (s.sync === "error") return "The last sync didn't finish, so some of it is only on this device for now.";
   if (s.lastSynced === 0) return "Waiting for the first sync on this page.";
+  if (s.accountDeletePending) return "Your account is still being deleted.";
   if (s.wipePending || s.deletedIds.length > 0) return "A deletion hasn't reached your account yet.";
   if (s.children.some((c) => !c.synced)) return "A child added here hasn't reached your account yet.";
   return null;
@@ -50,4 +52,15 @@ export function accountDeletionWords(email: string | undefined, childNames: stri
     ? `${listNames(childNames)}, ${childNames.length === 1 ? "their" : "all their"} progress and every nightly note`
     : "everything saved in it";
   return `This deletes ${who} and your sign-in, and ${kids}, from your account and from this device. You'll be signed out. This can't be undone.`;
+}
+
+/** Why the page is empty, or why they're still signed in: a deletion waiting to reach the account. */
+export function pendingNotice(p: { family: boolean; account: boolean }): string | null {
+  if (p.account) {
+    return "Your account will be deleted as soon as this device is back online. Everything is already gone from this device, and you'll be signed out once it's done.";
+  }
+  if (p.family) {
+    return "Your children's data is already gone from this device. It will be deleted from your account as soon as this device is back online.";
+  }
+  return null;
 }

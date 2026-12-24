@@ -8,6 +8,8 @@ import { dayNumber } from "../session/engine";
 import type { SavedNote } from "../session/store";
 import { lastSynced } from "../account/sync";
 import {
+  DeletionPending,
+  pendingDeletions,
   deleteAccount,
   deleteChild,
   deleteFamilyData,
@@ -28,7 +30,7 @@ import {
   type ChildProfile,
 } from "./account";
 import { ChildForm } from "./ChildForm";
-import { accountDeletionWords, parkedNotice, unsentReason } from "./safety";
+import { accountDeletionWords, parkedNotice, pendingNotice, unsentReason } from "./safety";
 import { nightsThisWeek, STANDING_WORDS, STRANDS, summarize } from "./skills";
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -88,6 +90,8 @@ export default function ParentHome() {
     void refresh();
   }), [refresh]);
   const sync = useSyncState();
+  // While "Delete my account" waits to reach the account, don't offer to add a child to it.
+  const accountGoing = pendingDeletions().account;
 
   const child = children?.find((c) => c.id === selected) ?? children?.[0] ?? null;
 
@@ -121,7 +125,9 @@ export default function ParentHome() {
     <div className="min-h-dvh">
       <header className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-6 pb-2 flex items-center gap-4">
         <a href={`${base}/`} aria-label="Dotbit home" className="inline-flex items-center min-h-12 min-w-12 shrink-0"><Wordmark /></a>
-        <span className="text-[15px] font-extrabold text-ink-2 border-l-2 border-key-edge pl-4 whitespace-nowrap">For grown-ups</span>
+        <span className={`text-[15px] font-extrabold text-ink-2 border-l-2 border-key-edge pl-4 whitespace-nowrap ${
+          account.status === "signed-in" && sync !== "idle" ? "hidden sm:inline" : ""
+        }`}>For grown-ups</span>
         <span className="hidden sm:block ml-auto min-w-0 text-[14px] font-bold text-ink-2 truncate">
           {account.status === "signed-in" ? account.email : "On this device"}
         </span>
@@ -133,12 +139,14 @@ export default function ParentHome() {
       </header>
 
       <main className="max-w-[1120px] mx-auto px-5 sm:px-8 pb-14 flex flex-col gap-6">
-        {problem && (
+        {/* A queued deletion has its own notice, which already says it's waiting for the connection. */}
+        {problem && !pendingNotice(pendingDeletions()) && (
           <p role="status" className="card px-5 py-4 text-[16px] font-bold text-ink-2">{problem}</p>
         )}
+        <Pending version={version} />
         <Parked version={version} />
 
-        {children.length === 0 || mode === "add" ? (
+        {(children.length === 0 && !accountGoing) || mode === "add" ? (
           <section className="card p-6 sm:p-8 max-w-[560px] w-full mx-auto mt-4">
             <h1 className="text-[28px] sm:text-[32px] font-black leading-tight tracking-tight">
               {children.length === 0 ? "Add your child" : "Add another child"}
@@ -467,10 +475,12 @@ function AccountCard({ email, signedIn, childNames, sync, onDeleted }: {
             </button>
             <ForgetDevice sync={sync} />
           </div>
-          <div className="pt-5 border-t-2 border-mist flex flex-col gap-1">
-            <DeleteFamily onDeleted={onDeleted} />
-            <DeleteAccount email={email} childNames={childNames} onDeleted={onDeleted} />
-          </div>
+          {!pendingDeletions().account && (
+            <div className="pt-5 border-t-2 border-mist flex flex-col gap-1">
+              <DeleteFamily onDeleted={onDeleted} />
+              <DeleteAccount email={email} childNames={childNames} onDeleted={onDeleted} />
+            </div>
+          )}
         </>
       ) : (
         <SignIn />
@@ -495,6 +505,7 @@ function ForgetDevice({ sync }: { sync: SyncState }) {
     lastSynced: lastSynced(),
     deletedIds: device.deletedIds,
     wipePending: device.wipePending,
+    accountDeletePending: device.accountDeletePending,
     children: device.children,
   });
   return (
@@ -538,7 +549,7 @@ function DeleteFamily({ onDeleted }: { onDeleted: () => Promise<void> }) {
       </p>
       {step === "error" && (
         <p role="alert" className="text-[15px] font-bold text-coral-edge">
-          It&apos;s gone from this device. Your account couldn&apos;t be reached, so it will be deleted there at the next sync.
+          That didn&apos;t work. Check your connection and try again.
         </p>
       )}
       <div className="flex flex-wrap gap-3">
@@ -549,9 +560,10 @@ function DeleteFamily({ onDeleted }: { onDeleted: () => Promise<void> }) {
               await deleteFamilyData();
               await onDeleted();
               setStep("idle");
-            } catch {
+            } catch (err) {
               await onDeleted();
-              setStep("error");
+              // Queued: the notice at the top of the page says when it will finish.
+              setStep(err instanceof DeletionPending ? "idle" : "error");
             }
           }}>
           Delete every child&apos;s data
@@ -579,7 +591,7 @@ function DeleteAccount({ email, childNames, onDeleted }: { email?: string; child
       <p id="account-ask" className="text-[17px] font-bold leading-snug">{accountDeletionWords(email, childNames)}</p>
       {step === "error" && (
         <p role="alert" className="text-[15px] font-bold text-coral-edge">
-          It&apos;s gone from this device. Your account couldn&apos;t be reached, so it will be deleted there as soon as this device is back online. You&apos;ll be signed out then.
+          That didn&apos;t work. Check your connection and try again.
         </p>
       )}
       <div className="flex flex-wrap gap-3">
@@ -590,9 +602,9 @@ function DeleteAccount({ email, childNames, onDeleted }: { email?: string; child
               await deleteAccount();
               await onDeleted();
               setStep("idle");
-            } catch {
+            } catch (err) {
               await onDeleted();
-              setStep("error");
+              setStep(err instanceof DeletionPending ? "idle" : "error");
             }
           }}>
           {step === "busy" ? "Deleting…" : "Delete my account"}
@@ -602,6 +614,19 @@ function DeleteAccount({ email, childNames, onDeleted }: { email?: string; child
         </button>
       </div>
     </div>
+  );
+}
+
+/** A deletion that hasn't reached the account yet: why the page is empty, or why they're still signed in. */
+function Pending({ version }: { version: number }) {
+  void version; // re-read whenever the device save changes
+  const notice = pendingNotice(pendingDeletions());
+  if (!notice) return null;
+  return (
+    <p role="status" className="card px-5 py-4 text-[16px] font-bold leading-snug flex gap-3 items-start">
+      <i className="block w-3 h-3 mt-1.5 rounded-full bg-sun shrink-0" aria-hidden="true" />
+      <span>{notice}</span>
+    </p>
   );
 }
 
