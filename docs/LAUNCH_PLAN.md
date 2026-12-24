@@ -77,15 +77,18 @@ When signed out, every function works on the local save, so the dashboard and se
 - **Round 1** (done 2026-12-24): all six workstreams, plus an outside review of accounts (17 findings, 15 fixed:
   278102f, b29824f) and QA round 1 (7 failures, all fixed: f01728f, 7658e7f). 80 unit tests; e2e 82/84 on Chrome.
   `/classic` is off (e87e466). Static hosting writes an index.html per page (b581c53).
-- **Round 2** (running): QA round 2 (WebKit/Safari, new curriculum tasks, signed-in flows with Supabase stubbed,
-  offline, two devices); pending-deletion notice on /parent. Waiting on the owner: privacy officer for Korea's PIPA,
-  recorded voice (ElevenLabs) yes/no, applying the migration.
-  Payments are **Whop**, not Stripe (Stripe can't pay out in Korea); the owner wires Whop on Replit with its
-  integration. Workers leave payments alone and don't add a paywall.
+- **Round 2** (done 2026-12-24): QA round 2, 370/385 on Chrome + WebKit (one bug: no sync on reconnect, fixed
+  fb3a63e); plain skill names on /parent (a466cdd); compare-task layout (9f6b21b); Korea privacy section (5580263);
+  recorded buddy voice, Gemini TTS voice Leda, 1,773 clips / 25 MB, made at build time so no child data goes to
+  Google (c4a18fb, fdf2518; regenerate with tools/voice/generate.ts). 91 unit tests.
+- **Round 2b** (running): final QA pass on HEAD with clips on.
 - **Round 3**: launch checklist: error reporting, uptime, backups, analytics that are safe for kids, App Store wrapper (optional).
 
 ## Needs the owner
 
 - Apply the Supabase migration (final as of b29824f; steps in docs/SUPABASE_SETUP.md).
 - Domain: undecided (part of fivestudy or a separate service). Canonical URL stays `dotbit-supabase.replit.app` until then.
-- Contact: support@fivestudy.com. Governing law: Republic of Korea (also consider Korea's PIPA in the privacy text).
+- Contact: support@fivestudy.com. Governing law: Republic of Korea. Privacy officer: Min Sang Kim.
+- Supabase project region, for the privacy page (`[SUPABASE REGION]` in src/landing/Privacy.tsx).
+- Listen to the voice on a real iPad, including with the silent switch on.
+- Later: the owner's own speech model on AWS replaces Gemini via tools/voice/source.ts.
