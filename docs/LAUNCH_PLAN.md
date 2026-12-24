@@ -67,14 +67,14 @@ When signed out, every function works on the local save, so the dashboard and se
 - Plain, warm, short words for children and parents. No jargon, no clichés, no exclamation-mark spam.
 - Kids' privacy comes first (COPPA): collect the least we can, no third-party trackers, no ads, ever.
 - iPad portrait and landscape, phone portrait. Touch targets at least 48px. Works with sound off.
-- `pnpm --filter @workspace/prism-studio run typecheck` and `node --test app/src/session/*.test.ts` pass before you finish.
+- `pnpm --filter @workspace/prism-studio run typecheck` and `node --test app/src/session/*.test.ts app/src/account/*.test.ts` pass before you finish.
 - Commit only your own files: `git add <your paths> && git commit -m "..." -- <your paths>`. Never `git add -A`,
   never push, never stash or reset. If `index.lock` exists, wait and retry.
 - Run a dev server only on your own port: `PORT=<yours> pnpm --filter @workspace/prism-studio run dev`.
 
 ## Rounds
 
-- **Round 1** (running): the six workstreams above.
+- **Round 1** (running): the six workstreams above. Done: accounts (ab47c4a), parent (505d1b2, 2a28b87).
 - **Round 2**: fold in or retire `/classic`; a real domain and deploy; payments (Stripe, needs the owner's account);
   QA fixes; a second QA pass on real iPad sizes.
 - **Round 3**: launch checklist: error reporting, uptime, backups, analytics that are safe for kids, App Store wrapper (optional).
