@@ -405,6 +405,8 @@ const stats = { clips: 0, device: 0, failed: 0, misses: [] as string[] };
 if (typeof window !== "undefined") (window as unknown as { __dotbitVoice: typeof stats }).__dotbitVoice = stats;
 
 function warm(texts: string[]) {
+  // Nothing to fetch ahead when clips are off, or when offline (only saved clips can play then).
+  if (!clipsOn || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
   for (const text of texts) {
     for (const speed of ["normal", "slow"] as const) {
       const plan = planClips(text, speed, (key) => key in clips);

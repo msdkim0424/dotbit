@@ -73,7 +73,13 @@ async function clip(request) {
   const cache = await caches.open(VOICE);
   const saved = await cache.match(request, MATCH);
   if (saved) return saved;
-  const response = await fetch(request);
+  let response;
+  try {
+    response = await fetch(request);
+  } catch {
+    // Offline and never played: a plain miss, so the page falls back to the device voice without an error.
+    return new Response(null, { status: 504, statusText: "Clip not saved yet" });
+  }
   if (response.ok && response.type === "basic") {
     await cache.put(request, response.clone());
     await trim(cache, MAX_VOICE);
