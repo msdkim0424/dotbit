@@ -1,4 +1,488 @@
-// Placeholder: the parent-dashboard agent replaces this file.
+// The grown-ups' page: who plays, how the week went, what last night's note said, what each child knows.
+import React, { useCallback, useEffect, useState } from "react";
+import { ArrowRight, ChevronDown, Mail, Plus } from "lucide-react";
+import { BuddyAvatar } from "../components/DotBitCreature";
+import { HopDots, Wordmark } from "../components/Wordmark";
+import type { Progress } from "../session/engine";
+import { dayNumber } from "../session/engine";
+import type { SavedNote } from "../session/store";
+import {
+  deleteChild,
+  listChildren,
+  loadChildData,
+  saveChild,
+  sendSignInLink,
+  signOut,
+  syncNow,
+  useAccount,
+  type ChildProfile,
+} from "./account";
+import { ChildForm } from "./ChildForm";
+import { nightsThisWeek, STANDING_WORDS, STRANDS, summarize } from "./skills";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const SELECTED_KEY = "dotbit:parent:selected";
+
+interface ChildData {
+  progress: Progress;
+  nights: number[];
+  notes: SavedNote[];
+}
+
 export default function ParentHome() {
-  return <main style={{ padding: 32 }}><h1>Parents</h1></main>;
+  const account = useAccount();
+  const [children, setChildren] = useState<ChildProfile[] | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => localStorage.getItem(SELECTED_KEY));
+  const [data, setData] = useState<ChildData | null>(null);
+  const [mode, setMode] = useState<"view" | "add" | "edit">("view");
+  const [problem, setProblem] = useState("");
+
+  const refresh = useCallback(async () => {
+    try {
+      const list = await listChildren();
+      setChildren(list);
+      setProblem("");
+    } catch {
+      setChildren((prev) => prev ?? []);
+      setProblem("We couldn't reach your account just now. What's on this device is shown below.");
+    }
+  }, []);
+
+  // Signing in or out changes whose children these are: sync first, then read.
+  useEffect(() => {
+    if (account.status === "loading") return;
+    let live = true;
+    void (async () => {
+      if (account.status === "signed-in") {
+        try {
+          await syncNow();
+        } catch {
+          if (live) setProblem("Couldn't sync just now. We'll try again next time you open this page.");
+        }
+      }
+      if (live) await refresh();
+    })();
+    return () => {
+      live = false;
+    };
+  }, [account.status, refresh]);
+
+  const child = children?.find((c) => c.id === selected) ?? children?.[0] ?? null;
+
+  useEffect(() => {
+    if (!child) {
+      setData(null);
+      return;
+    }
+    localStorage.setItem(SELECTED_KEY, child.id);
+    document.documentElement.dataset.buddy = child.buddy;
+    let live = true;
+    setData(null);
+    loadChildData(child.id)
+      .then((d) => live && setData(d))
+      .catch(() => live && setData({ progress: {}, nights: [], notes: [] }));
+    return () => {
+      live = false;
+    };
+  }, [child?.id, child?.buddy]);
+
+  if (account.status === "loading" || children === null) {
+    return (
+      <div className="min-h-dvh flex flex-col items-center justify-center gap-4" role="status">
+        <HopDots className="text-ink [&>i]:w-3 [&>i]:h-3" />
+        <p className="text-[17px] font-bold text-ink-2">Opening your page…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-dvh">
+      <header className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-6 pb-2 flex items-center gap-4">
+        <a href={`${base}/`} aria-label="Dotbit home"><Wordmark /></a>
+        <span className="text-[15px] font-extrabold text-ink-2 border-l-2 border-key-edge pl-4 whitespace-nowrap">For grown-ups</span>
+        <span className={`ml-auto min-w-0 text-[14px] font-bold text-ink-2 truncate ${account.status === "signed-in" ? "" : "hidden sm:block"}`}>
+          {account.status === "signed-in" ? account.email : "On this device"}
+        </span>
+      </header>
+
+      <main className="max-w-[1120px] mx-auto px-5 sm:px-8 pb-14 flex flex-col gap-6">
+        {problem && (
+          <p role="status" className="card px-5 py-4 text-[16px] font-bold text-ink-2">{problem}</p>
+        )}
+
+        {children.length === 0 || mode === "add" ? (
+          <section className="card p-6 sm:p-8 max-w-[560px] w-full mx-auto mt-4">
+            <h1 className="text-[28px] sm:text-[32px] font-black leading-tight tracking-tight">
+              {children.length === 0 ? "Add your child" : "Add another child"}
+            </h1>
+            <p className="mt-2 mb-6 text-[17px] text-ink-2">
+              Each child gets their own buddy, their own progress and their own nightly notes.
+            </p>
+            <ChildForm
+              onCancel={children.length ? () => setMode("view") : undefined}
+              onSave={async (c) => {
+                const saved = await saveChild(c);
+                setSelected(saved.id);
+                setMode("view");
+                await refresh();
+              }}
+            />
+            {account.status === "signed-out" && children.length === 0 && (
+              <div className="mt-8 pt-6 border-t-2 border-mist">
+                <SignIn />
+              </div>
+            )}
+          </section>
+        ) : (
+          <>
+            <ChildPicker children={children} current={child?.id ?? null} onPick={setSelected} onAdd={() => setMode("add")} />
+            {child && (
+              <ChildPage
+                key={child.id}
+                child={child}
+                data={data}
+                editing={mode === "edit"}
+                onEdit={(on) => setMode(on ? "edit" : "view")}
+                onSaved={async () => {
+                  setMode("view");
+                  await refresh();
+                }}
+                onDeleted={async () => {
+                  localStorage.removeItem(SELECTED_KEY);
+                  setSelected(null);
+                  await refresh();
+                }}
+                signedIn={account.status === "signed-in"}
+              />
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function ChildPicker({ children, current, onPick, onAdd }: {
+  children: ChildProfile[];
+  current: string | null;
+  onPick: (id: string) => void;
+  onAdd: () => void;
+}) {
+  return (
+    <nav aria-label="Children" className="flex flex-wrap items-center gap-2.5 pt-3">
+      {children.map((c) => (
+        <button key={c.id} type="button" aria-pressed={c.id === current} onClick={() => onPick(c.id)}
+          className={`flex items-center gap-2.5 min-h-12 pl-1.5 pr-4 py-1.5 rounded-[1.1rem] text-[17px] font-extrabold cursor-pointer transition-colors ${
+            c.id === current ? "bg-ink text-white" : "bg-white text-ink hover:bg-mist"
+          }`}>
+          <BuddyAvatar species={c.buddy} size={40} />
+          {c.name}
+        </button>
+      ))}
+      <button type="button" onClick={onAdd}
+        className="flex items-center gap-2 min-h-12 px-4 rounded-[1.1rem] text-[16px] font-extrabold text-ink-2 cursor-pointer hover:text-ink hover:bg-white/70">
+        <Plus className="w-5 h-5" strokeWidth={3} />
+        Add a child
+      </button>
+    </nav>
+  );
+}
+
+function ChildPage({ child, data, editing, onEdit, onSaved, onDeleted, signedIn }: {
+  child: ChildProfile;
+  data: ChildData | null;
+  editing: boolean;
+  onEdit: (on: boolean) => void;
+  onSaved: () => Promise<void>;
+  onDeleted: () => Promise<void>;
+  signedIn: boolean;
+}) {
+  const today = dayNumber();
+  const notes = data ? [...data.notes].sort((a, b) => b.at.localeCompare(a.at)) : [];
+  const [latest, ...earlier] = notes;
+  const week = data ? nightsThisWeek(data.nights, today) : 0;
+  const playedTonight = data?.nights.includes(today) ?? false;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)] items-start">
+      <div className="flex flex-col gap-6 min-w-0">
+        <section className="card p-6 sm:p-7 flex flex-col gap-5" aria-labelledby="child-name">
+          <div className="flex items-center gap-4">
+            <BuddyAvatar species={child.buddy} size={76} />
+            <div className="min-w-0">
+              <h1 id="child-name" className="text-[30px] sm:text-[34px] font-black leading-none tracking-tight truncate">{child.name}</h1>
+              <p className="mt-2 text-[16px] font-bold text-ink-2">
+                {week === 0 ? "No sessions yet this week" : `${week} of the last 7 nights`}
+              </p>
+            </div>
+          </div>
+          <WeekDots nights={data?.nights ?? []} today={today} />
+          <a href={`${base}/play?child=${encodeURIComponent(child.id)}`}
+            className="key key-buddy h-15 min-h-14 px-6 text-[19px] self-start no-underline">
+            {playedTonight ? "Play again tonight" : "Start tonight's session"}
+            <ArrowRight className="w-5 h-5" strokeWidth={3} />
+          </a>
+        </section>
+
+        <div className="lg:hidden"><LatestNote name={child.name} note={latest} /></div>
+        <Knows name={child.name} progress={data?.progress ?? null} today={today} />
+      </div>
+
+      <div className="flex flex-col gap-6 min-w-0">
+        <div className="hidden lg:block"><LatestNote name={child.name} note={latest} /></div>
+
+        {earlier.length > 0 && (
+          <section className="card p-3 sm:p-4" aria-labelledby="earlier-notes">
+            <h2 id="earlier-notes" className="px-3 pt-2 pb-1 text-[15px] font-extrabold text-ink-2">Earlier notes</h2>
+            <ul>
+              {earlier.slice(0, 30).map((n) => (
+                <li key={n.at}>
+                  <details className="group rounded-[1.1rem] open:bg-mist">
+                    <summary className="list-none flex items-center gap-3 min-h-12 px-3 py-2.5 cursor-pointer rounded-[1.1rem] hover:bg-mist">
+                      <span className="text-[14px] font-extrabold text-ink-2 w-24 shrink-0">{shortDate(n.at)}</span>
+                      <span className="flex-1 min-w-0 text-[16px] font-bold leading-snug">{n.headline}</span>
+                      <ChevronDown className="w-5 h-5 shrink-0 text-ink-3 transition-transform group-open:rotate-180" />
+                    </summary>
+                    <div className="px-3 pb-4">
+                      <NoteBody note={n} compact />
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <Settings child={child} editing={editing} onEdit={onEdit} onSaved={onSaved} onDeleted={onDeleted} signedIn={signedIn} />
+      </div>
+    </div>
+  );
+}
+
+function LatestNote({ name, note }: { name: string; note: SavedNote | undefined }) {
+  return (
+    <section className="card p-6 sm:p-7">
+      <h2 className="text-[15px] font-extrabold text-ink-2">
+        {note ? `Note from ${whenWords(note.at)}` : "Nightly notes"}
+      </h2>
+      {note ? (
+        <NoteBody note={note} />
+      ) : (
+        <p className="mt-2 text-[18px] font-bold leading-snug">
+          After {name}&apos;s first session, a short note shows up here: what went well, what to practise, and anything worth a word at home.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function NoteBody({ note, compact = false }: { note: SavedNote; compact?: boolean }) {
+  return (
+    <div className={compact ? "flex flex-col gap-3" : "mt-2 flex flex-col gap-4"}>
+      {!compact && <p className="text-[22px] sm:text-[24px] font-black leading-tight tracking-tight">{note.headline}</p>}
+      {note.points.map((p) => (
+        <div key={p.label}>
+          <h3 className="text-[14px] font-extrabold text-ink-2">{p.label}</h3>
+          <p className={`mt-0.5 font-bold leading-snug ${compact ? "text-[16px]" : "text-[17px] sm:text-[18px]"}`}>{p.text}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Knows({ name, progress, today }: { name: string; progress: Progress | null; today: number }) {
+  if (!progress) {
+    return (
+      <section className="card p-6 sm:p-7 flex justify-center" role="status">
+        <HopDots className="text-ink-3 [&>i]:w-2.5 [&>i]:h-2.5" />
+      </section>
+    );
+  }
+  const summary = summarize(progress, today);
+  const tone = Object.fromEntries(STRANDS.map((s) => [s.id, s]));
+  return (
+    <section className="card p-6 sm:p-7 flex flex-col gap-6" aria-labelledby="knows">
+      <div>
+        <h2 id="knows" className="text-[22px] font-black tracking-tight">What {name} knows</h2>
+        <p className="mt-1 text-[15px] text-ink-2">
+          &ldquo;Got it&rdquo; means right on their own a few times. &ldquo;Remembered&rdquo; means still right days later.
+        </p>
+      </div>
+      {summary.map((s) => (
+        <div key={s.strand}>
+          <h3 className="flex items-center gap-2.5 text-[17px] font-extrabold">
+            <i className={`block w-3.5 h-3.5 rounded-full ${tone[s.strand].tone}`} aria-hidden="true" />
+            {tone[s.strand].label}
+            <span className="ml-auto text-[14px] font-bold text-ink-2">{s.known} of {s.skills.length}</span>
+          </h3>
+          <ul className="mt-2 flex flex-col">
+            {s.skills.map((k) => (
+              <li key={k.id} className="flex items-start gap-3 py-2.5 border-t-2 border-mist first:border-t-0">
+                <div className="flex-1 min-w-0">
+                  <p className="text-[16px] font-bold leading-snug">{k.words}</p>
+                  {k.detail && <p className="text-[14px] text-ink-2 leading-snug mt-0.5">{k.detail}</p>}
+                </div>
+                <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-extrabold whitespace-nowrap ${STANDING_WORDS[k.standing].chip}`}>
+                  {STANDING_WORDS[k.standing].label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Settings({ child, editing, onEdit, onSaved, onDeleted, signedIn }: {
+  child: ChildProfile;
+  editing: boolean;
+  onEdit: (on: boolean) => void;
+  onSaved: () => Promise<void>;
+  onDeleted: () => Promise<void>;
+  signedIn: boolean;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  return (
+    <section className="card p-6 sm:p-7 flex flex-col gap-5" aria-labelledby="settings">
+      <h2 id="settings" className="text-[15px] font-extrabold text-ink-2">Settings</h2>
+
+      {editing ? (
+        <ChildForm start={child} onCancel={() => onEdit(false)}
+          onSave={async (c) => {
+            await saveChild(c);
+            await onSaved();
+          }} />
+      ) : (
+        <button type="button" onClick={() => onEdit(true)} className="key key-white min-h-12 px-5 text-[16px] self-start">
+          Change {child.name}&apos;s name or buddy
+        </button>
+      )}
+
+      <div className="pt-5 border-t-2 border-mist">
+        {signedIn ? (
+          <button type="button" onClick={() => void signOut()} className="key key-white min-h-12 px-5 text-[16px]">
+            Sign out
+          </button>
+        ) : (
+          <SignIn />
+        )}
+      </div>
+
+      <div className="pt-5 border-t-2 border-mist">
+        {confirming ? (
+          <div className="flex flex-col gap-3" role="alertdialog" aria-labelledby="delete-ask">
+            <p id="delete-ask" className="text-[17px] font-bold leading-snug">
+              Delete {child.name}&apos;s progress and every nightly note{signedIn ? ", here and in your account" : ""}? This can&apos;t be undone.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" disabled={busy} className="key key-coral min-h-12 px-5 text-[16px]"
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    await deleteChild(child.id);
+                    await onDeleted();
+                  } finally {
+                    setBusy(false);
+                    setConfirming(false);
+                  }
+                }}>
+                Delete
+              </button>
+              <button type="button" onClick={() => setConfirming(false)} className="key key-white min-h-12 px-5 text-[16px]">
+                Keep it
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirming(true)}
+            className="text-[15px] font-bold text-coral-edge underline underline-offset-4 cursor-pointer min-h-12">
+            Delete {child.name}&apos;s data
+          </button>
+        )}
+      </div>
+
+      <p className="pt-5 border-t-2 border-mist text-[14px] text-ink-2 leading-relaxed">
+        Dotbit has no ads and never uses the microphone or camera. We don&apos;t sell or share your child&apos;s data.{" "}
+        {signedIn
+          ? "Progress is kept in your account so it follows your child to other devices."
+          : "Without an account, everything stays on this device."}{" "}
+        <a href={`${base}/privacy`} className="font-bold text-ink underline underline-offset-4">Privacy</a>
+      </p>
+    </section>
+  );
+}
+
+function SignIn() {
+  const [email, setEmail] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [error, setError] = useState("");
+  if (state === "sent") {
+    return (
+      <div className="flex items-start gap-3" role="status">
+        <Mail className="w-6 h-6 shrink-0 mt-0.5 text-ink-2" />
+        <p className="text-[16px] font-bold leading-snug">
+          Check your email. The link signs you in on this device and brings you back here.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <form className="flex flex-col gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!email.includes("@")) return;
+        setState("sending");
+        try {
+          await sendSignInLink(email.trim());
+          setState("sent");
+        } catch (err) {
+          setError(err instanceof Error && err.message ? err.message : "That didn't send. Try again in a moment.");
+          setState("error");
+        }
+      }}>
+      <label>
+        <span className="label">Keep progress on every device</span>
+        <input className="field" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com"
+          value={email} onChange={(e) => setEmail(e.target.value)} />
+      </label>
+      {state === "error" && <p role="alert" className="text-[15px] font-bold text-coral-edge">{error}</p>}
+      <button type="submit" disabled={!email.includes("@") || state === "sending"} className="key key-ink min-h-12 px-5 text-[16px] self-start">
+        {state === "sending" ? "Sending…" : "Email me a sign-in link"}
+      </button>
+    </form>
+  );
+}
+
+function WeekDots({ nights, today }: { nights: number[]; today: number }) {
+  return (
+    <div className="flex items-end gap-3" role="img"
+      aria-label={`Played on ${nightsThisWeek(nights, today)} of the last 7 days`}>
+      {Array.from({ length: 7 }, (_, i) => today - 6 + i).map((d) => (
+        <span key={d} className="flex flex-col items-center gap-1.5">
+          <i className={`block w-7 h-7 rounded-full ${
+            nights.includes(d) ? "bg-buddy" : "bg-white shadow-[inset_0_0_0_2.5px_var(--color-key-edge)]"
+          } ${d === today ? "outline-2 outline-offset-2 outline-ink-3" : ""}`} />
+          <span className="text-[13px] font-bold text-ink-2" aria-hidden="true">
+            {new Date(d * 86400000).toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" })}
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function whenWords(iso: string): string {
+  const day = dayNumber(new Date(iso));
+  const today = dayNumber();
+  if (day === today) return "tonight";
+  if (day === today - 1) return "last night";
+  return new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+}
+
+function shortDate(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 }
