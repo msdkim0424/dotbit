@@ -1,4 +1,4 @@
-// DOTBIT service worker: after one visit, the nightly session opens with no network.
+// FiveStudy Kids service worker: after one visit, the nightly session opens with no network.
 //
 // Pages (navigations): network first, so a new release shows up as soon as there's a connection.
 //   If the network is slow or gone, the last copy we saw is used instead.
@@ -6,14 +6,18 @@
 // Everything else on our own site (fonts, icons, recordings): served from cache, refreshed in the background.
 // Other sites (the sign-in and sync service) are never touched here.
 
-const VERSION = "1";
+// Cache names keep the old "dotbit-" prefix on purpose: it is internal, and activate() below only clears names
+// with that prefix. VERSION 2 (FiveStudy Kids rename, new icons): pages and files are fetched fresh once.
+const VERSION = "2";
 const PAGES = `dotbit-pages-v${VERSION}`;
 const FILES = `dotbit-files-v${VERSION}`;
 const MAX_FILES = 250;
 // The buddy's recorded lines (public/voice/). Their names are content hashes, so a saved clip never goes stale.
 // Nothing is fetched ahead: a clip is kept once it has been played or fetched for the next puzzle. They get their
 // own cache, capped at a few weeks of nights (about 10 MB), so they never push the app's own files out of FILES.
-const VOICE = `dotbit-voice-v${VERSION}`;
+// The clips did not change with the rename, so their cache keeps its own version and survives a VERSION bump.
+const VOICE_VERSION = "1";
+const VOICE = `dotbit-voice-v${VOICE_VERSION}`;
 const MAX_VOICE = 800;
 const SLOW_MS = 3500;
 // Hosts often send "Vary: Origin". Module scripts and fonts are requested with an Origin header and our
@@ -29,6 +33,7 @@ const PRECACHE_PAGES = [at("./"), at("play")];
 const PRECACHE_FILES = [
   "manifest.webmanifest",
   "favicon.svg",
+  "fivestudy-mark.webp",
   "icon-192.png",
   "apple-touch-icon.png",
   "fonts/mplus-rounded-1c-latin-500.woff2",

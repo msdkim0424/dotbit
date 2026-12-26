@@ -65,7 +65,7 @@ export function useAccount(): { status: AccountStatus; email?: string } {
 
 /** Emails a sign-in link that opens /parent. No password. */
 export async function sendSignInLink(email: string): Promise<void> {
-  if (!isSupabaseConfigured) throw new Error("Sign-in isn't set up on this copy of Dotbit.");
+  if (!isSupabaseConfigured) throw new Error("Sign-in isn't set up on this copy of FiveStudy Kids.");
   const clean = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new Error("That email address doesn't look right.");
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");

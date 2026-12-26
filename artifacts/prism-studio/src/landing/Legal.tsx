@@ -6,7 +6,10 @@ export const CONTACT = "support@fivestudy.com";
 export const UPDATED = "December 24, 2026";
 
 export function LegalPage({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
-  useTitle(`${title} · DOTBIT`);
+  useTitle(`${title} · FiveStudy Kids`);
+  React.useEffect(() => {
+    document.documentElement.dataset.buddy = "bibo"; // same FiveStudy blue page as the landing
+  }, []);
   return (
     <div className="min-h-dvh">
       <SiteHeader />

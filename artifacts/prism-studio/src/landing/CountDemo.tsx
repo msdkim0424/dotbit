@@ -11,11 +11,11 @@ import { hintLine, PRAISE } from "../session/lines";
 const NOTICED: Partial<Record<Finding, string>> = {
   "count-all": "Touched each dot once and counted them all. Careful, steady counting.",
   "knew-it": "Answered quickly without touching anything. Seeing a small group at a glance is a real skill.",
-  "in-head": "Worked it out without touching the dots. Next time DOTBIT asks how they knew.",
-  "double-count": "Counted one dot twice. DOTBIT will give more scattered groups to practise touching each once.",
-  "skipped-one": "Missed a dot in a scattered group. A very common step, and one DOTBIT practises.",
-  guess: "Answered very fast without counting. DOTBIT asks for touching and counting next time.",
-  "off-by-one": "Landed one away. DOTBIT counts the next one together, then lets them try.",
+  "in-head": "Worked it out without touching the dots. Next time the buddy asks how they knew.",
+  "double-count": "Counted one dot twice. The buddy will give more scattered groups to practise touching each once.",
+  "skipped-one": "Missed a dot in a scattered group. A very common step, and one the buddy practises.",
+  guess: "Answered very fast without counting. The buddy asks for touching and counting next time.",
+  "off-by-one": "Landed one away. The buddy counts the next one together, then lets them try.",
 };
 
 // A loose scatter that never overlaps: one spot per cell of a 4 x 2 grid, nudged a little.
@@ -110,8 +110,8 @@ export function CountDemo() {
       {result ? (
         <div className="flex flex-col gap-3 anim-rise">
           <div className="rounded-[1.25rem] bg-sun-tint px-4 py-3">
-            <p className="text-[14px] font-extrabold text-ink-2">What DOTBIT noticed</p>
-            <p className="mt-0.5 text-[17px] font-bold leading-snug">{NOTICED[result.finding] ?? "Tried it. DOTBIT will bring one like it back later."}</p>
+            <p className="text-[14px] font-extrabold text-ink-2">What the buddy noticed</p>
+            <p className="mt-0.5 text-[17px] font-bold leading-snug">{NOTICED[result.finding] ?? "Tried it. The buddy will bring one like it back later."}</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             {!result.ok && (

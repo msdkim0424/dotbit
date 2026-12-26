@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>DOTBIT link preview source</title>
+<title>FiveStudy Kids link preview source</title>
 <!--
   Source for public/opengraph.png (1200x630 at 2x). Render from artifacts/prism-studio:
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
@@ -18,17 +18,19 @@
   body {
     font-family: "Rounded", system-ui, sans-serif;
     color: #1f1b45;
-    background: #ebf7f1;
+    background: #ecf3ff;
     display: grid;
     grid-template-columns: 600px 1fr;
     gap: 44px;
     padding: 56px 60px;
     align-items: center;
   }
-  .mark { display: flex; align-items: center; gap: 14px; font-size: 34px; font-weight: 900; letter-spacing: -0.02em; }
-  h1 { margin-top: 30px; font-size: 52px; line-height: 1.06; font-weight: 900; letter-spacing: -0.025em; }
+  .mark { display: flex; align-items: center; gap: 12px; font-size: 38px; font-weight: 900; letter-spacing: -0.02em; white-space: nowrap; }
+  .mark .kids { background: #1d4ed8; color: #fff; border-radius: 0.6em; padding: 0.2em 0.4em 0.24em; font-size: 0.78em; box-shadow: 0 4px 0 #1638a8; }
+  .from { margin-top: 16px; font-size: 22px; font-weight: 800; color: #1d4ed8; }
+  h1 { margin-top: 22px; font-size: 52px; line-height: 1.06; font-weight: 900; letter-spacing: -0.025em; }
   p.sub { margin-top: 22px; font-size: 24px; line-height: 1.4; font-weight: 700; color: #56527a; }
-  .ages { margin-top: 28px; display: inline-block; padding: 12px 20px; border-radius: 16px; background: #2ad69b; font-size: 22px; font-weight: 900; box-shadow: 0 4px 0 #14a876; }
+  .ages { margin-top: 26px; display: inline-block; padding: 12px 20px; border-radius: 16px; background: #ffc533; font-size: 22px; font-weight: 900; box-shadow: 0 4px 0 #dd9c00; }
   .right { display: flex; flex-direction: column; gap: 18px; }
   .stage {
     border-radius: 30px;
@@ -44,15 +46,19 @@
 <body>
   <div>
     <div class="mark">
-      <svg width="34" height="34" viewBox="0 0 26 26" aria-hidden="true">
-        <circle cx="6.5" cy="6.5" r="5.5" fill="#2AD69B" /><circle cx="19.5" cy="6.5" r="5.5" fill="#FF7A6B" />
-        <circle cx="6.5" cy="19.5" r="5.5" fill="#5AA2FF" /><circle cx="19.5" cy="19.5" r="5.5" fill="#FFC533" />
+      <!-- Same drawing as components/Wordmark.tsx BrandMark. -->
+      <svg width="50" height="50" viewBox="0 0 100 100" aria-hidden="true">
+        <defs><linearGradient id="g" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1fc8be"/><stop offset="1" stop-color="#1257d6"/></linearGradient></defs>
+        <rect width="100" height="100" rx="24" fill="url(#g)"/>
+        <path d="M20.1 16L55.4 16L63.4 29.4L32.8 29.4L32.8 43.6L63.7 43.6L51.2 56.3L20.1 56.3ZM20.1 59.9L32.8 66.8L32.8 70.3L44.4 70.3L66.6 47.1L73.9 59.3L49.9 84L20.1 84Z" fill="#fff"/>
+        <circle cx="82" cy="22" r="8.5" fill="#ffc533"/>
       </svg>
-      dotbit
+      <span>FiveStudy</span><span class="kids">Kids</span>
     </div>
+    <p class="from">From the makers of FiveStudy</p>
     <h1>Ten minutes a night with a buddy who notices how your child thinks.</h1>
-    <p class="sub">Numbers, sounds, reading and writing. A short note for you after every night.</p>
-    <span class="ages">For ages 4 to 7</span>
+    <p class="sub">Math, reading and writing. A short note for you after every night. No ads, no AI chat.</p>
+    <span class="ages">For ages 4 to 8</span>
   </div>
   <div class="right">
     <div class="stage"><svg id="matrix" width="100%" viewBox="0 0 400 128"></svg></div>

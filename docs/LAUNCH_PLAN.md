@@ -1,6 +1,11 @@
-# DOTBIT launch plan (started 2026-12-24)
+# FiveStudy Kids launch plan (started 2026-12-24; renamed from DOTBIT 2026-12-26)
 
 Goal: a production-quality web app to launch before the YC application.
+
+**Brand:** FiveStudy Kids (short name "FS Kids" on home screens), part of FiveStudy but its own website and its own
+app (installable web app now, a native App Store wrapper maybe later). Canonical URL: `https://kids.fivestudy.com/`.
+Internal names (`dotbit:` storage keys, Supabase tables, `DotBitCreature.tsx`, `dotbit-` cache names) stay as they are,
+so saved progress on devices is kept.
 
 **Product:** the ten-minute nightly session at `/play` is the product. A child (4 to 7) plays ten
 minutes a night with a pixel buddy: math, sounds and reading, writing. The tutor watches *how*
@@ -87,7 +92,12 @@ When signed out, every function works on the local save, so the dashboard and se
 ## Needs the owner
 
 - Apply the Supabase migration (final as of b29824f; steps in docs/SUPABASE_SETUP.md).
-- Domain: undecided (part of fivestudy or a separate service). Canonical URL stays `dotbit-supabase.replit.app` until then.
+- Domain: point DNS for `kids.fivestudy.com` at the Replit deployment (add the custom domain in Replit, then the
+  CNAME/TXT records it shows). index.html already names it as canonical and in og:url/og:image; until DNS works,
+  link previews will not load the image. Also add `https://kids.fivestudy.com/parent` to Supabase's allowed redirect URLs
+  so sign-in links land on the new host.
+- Legal entity: the privacy and terms pages name the product (FiveStudy Kids) but no company. FiveStudy's own policy
+  names its operator; decide whether to add the same line here.
 - Contact: support@fivestudy.com. Governing law: Republic of Korea. Privacy officer: Min Sang Kim.
 - Supabase project region, for the privacy page (`[SUPABASE REGION]` in src/landing/Privacy.tsx).
 - Listen to the voice on a real iPad, including with the silent switch on.

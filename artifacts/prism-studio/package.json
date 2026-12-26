@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "og:render": "chromium --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=1200,630 --virtual-time-budget=8000 --screenshot=public/opengraph.png \"file://$PWD/og/og-image.html\""
+    "og:render": "chromium --headless=new --no-sandbox --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=1200,630 --virtual-time-budget=8000 --screenshot=public/opengraph.png \"file://$PWD/src/landing/og/og.html\""
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",

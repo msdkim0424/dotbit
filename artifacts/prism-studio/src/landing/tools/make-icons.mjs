@@ -1,4 +1,5 @@
-// Draws DOTBIT's app icons (Pip on the night dot-matrix) into public/. No dependencies.
+// Draws the FiveStudy Kids app icons into public/: FiveStudy's white "5" on a bright teal-to-blue tile, with a
+// sun-yellow dot so it reads as the kids' app next to FiveStudy's own dark icon. No dependencies.
 // Run: node artifacts/prism-studio/src/landing/tools/make-icons.mjs
 import { writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
@@ -7,51 +8,47 @@ import { fileURLToPath } from "node:url";
 
 const out = resolve(dirname(fileURLToPath(import.meta.url)), "../../../public");
 
-// Pip, copied from SPECIES_META.pip in components/DotBitCreature.tsx (1 body, 2 eye, 3 mouth, 4 accent, 5 sparkle).
-const PIP = [
-  "......4......",
-  "......1......",
-  "...1111111...",
-  "..111111111..",
-  ".11521115211.",
-  ".11221112211.",
-  ".11111111111.",
-  ".14131113141.",
-  ".11113331111.",
-  "..111111111..",
-  "..11.....11..",
+// The "5", traced from FiveStudy's mark (~/dev/FiveStudy/artifacts/fivestudy/public/logo-fivestudy-transparent.png,
+// 1254px). Two pieces: the top bar, stem and middle bar; then the tick that forms the bowl and the bottom bar.
+const FIVE = [
+  [[405, 287], [735, 287], [810, 412], [524, 412], [524, 545], [813, 545], [696, 664], [405, 664]],
+  [[405, 698], [524, 762], [524, 795], [632, 795], [840, 578], [908, 692], [684, 923], [405, 923]],
 ];
-const BODY = [0x2a, 0xd6, 0x9b];
-const GLOW = [0xb4, 0xf7, 0xdc];
+const BOX = { x: 405, y: 287, w: 503, h: 636 };
+
+const TEAL = [0x1f, 0xc8, 0xbe]; // top right
+const BLUE = [0x12, 0x57, 0xd6]; // bottom left
+const SUN = [0xff, 0xc5, 0x33];
 const WHITE = [0xff, 0xff, 0xff];
-const NIGHT = [0x1b, 0x17, 0x40];
-const NIGHT_2 = [0x2b, 0x25, 0x66];
 
-const COLS = 15; // the matrix: one dot of margin either side of the 13-wide sprite
-const ROWS = 15;
-const TOP = 2; // first sprite row, so the 11-row sprite sits centred with room for the faint matrix
+/** The 5 placed in a unit square: height `h` (fraction of the side), centred a little left of middle. */
+function placeFive(h) {
+  const s = h / BOX.h;
+  const ox = 0.47 - (BOX.w * s) / 2;
+  const oy = 0.5 - h / 2;
+  return FIVE.map((poly) => poly.map(([x, y]) => [ox + (x - BOX.x) * s, oy + (y - BOX.y) * s]));
+}
 
-function dotAt(c, r) {
-  const sr = r - TOP;
-  const sc = c - 1;
-  const ch = PIP[sr]?.[sc];
-  if (ch === "1") return BODY;
-  if (ch === "4") return GLOW;
-  if (ch === "5") return WHITE;
-  return null; // unlit
+function inside(poly, x, y) {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
 }
 
 /**
- * size: pixels. inset: fraction of the side left as plain background around the matrix (maskable safe zone).
+ * size: pixels. inset: fraction of the side kept clear around the 5 and the dot (maskable safe zone).
  * radius: corner radius as a fraction of the side (0 = full bleed square).
  */
-function draw(size, { inset = 0.08, radius = 0 } = {}) {
+function draw(size, { inset = 0.2, radius = 0 } = {}) {
   const px = new Uint8Array(size * size * 4);
   const S = 4; // supersampling per axis
-  const matrix = size * (1 - inset * 2);
-  const cell = matrix / COLS;
-  const r0 = cell * 0.42;
   const rr = radius * size;
+  const five = placeFive(1 - inset * 2);
+  const dot = { x: 1 - inset - 0.02, y: inset + 0.06, r: 0.075 * (1 - inset * 2) / 0.6 };
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       let R = 0, G = 0, B = 0, A = 0;
@@ -59,37 +56,27 @@ function draw(size, { inset = 0.08, radius = 0 } = {}) {
         for (let sx = 0; sx < S; sx++) {
           const fx = x + (sx + 0.5) / S;
           const fy = y + (sy + 0.5) / S;
-          // Rounded tile mask
           if (rr > 0) {
             const cx = Math.min(Math.max(fx, rr), size - rr);
             const cy = Math.min(Math.max(fy, rr), size - rr);
             if ((fx - cx) ** 2 + (fy - cy) ** 2 > rr * rr) continue;
           }
-          // Background: night with a soft glow from the top
-          const d = Math.hypot((fx - size / 2) / (size * 0.75), fy / (size * 0.95));
-          const t = Math.max(0, 1 - d);
-          let col = NIGHT.map((v, i) => v + (NIGHT_2[i] - v) * t);
-          // Dot matrix
-          const mx = (fx - size * inset) / cell;
-          const my = (fy - size * inset) / cell;
-          const c = Math.floor(mx);
-          const r = Math.floor(my);
-          if (c >= 0 && c < COLS && r >= 0 && r < ROWS) {
-            const dist = Math.hypot((mx - c - 0.5) * cell, (my - r - 0.5) * cell);
-            if (dist <= r0) {
-              const lit = dotAt(c, r);
-              col = lit ?? col.map((v) => v + (255 - v) * 0.07);
-            }
-          }
+          const u = fx / size;
+          const v = fy / size;
+          // Diagonal gradient: teal at the top right, blue at the bottom left.
+          const t = Math.min(1, Math.max(0, (v + (1 - u)) / 2));
+          let col = TEAL.map((c, i) => c + (BLUE[i] - c) * t);
+          if (five.some((p) => inside(p, u, v))) col = WHITE;
+          else if ((u - dot.x) ** 2 + (v - dot.y) ** 2 <= dot.r ** 2) col = SUN;
           R += col[0]; G += col[1]; B += col[2]; A += 255;
         }
       }
       const n = S * S;
       const i = (y * size + x) * 4;
       const a = A / n;
-      px[i] = a ? (R / (A / 255)) : 0;
-      px[i + 1] = a ? (G / (A / 255)) : 0;
-      px[i + 2] = a ? (B / (A / 255)) : 0;
+      px[i] = a ? R / (A / 255) : 0;
+      px[i + 1] = a ? G / (A / 255) : 0;
+      px[i + 2] = a ? B / (A / 255) : 0;
       px[i + 3] = a;
     }
   }
@@ -133,31 +120,38 @@ function png(w, h, rgba) {
   ]);
 }
 
-function svg() {
-  const cell = 10;
-  const dots = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const lit = dotAt(c, r);
-      const fill = lit ? `#${lit.map((v) => v.toString(16).padStart(2, "0")).join("")}` : "#ffffff";
-      const op = lit ? "" : ' fill-opacity=".08"';
-      dots.push(`<circle cx="${c * cell + 5}" cy="${r * cell + 5}" r="4.2" fill="${fill}"${op}/>`);
-    }
-  }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 162 162"><rect x="-6" y="-6" width="162" height="162" rx="34" fill="#1b1740"/>${dots.join("")}</svg>\n`;
+const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+
+/** The same tile as a vector, for favicon.svg and the in-app mark (components/Wordmark.tsx copies its paths). */
+function svg(inset = 0.16) {
+  const N = 100;
+  const five = placeFive(1 - inset * 2)
+    .map((p) => `M${p.map(([x, y]) => `${(x * N).toFixed(1)} ${(y * N).toFixed(1)}`).join("L")}Z`)
+    .join("");
+  const r = (0.075 * (1 - inset * 2)) / 0.6;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${N} ${N}">` +
+    `<defs><linearGradient id="g" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hex(TEAL)}"/>` +
+    `<stop offset="1" stop-color="${hex(BLUE)}"/></linearGradient></defs>` +
+    `<rect width="${N}" height="${N}" rx="22" fill="url(#g)"/>` +
+    `<path d="${five}" fill="#fff"/>` +
+    `<circle cx="${((1 - inset - 0.02) * N).toFixed(1)}" cy="${((inset + 0.06) * N).toFixed(1)}" r="${(r * N).toFixed(1)}" fill="${hex(SUN)}"/>` +
+    `</svg>\n`
+  );
 }
 
 const files = {
-  "icon-192.png": draw(192, { inset: 0.1, radius: 0.22 }),
-  "icon-512.png": draw(512, { inset: 0.1, radius: 0.22 }),
+  "icon-192.png": draw(192, { inset: 0.18, radius: 0.22 }),
+  "icon-512.png": draw(512, { inset: 0.18, radius: 0.22 }),
   // Maskable: full bleed, everything important inside the middle 80%.
-  "icon-maskable-512.png": draw(512, { inset: 0.16 }),
+  "icon-maskable-512.png": draw(512, { inset: 0.24 }),
   // iOS rounds the corners itself and shows black behind transparency, so fill the square.
-  "apple-touch-icon.png": draw(180, { inset: 0.1 }),
-  "favicon-32.png": draw(32, { inset: 0.02, radius: 0.2 }),
-  "favicon.svg": svg(),
+  "apple-touch-icon.png": draw(180, { inset: 0.18 }),
+  "favicon-32.png": draw(32, { inset: 0.12, radius: 0.2 }),
+  "favicon.svg": svg(0.14),
 };
 for (const [name, data] of Object.entries(files)) {
   writeFileSync(resolve(out, name), data);
   console.log("wrote", name, data.length, "bytes");
 }
+if (process.argv.includes("--print-svg")) console.log(svg(0.16));

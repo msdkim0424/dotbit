@@ -5,21 +5,21 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy policy"
-      intro="DOTBIT is made for young children, so we collect as little as we can, only through a parent, and only to run DOTBIT. Here is exactly what that means."
+      intro="FiveStudy Kids is made for young children, so we collect as little as we can, only through a parent, and only to run FiveStudy Kids. It is a separate app from FiveStudy for older students, with its own sign-in and its own data. Here is exactly what that means."
     >
       <Part title="The short version">
         <ul>
-          <li>You can use DOTBIT without an account. Then nothing about your child is sent to us.</li>
+          <li>You can use FiveStudy Kids without an account. Then nothing about your child is sent to us.</li>
           <li>If a parent signs in, we keep the child's progress so it follows them to other devices.</li>
           <li>No ads. No third-party trackers or analytics. We never sell or rent anyone's information.</li>
-          <li>DOTBIT never uses the microphone or camera.</li>
+          <li>FiveStudy Kids never uses the microphone or camera.</li>
           <li>You can delete everything at any time.</li>
         </ul>
       </Part>
 
       <Part title="Without an account">
         <p>
-          When your child plays without a parent account, DOTBIT saves these things in your browser's own storage on
+          When your child plays without a parent account, FiveStudy Kids saves these things in your browser's own storage on
           that device: the first name or nickname you typed, the buddy they chose, which puzzles they've done and how
           they answered, which nights they played, and the notes written for you after each session.
         </p>
@@ -37,15 +37,15 @@ export default function Privacy() {
           <li>Their progress: puzzles tried, how they answered, which nights they played, and their nightly notes.</li>
         </ul>
         <p>
-          We use this only to run DOTBIT for your family: to pick the next puzzle, keep devices in step, and show you
+          We use this only to run FiveStudy Kids for your family: to pick the next puzzle, keep devices in step, and show you
           the notes. We don't ask children for an email address, a photo, their location or any other contact
-          details, and there is no way for children to talk to other people in DOTBIT.
+          details, and there is no way for children to talk to other people in FiveStudy Kids.
         </p>
       </Part>
 
       <Part title="Children's privacy">
         <p>
-          DOTBIT is meant for children under 13, used with a parent or guardian. Children can play without giving us
+          FiveStudy Kids is meant for children under 13, used with a parent or guardian. Children can play without giving us
           anything. Information about a child reaches us only when a parent signs in and chooses to keep it in their
           account. As a parent you can review your child's information in the parent dashboard, ask us to stop
           keeping it, or delete it, at any time.
@@ -57,20 +57,20 @@ export default function Privacy() {
 
       <Part title="The buddy's voice">
         <p>
-          The buddy talks using short recordings that ship with DOTBIT, or the voice built into your device. We make
+          The buddy talks using short recordings that ship with FiveStudy Kids, or the voice built into your device. We make
           the recordings ahead of time from our own script, using Google's speech service; no child's name or
-          answers are ever sent to make them. Nothing your child says or does is recorded, and DOTBIT never asks for
+          answers are ever sent to make them. Nothing your child says or does is recorded, and FiveStudy Kids never asks for
           the microphone or camera.
         </p>
       </Part>
 
       <Part title="Who else is involved">
-        <p>We don't use advertising networks, social media plugins or third-party analytics. Two companies help us run DOTBIT:</p>
+        <p>We don't use advertising networks, social media plugins or third-party analytics. Two companies help us run FiveStudy Kids:</p>
         <ul>
           <li><strong>Supabase</strong> stores parent accounts and synced progress, and sends sign-in emails.</li>
           <li><strong>Replit</strong>, our hosting provider, serves the app. Like any website host, it sees basic request details such as IP addresses in its server logs.</li>
         </ul>
-        <p>They may use this information only to provide their service to us. Our fonts and pictures are served by DOTBIT itself, not by outside services.</p>
+        <p>They may use this information only to provide their service to us. Our fonts and pictures are served by FiveStudy Kids itself, not by outside services.</p>
       </Part>
 
       <Part title="Keeping it safe">
@@ -89,7 +89,7 @@ export default function Privacy() {
 
       <Part title="For families in Korea">
         <p>
-          DOTBIT follows Korea's Personal Information Protection Act. A child under 14 never gives us information
+          FiveStudy Kids follows Korea's Personal Information Protection Act. A child under 14 never gives us information
           directly: their information is kept in an account only when a parent or legal guardian signs in and chooses
           to keep it, and doing so is the guardian's consent. A guardian can see, correct, stop or delete it at any
           time in the parent dashboard or by email.

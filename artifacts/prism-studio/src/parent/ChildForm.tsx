@@ -57,7 +57,7 @@ export function ChildForm({
       </fieldset>
       {error && <p role="alert" className="text-[15px] font-bold text-coral-edge">{error}</p>}
       <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={!name.trim() || busy} className="key key-ink h-13 px-6 text-[17px] min-h-12">
+        <button type="submit" disabled={!name.trim() || busy} className="key key-brand h-13 px-6 text-[17px] min-h-12">
           {start ? "Save" : "Add child"}
         </button>
         {onCancel && (

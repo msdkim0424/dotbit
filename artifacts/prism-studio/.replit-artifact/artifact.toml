@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "DOTBIT"
+title = "FiveStudy Kids"
 version = "1.0.0"
 id = "artifacts/prism-studio"
 router = "path"

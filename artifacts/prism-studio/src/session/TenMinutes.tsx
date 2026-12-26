@@ -117,7 +117,7 @@ function usePageSetup() {
     const root = document.documentElement;
     root.classList.add("session-page");
     const previousTitle = document.title;
-    document.title = "Dotbit: tonight's ten minutes";
+    document.title = "FiveStudy Kids: tonight's ten minutes";
     // Safe-area insets (the notch, the home bar) are only reported with viewport-fit=cover.
     const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
     const previousViewport = meta?.content;
@@ -465,7 +465,7 @@ function Setup({ start, onDone, onCancel }: { start: Child | null; onDone: (chil
           </button>
         </div>
         <p className="text-[15px] text-ink-2">
-          Dotbit never uses the microphone or the camera, and never shows ads.
+          FiveStudy Kids never uses the microphone or the camera, and never shows ads.
         </p>
       </form>
     </main>
@@ -1091,14 +1091,14 @@ class SessionErrorBoundary extends React.Component<{ children: React.ReactNode }
     hush();
     // A broken puzzle shouldn't come straight back on reload.
     clearTonight();
-    console.error("Dotbit session error", error);
+    console.error("FiveStudy Kids session error", error);
   }
   render() {
     if (!this.state.failed) return this.props.children;
     return (
       <main className="session-screen min-h-dvh flex items-center justify-center">
         <div className="card w-full max-w-[460px] p-6 sm:p-8 flex flex-col gap-5 text-center" role="alert">
-          <h1 className="text-[30px] font-black leading-tight tracking-tight">Oops, Dotbit tripped.</h1>
+          <h1 className="text-[30px] font-black leading-tight tracking-tight">Oops, the buddy tripped.</h1>
           <p className="text-[18px] font-bold text-ink-2">Everything learned so far is saved. Let&apos;s start again.</p>
           <button type="button" onClick={() => window.location.reload()} className="key key-buddy h-16 text-[20px]">
             Start again

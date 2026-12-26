@@ -124,7 +124,7 @@ export default function ParentHome() {
   return (
     <div className="min-h-dvh">
       <header className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-6 pb-2 flex items-center gap-4">
-        <a href={`${base}/`} aria-label="Dotbit home" className="inline-flex items-center min-h-12 min-w-12 shrink-0"><Wordmark /></a>
+        <a href={`${base}/`} aria-label="FiveStudy Kids home" className="inline-flex items-center min-h-12 min-w-12 shrink-0"><Wordmark /></a>
         <span className={`text-[15px] font-extrabold text-ink-2 border-l-2 border-key-edge pl-4 whitespace-nowrap ${
           account.status === "signed-in" && sync !== "idle" ? "hidden sm:inline" : ""
         }`}>For grown-ups</span>
@@ -511,7 +511,7 @@ function AccountCard({ email, signedIn, childNames, sync, onDeleted }: {
         <SignIn />
       )}
       <p className="pt-5 border-t-2 border-mist text-[14px] text-ink-2 leading-relaxed">
-        Dotbit has no ads and never uses the microphone or camera. We don&apos;t sell or share your child&apos;s data.{" "}
+        FiveStudy Kids has no ads and never uses the microphone or camera. We don&apos;t sell or share your child&apos;s data.{" "}
         {signedIn
           ? "Progress is kept in your account so it follows your child to other devices."
           : "Without an account, everything stays on this device."}{" "}
@@ -708,7 +708,7 @@ function SignIn() {
           value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       {state === "error" && <p role="alert" className="text-[15px] font-bold text-coral-edge">{error}</p>}
-      <button type="submit" disabled={!email.includes("@") || state === "sending"} className="key key-ink min-h-12 px-5 text-[16px] self-start">
+      <button type="submit" disabled={!email.includes("@") || state === "sending"} className="key key-brand min-h-12 px-5 text-[16px] self-start">
         {state === "sending" ? "Sending…" : "Email me a sign-in link"}
       </button>
     </form>

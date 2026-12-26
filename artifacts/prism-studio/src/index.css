@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
-  Dotbit design tokens.
+  FiveStudy Kids design tokens.
   Layout idea: one quiet white work surface (the board) beside a dark dot-matrix
   stage where the buddy lives. Everything a child presses is a big rounded "key".
   The accent colour follows the child's buddy via [data-buddy] on <html>.
@@ -31,6 +31,15 @@
   --color-sun: #ffc533;
   --color-sun-edge: #dd9c00;
   --color-sun-tint: #fff1c7;
+
+  /* FiveStudy, the parent brand: its blue, and the teal-to-blue of its "5" mark. Used for the brand's own
+     marks and the grown-up pages (landing, parent, legal), never inside the session. */
+  --color-brand: #1d4ed8;
+  --color-brand-edge: #1638a8;
+  --color-brand-teal: #1fc8be;
+  --color-brand-blue: #1257d6;
+  --color-brand-navy: #0b2f62;
+  --color-brand-tint: #e6eeff;
 }
 
 @theme inline {
@@ -125,6 +134,12 @@
       var(--color-night);
   }
 
+  /* FiveStudy's pop gradient: a solid blue band that deepens toward navy, for white text */
+  .brand-band {
+    background: linear-gradient(135deg, var(--color-brand) 0%, color-mix(in srgb, var(--color-brand) 62%, #0b1530) 100%);
+    color: #fff;
+  }
+
   /* Pressable key: a flat face with a darker bottom edge that sinks on press */
   .key {
     --face: #fff;
@@ -178,6 +193,11 @@
   .key-buddy {
     --face: var(--buddy);
     --edge: var(--buddy-edge);
+  }
+  .key-brand {
+    --face: var(--color-brand);
+    --edge: var(--color-brand-edge);
+    color: #fff;
   }
   .key-ink {
     --face: var(--color-ink);
