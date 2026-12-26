@@ -50,6 +50,17 @@ export const SKILL_WORDS: Record<SkillId, SkillWords> = {
   "write-letter": { name: "Writing letters: set 1", about: `The letters ${letterList(LETTERS.slice(0, FIRST_SET))}, starting in the right place and going the right way.` },
   "write-letter-2": { name: "Writing letters: set 2", about: `The trickier letters: ${letterList(LETTERS.slice(FIRST_SET))}.` },
   "write-number": { name: "Writing numbers", about: `The numbers ${NUMBERS.map((f) => f.letter).sort().join(", ")}, the right way round.` },
+  // Grade 1-2 writing
+  "write-capital": { name: "Writing capital letters", about: "All 26 capitals from the top: first with dots to follow, then from memory with only a start dot." },
+  "write-sound": { name: "Writing the letter for a sound", about: "They hear a sound, like mmm, find the letter that makes it, then write it." },
+  "spell-cvc": { name: "Spelling short words", about: "Words like cat and sun: one sound in each box, then on a full alphabet." },
+  "sentence-build": { name: "Building a sentence", about: "Putting word cards in order, with a capital letter first and a full stop at the end." },
+  "spell-digraph": { name: "Spelling words with sh, ch, ck and blends", about: "Words like ship and duck, where two letters make one sound, and words like frog and drum." },
+  "sentence-fix": { name: "Fixing capitals and full stops", about: "Spotting what's wrong in a sentence: a missing capital, a missing full stop, or a small i." },
+  "spell-tricky": { name: "Spelling tricky words", about: "Common words that don't spell the way they sound, like said, was and they." },
+  "look-cover-write": { name: "Look, cover, write", about: "They see a word for a few seconds, it is covered, and they spell it from memory." },
+  "spell-long": { name: "Spelling long vowel sounds", about: "Choosing the right spelling of words like kite, snake, goat and sheep." },
+  "missing-word": { name: "Choosing the missing word", about: "Which word fits the gap? First by meaning, then the right form, then words that sound alike." },
 };
 
 /** A skill the dashboard has no words for (an old save, say) still gets a readable name. */

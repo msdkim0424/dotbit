@@ -28,6 +28,7 @@ import {
   type SightWord,
   type Word,
 } from "./content.ts";
+import { answerOfWrite2, buildWrite2, itemKeyWrite2, WRITE2_LADDER, type WriteItem2 } from "./engineWrite2.ts";
 
 export type Strand = "math" | "read" | "write";
 export type SkillId =
@@ -38,7 +39,10 @@ export type SkillId =
   | "sounds-2" | "first-sound" | "first-letter" | "sounds-3" | "last-sound" | "read-word" | "sight-words"
   | "digraph" | "read-digraph" | "read-blend"
   // Writing
-  | "write-letter" | "write-letter-2" | "write-number";
+  | "write-letter" | "write-letter-2" | "write-number"
+  // Grade 1-2 writing
+  | "write-capital" | "write-sound" | "spell-cvc" | "sentence-build" | "spell-digraph" | "sentence-fix"
+  | "spell-tricky" | "look-cover-write" | "spell-long" | "missing-word";
 
 /**
  * Each strand is one ladder, easiest first. Skills already saved on devices keep their names and their order
@@ -53,7 +57,11 @@ export const LADDERS: Record<Strand, SkillId[]> = {
     "sounds-2", "first-sound", "first-letter", "sounds-3", "last-sound", "read-word", "sight-words",
     "digraph", "read-digraph", "read-blend",
   ],
-  write: ["write-letter", "write-letter-2", "write-number"],
+  write: [
+    "write-letter", "write-letter-2", "write-number",
+    // Grade 1-2 writing
+    ...WRITE2_LADDER,
+  ],
 };
 export const ALL_SKILLS: SkillId[] = [...LADDERS.math, ...LADDERS.read, ...LADDERS.write];
 
@@ -75,7 +83,10 @@ export type Finding =
   | "whole-word" | "two-chunks" | "missed-sound" | "extra-sound" | "hears-end" | "hears-start" | "sound-mixup"
   | "mirror" | "letter-mixup" | "half-digraph" | "first-letter-only" | "end-only" | "picture-guess" | "word-flip"
   // Writing
-  | "starts-low" | "backwards" | "lost-path";
+  | "starts-low" | "backwards" | "lost-path"
+  // Grade 1-2 writing
+  | "spelled-it" | "letter-reversal" | "phonetic-but-wrong" | "wrong-vowel" | "letter-order" | "wrong-letter"
+  | "no-capital" | "no-full-stop" | "small-i" | "word-order" | "meaning-miss" | "grammar-slip" | "sound-alike";
 
 export type Item =
   | { kind: "count"; skill: "count"; n: number }
@@ -101,7 +112,9 @@ export type Item =
   | { kind: "read"; skill: "read-word" | "read-digraph" | "read-blend"; word: Word; options: Word[] }
   /** Hear a word, find it written. */
   | { kind: "sight"; skill: "sight-words"; word: SightWord; options: string[] }
-  | { kind: "write"; skill: "write-letter" | "write-letter-2" | "write-number"; form: LetterForm; level: number };
+  | { kind: "write"; skill: "write-letter" | "write-letter-2" | "write-number"; form: LetterForm; level: number }
+  // Grade 1-2 writing
+  | WriteItem2;
 
 export function itemKey(item: Item): string {
   switch (item.kind) {
@@ -116,6 +129,14 @@ export function itemKey(item: Item): string {
     case "make-ten": return `make-ten:${item.a}+${item.b}`;
     case "write": return `${item.skill === "write-number" ? "number" : "write"}:${item.form.letter}`;
     case "sight": return `sight:${item.word.text}`;
+    // Grade 1-2 writing
+    case "capital":
+    case "sound-letter":
+    case "spell":
+    case "pick-spelling":
+    case "build-sentence":
+    case "fix-sentence":
+    case "cloze": return itemKeyWrite2(item);
     default: return `${item.skill}:${item.word.text}`;
   }
 }
@@ -144,6 +165,14 @@ export function answerOf(item: Item): number | string | null {
     case "read": return item.word.text;
     case "sight": return item.word.text;
     case "write": return null;
+    // Grade 1-2 writing
+    case "capital":
+    case "sound-letter":
+    case "spell":
+    case "pick-spelling":
+    case "build-sentence":
+    case "fix-sentence":
+    case "cloze": return answerOfWrite2(item);
   }
 }
 
@@ -505,8 +534,8 @@ export const SESSION_PLAN: Strand[] = [
   "math", "read", "math", "read", "write", "math", "read", "math", "read", "write", "math", "read",
 ];
 
-/** How far a child who has never missed jumps once a rung is solid. */
-const JUMP: Record<Strand, number> = { math: 3, read: 2, write: 1 };
+/** How far a child who has never missed jumps once a rung is solid. Writing has two turns a night, so it leaps too. */
+const JUMP: Record<Strand, number> = { math: 3, read: 2, write: 2 };
 
 /** Never missed a first try on this strand, tonight or before: still finding where they belong. */
 function placing(strand: Strand, progress: Progress, mine: LogEntry[]): boolean {
@@ -769,6 +798,18 @@ function buildItem(skill: SkillId, level: number, rng: Rng): Item {
     }
     case "write-number":
       return { kind: "write", skill, form: pick(rng, NUMBERS.slice(0, [4, 7, NUMBERS.length][L])), level: L + 1 };
+    // Grade 1-2 writing
+    case "write-capital":
+    case "write-sound":
+    case "spell-cvc":
+    case "sentence-build":
+    case "spell-digraph":
+    case "sentence-fix":
+    case "spell-tricky":
+    case "look-cover-write":
+    case "spell-long":
+    case "missing-word":
+      return buildWrite2(skill, level, rng);
   }
 }
 

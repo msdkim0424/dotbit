@@ -32,6 +32,9 @@ export const FINDINGS: Finding[] = [
   "whole-word", "two-chunks", "missed-sound", "extra-sound", "hears-end", "hears-start", "sound-mixup",
   "mirror", "letter-mixup", "half-digraph", "first-letter-only", "end-only", "picture-guess", "word-flip",
   "starts-low", "backwards", "lost-path",
+  // Grade 1-2 writing
+  "spelled-it", "letter-reversal", "phonetic-but-wrong", "wrong-vowel", "letter-order", "wrong-letter",
+  "no-capital", "no-full-stop", "small-i", "word-order", "meaning-miss", "grammar-slip", "sound-alike",
 ];
 
 function seeded(seed: number): Rng {

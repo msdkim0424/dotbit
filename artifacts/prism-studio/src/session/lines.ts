@@ -47,6 +47,16 @@ export function askLine(item: Item): string {
       return item.skill === "write-number"
         ? `Let's write the number ${item.form.word}. Start at the big dot.`
         : `Let's write the first letter of ${item.form.word}. Start at the big dot.`;
+    // Grade 1-2 writing. The word to spell is never in the line: the bubble shows it, and the screen says it.
+    case "capital": return "Let's write a capital letter. Start at the big dot.";
+    case "sound-letter": return "Listen to the sound. Which letter makes it? Then write it.";
+    case "spell":
+      if (item.lookMs > 0) return "Look at the word. Then I'll cover it, and you write it.";
+      return item.boxes ? "Spell the word. Put one sound in each box." : "Spell the word. Then tap the tick.";
+    case "pick-spelling": return "Which one is spelled right?";
+    case "build-sentence": return "Make a sentence. Start with a capital letter, and end with a full stop.";
+    case "fix-sentence": return "Something in this sentence needs fixing. Tap it.";
+    case "cloze": return "Which word fits in the gap?";
   }
 }
 
@@ -104,6 +114,23 @@ export function hintLine(finding: Finding, item: Item): string {
     case "starts-low": return "Start at the big dot this time.";
     case "lost-path": return "Slide slowly, and keep your finger on the dots.";
     case "backwards": return "Let's go the other way. Follow the dots from the big one.";
+    // Grade 1-2 writing
+    case "letter-reversal": return "Those two look like twins! Look which way it's facing.";
+    case "phonetic-but-wrong": return "That sounds right! But this word is spelled a different way.";
+    case "wrong-vowel": return "Listen to the middle sound again. Which letters make it?";
+    case "letter-order": return "All the right letters! Check the order they go in.";
+    case "wrong-letter":
+      return item.kind === "sound-letter" ? "Listen again. Which letter makes that sound?" : "Say it slowly. Does each sound have its letter?";
+    case "no-capital":
+      return item.kind === "fix-sentence" && item.slip === "name"
+        ? "Names start with a capital letter too. Look again."
+        : "A sentence starts with a capital letter. Look again.";
+    case "no-full-stop": return "A sentence ends with a full stop. Look again.";
+    case "small-i": return "When I is a word on its own, it is always a capital.";
+    case "word-order": return "Read it out loud. Does it make sense?";
+    case "meaning-miss": return "Read it with that word. Does it make sense?";
+    case "grammar-slip": return "Read it out loud. Does it sound right?";
+    case "sound-alike": return "Those sound the same, but they mean different things. Which one fits?";
     default: return "Have another go.";
   }
 }
@@ -126,6 +153,14 @@ export function togetherLine(item: Item): string {
     case "read": return "Let's sound it out together. Then you choose.";
     case "sight": return "Let's look at the letters together. Then you choose.";
     case "write": return "Watch me first. Then you try.";
+    // Grade 1-2 writing
+    case "capital": return "Watch me first. Then you try.";
+    case "sound-letter": return "Let's listen together. Then you choose.";
+    case "spell": return item.lookMs > 0 ? "Let's look at it together, letter by letter." : "Let's say each sound and spell it together.";
+    case "pick-spelling": return "Let's look at the letters together. Then you choose.";
+    case "build-sentence": return "Watch me build it. Then you try.";
+    case "fix-sentence":
+    case "cloze": return "Let's read it together. Then you choose.";
   }
 }
 
@@ -139,6 +174,8 @@ export const PRAISE: Partial<Record<Finding, string[]>> = {
   "wrote-it": ["That's lovely writing.", "You wrote it!"],
   "saw-it": ["You saw it in a flash!", "Sharp eyes!"],
   "used-ten": ["You used the ten! That's a clever shortcut.", "Ten and some more. Smart thinking!"],
+  // Grade 1-2 writing
+  "spelled-it": ["You spelled it!", "Great spelling."],
 };
 export const AFTER_HELP = ["You stuck with it. That's how brains grow.", "You fixed it yourself!"];
 
@@ -184,6 +221,17 @@ const SKILL_NAMES: Record<SkillId, string> = {
   "write-letter": "writing letters",
   "write-letter-2": "writing the trickier letters",
   "write-number": "writing numbers",
+  // Grade 1-2 writing
+  "write-capital": "writing capital letters",
+  "write-sound": "writing the letter for a sound",
+  "spell-cvc": "spelling short words like “cat”",
+  "sentence-build": "putting words in order to make a sentence",
+  "spell-digraph": "spelling words with sh, ch and ck, and words like “frog”",
+  "sentence-fix": "spotting missing capitals and full stops",
+  "spell-tricky": "spelling tricky words like “said” and “was”",
+  "look-cover-write": "remembering how a word looks and writing it",
+  "spell-long": "spelling long vowel sounds, like in “kite” and “goat”",
+  "missing-word": "choosing the word that fits a sentence",
 };
 
 const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
@@ -283,6 +331,55 @@ const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
     saw: "mixes up words made of the same letters, like “was” and “saw”",
     tryThis: "Write “was” and “saw” on two cards. Point at the first letter of each as you read them.",
   },
+  // Grade 1-2 writing
+  "letter-reversal": {
+    saw: "sometimes writes a letter turned the wrong way, like b for d, which is very common at this age",
+    tryThis: "Write a big b together and say “bat, then ball”: the straight line first, then the round part.",
+  },
+  "phonetic-but-wrong": {
+    saw: "spells words the way they sound, like “kat” for cat. That's good listening; the usual spelling comes next",
+    tryThis: "Write a word both ways, “kat” and “cat”, and ask which one looks right. Then find it in a book.",
+  },
+  "wrong-vowel": {
+    saw: "gets the outside letters of a word right but mixes up the vowel in the middle",
+    tryThis: "Say a word slowly and stretch the middle sound, c-aaa-t. Which letter makes that sound?",
+  },
+  "letter-order": {
+    saw: "has the right letters in a word but sometimes in the wrong order",
+    tryThis: "Spell a word with fridge magnets, then touch each letter left to right and say its sound.",
+  },
+  "wrong-letter": {
+    saw: "is still matching some sounds to their letters when spelling",
+    tryThis: "Pick one word from tonight and write it together, saying each sound as you write its letter.",
+  },
+  "no-capital": {
+    saw: "sometimes forgets the capital letter at the start of a sentence or a name",
+    tryThis: "When you write a card or a list together, check that each sentence and each name starts with a capital.",
+  },
+  "no-full-stop": {
+    saw: "sometimes forgets the full stop at the end of a sentence",
+    tryThis: "Read a short sentence aloud and pause at the full stop. Ask them to point to where you stopped.",
+  },
+  "small-i": {
+    saw: "writes “i” as a small letter when it means me",
+    tryThis: "Write “Mum and I” together. When I is a word on its own, it is always a capital.",
+  },
+  "word-order": {
+    saw: "sometimes puts the words of a sentence in an order that doesn't make sense",
+    tryThis: "Say a sentence with two words swapped, like “The ran dog”, and see if they can fix it.",
+  },
+  "meaning-miss": {
+    saw: "sometimes picks a word that doesn't make sense in the sentence",
+    tryThis: "Read a sentence with a silly word in it, like “I eat soup with a sock”, and fix it together.",
+  },
+  "grammar-slip": {
+    saw: "sometimes picks the wrong form of a word, like “the dogs is big”",
+    tryThis: "Say “one dog is, two dogs are” together, then make up more pairs.",
+  },
+  "sound-alike": {
+    saw: "mixes up words that sound the same, like “to” and “two”",
+    tryThis: "Write “two” beside the number 2 and “to” beside an arrow, then say a sentence with each.",
+  },
 };
 
 const NEXT_STEP: Record<SkillId, string> = {
@@ -312,6 +409,17 @@ const NEXT_STEP: Record<SkillId, string> = {
   "write-letter": "Ask them to write the first letter of their name for you.",
   "write-letter-2": "Write a letter from their name in big chalk letters outside, starting from the top.",
   "write-number": "Ask them to write how old they are, starting from the top.",
+  // Grade 1-2 writing
+  "write-capital": "Ask them to write the first letter of their name as a capital, starting from the top.",
+  "write-sound": "Say a sound, like “mmm”, and ask them to write its letter in sand or on a steamy window.",
+  "spell-cvc": "Say a short word like “pig” and spell it together with fridge magnets, one sound at a time.",
+  "sentence-build": "Write a short sentence on a strip of paper, cut the words apart, and put them back in order.",
+  "spell-digraph": "Spell “ship” together with magnets. Keep the s and h side by side: together they make one sound.",
+  "sentence-fix": "Write a sentence with a mistake on purpose, like “the dog ran”, and let them be the teacher.",
+  "spell-tricky": "Pick one tricky word, like “said”, and hunt for it in a picture book together.",
+  "look-cover-write": "Write a word, let them look, cover it with your hand, and have them write it from memory.",
+  "spell-long": "Write “kit” and “kite” and read them both. The e at the end makes the i say its name.",
+  "missing-word": "Read a sentence aloud and stop before the last word. Let them say a word that fits.",
 };
 
 export interface ParentNote {
