@@ -3,7 +3,11 @@ import React from "react";
 import { SiteFooter, SiteHeader, useTitle } from "./site";
 
 export const CONTACT = "support@fivestudy.com";
-export const UPDATED = "December 24, 2026";
+export const UPDATED = "December 26, 2026";
+// The same operator as FiveStudy (owner, December 26, 2026), copied from FiveStudy's
+// privacyPolicyContent.ts, which takes it from the certificate of business registration.
+export const OPERATOR =
+  "FiveStudy (파이브스터디), a sole proprietorship represented by Min Sang Kim, business registration number 835-07-03644, 203, 25 Bongeunsa-ro 34-gil, Gangnam-gu, Seoul 06137, Republic of Korea";
 
 export function LegalPage({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
   useTitle(`${title} · FiveStudy Kids`);

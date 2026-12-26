@@ -1,5 +1,5 @@
 import React from "react";
-import { CONTACT, LegalPage, Part } from "./Legal";
+import { CONTACT, LegalPage, OPERATOR, Part } from "./Legal";
 
 export default function Terms() {
   return (
@@ -7,6 +7,10 @@ export default function Terms() {
       title="Terms of use"
       intro="These terms are the agreement between you and FiveStudy Kids when you or your child use the app. We've kept them short."
     >
+      <Part title="Who we are">
+        <p>FiveStudy Kids is run by {OPERATOR}. When these terms say "we" or "FiveStudy Kids", they mean us.</p>
+      </Part>
+
       <Part title="Who FiveStudy Kids is for">
         <p>
           FiveStudy Kids is for children about 4 to 8, used with a parent or guardian. Accounts are for adults only: by

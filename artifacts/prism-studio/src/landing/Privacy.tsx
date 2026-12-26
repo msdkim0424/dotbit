@@ -1,5 +1,5 @@
 import React from "react";
-import { CONTACT, LegalPage, Part } from "./Legal";
+import { CONTACT, LegalPage, OPERATOR, Part } from "./Legal";
 
 export default function Privacy() {
   return (
@@ -7,6 +7,10 @@ export default function Privacy() {
       title="Privacy policy"
       intro="FiveStudy Kids is made for young children, so we collect as little as we can, only through a parent, and only to run FiveStudy Kids. It is a separate app from FiveStudy for older students, with its own sign-in and its own data. Here is exactly what that means."
     >
+      <Part title="Who we are">
+        <p>FiveStudy Kids is run by {OPERATOR}. We are responsible for the information described here.</p>
+      </Part>
+
       <Part title="The short version">
         <ul>
           <li>You can use FiveStudy Kids without an account. Then nothing about your child is sent to us.</li>

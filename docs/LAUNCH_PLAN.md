@@ -96,8 +96,6 @@ When signed out, every function works on the local save, so the dashboard and se
   CNAME/TXT records it shows). index.html already names it as canonical and in og:url/og:image; until DNS works,
   link previews will not load the image. Also add `https://kids.fivestudy.com/parent` to Supabase's allowed redirect URLs
   so sign-in links land on the new host.
-- Legal entity: the privacy and terms pages name the product (FiveStudy Kids) but no company. FiveStudy's own policy
-  names its operator; decide whether to add the same line here.
 - Contact: support@fivestudy.com. Governing law: Republic of Korea. Privacy officer: Min Sang Kim.
 - Supabase project region, for the privacy page (`[SUPABASE REGION]` in src/landing/Privacy.tsx).
 - Listen to the voice on a real iPad, including with the silent switch on.
