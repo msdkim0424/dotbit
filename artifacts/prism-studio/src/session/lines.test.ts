@@ -41,6 +41,14 @@ test("the buddy never says the answer", () => {
     match: ["hears-end", "hears-start", "sound-mixup"],
     sight: ["word-flip", "first-letter-only", "guess"],
     write: ["starts-low", "backwards", "lost-path"],
+    // Grade 1-2 writing
+    capital: ["starts-low", "backwards", "lost-path"],
+    "sound-letter": ["letter-reversal", "sound-mixup", "wrong-letter", "starts-low", "backwards", "lost-path"],
+    spell: ["letter-reversal", "half-digraph", "phonetic-but-wrong", "wrong-vowel", "missed-sound", "letter-order", "wrong-letter"],
+    "pick-spelling": ["phonetic-but-wrong", "wrong-vowel", "letter-order"],
+    "build-sentence": ["no-full-stop", "no-capital", "small-i", "word-order"],
+    "fix-sentence": ["no-capital", "no-full-stop", "small-i"],
+    cloze: ["meaning-miss", "grammar-slip", "sound-alike"],
   };
   for (const skill of ALL_SKILLS) for (let i = 0; i < 150; i++) {
     const item = makeItem(skill, 1 + (i % 3), []);

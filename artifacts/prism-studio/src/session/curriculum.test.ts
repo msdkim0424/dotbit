@@ -49,7 +49,8 @@ test("a save from before the new skills still plays, and doesn't send them back 
   const after = E.nextSkill("math", old, [{ skill: "add-cover", key: "k", ok: true, finding: "count-on", comeback: true }], 100);
   assert.ok(E.LADDERS.math.indexOf(after.skill) > E.LADDERS.math.indexOf("add-see"), after.skill);
   assert.ok(E.LADDERS.read.indexOf(E.nextSkill("read", old, [], 100).skill) > E.LADDERS.read.indexOf("first-letter"));
-  assert.equal(E.nextSkill("write", old, [], 100).skill, "write-letter-2");
+  // Writing leaps two rungs while placing (its ladder runs to grade 2 on two turns a night).
+  assert.equal(E.nextSkill("write", old, [], 100).skill, "write-number");
 });
 
 test("placement: right twice, then a leap; the first miss ends the leaping", () => {
