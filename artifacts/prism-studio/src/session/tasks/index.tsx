@@ -9,6 +9,11 @@ import { WriteTask } from "./WriteTask";
 import { BondTask, CompareTask, FlashTask, MakeTenTask, StepTask, TakeTask, TeenTask } from "./NumberTasks";
 import { MatchTask, SightTask } from "./ListenTasks";
 import { CapitalTask, ClozeTask, FixSentenceTask, PickSpellingTask, SentenceTask, SoundLetterTask, SpellTask } from "./WriteTasks2";
+// Grade 1-2 math
+import {
+  Add20Task, Add2dTask, ClockTask, CoinsTask, Compare2dTask, DoubleTask, MissingTask, PlaceTask, ShapeTask, SkipTask,
+  StoryTask, Take20Task, Take2dTask, TenMoreTask,
+} from "./MathTasks2";
 
 export function TaskFor({ item, ...props }: TaskProps<Item>) {
   switch (item.kind) {
@@ -56,5 +61,34 @@ export function TaskFor({ item, ...props }: TaskProps<Item>) {
       return <FixSentenceTask item={item} {...props} />;
     case "cloze":
       return <ClozeTask item={item} {...props} />;
+    // Grade 1-2 math
+    case "double":
+      return <DoubleTask item={item} {...props} />;
+    case "add-20":
+      return <Add20Task item={item} {...props} />;
+    case "take-20":
+      return <Take20Task item={item} {...props} />;
+    case "missing":
+      return <MissingTask item={item} {...props} />;
+    case "story":
+      return <StoryTask item={item} {...props} />;
+    case "place":
+      return <PlaceTask item={item} {...props} />;
+    case "compare-2d":
+      return <Compare2dTask item={item} {...props} />;
+    case "skip":
+      return <SkipTask item={item} {...props} />;
+    case "ten-more":
+      return <TenMoreTask item={item} {...props} />;
+    case "add-2d":
+      return <Add2dTask item={item} {...props} />;
+    case "take-2d":
+      return <Take2dTask item={item} {...props} />;
+    case "clock":
+      return <ClockTask item={item} {...props} />;
+    case "coins":
+      return <CoinsTask item={item} {...props} />;
+    case "shape":
+      return <ShapeTask item={item} {...props} />;
   }
 }

@@ -61,6 +61,21 @@ export const SKILL_WORDS: Record<SkillId, SkillWords> = {
   "look-cover-write": { name: "Look, cover, write", about: "They see a word for a few seconds, it is covered, and they spell it from memory." },
   "spell-long": { name: "Spelling long vowel sounds", about: "Choosing the right spelling of words like kite, snake, goat and sheep." },
   "missing-word": { name: "Choosing the missing word", about: "Which word fits the gap? First by meaning, then the right form, then words that sound alike." },
+  // Grade 1-2 math
+  doubles: { name: "Doubles and near doubles", about: "Sums like 6 + 6, then 6 + 7: a double and one more." },
+  "add-20": { name: "Counting on from the bigger number", about: "Sums like 3 + 9: keep the bigger number in their head and count on from it." },
+  "take-20": { name: "Taking away from the teens", about: "Like 14 take away 6, with two ten frames: count back, or take from the ten." },
+  "missing-part": { name: "Finding the missing number", about: "Like 3 and how many more make 8? Finding the part that is missing." },
+  "word-problem": { name: "Story problems", about: "They hear a short story, like 6 birds and 3 fly away, and work out if it adds or takes away." },
+  "tens-ones": { name: "Tens and ones", about: "Reading and building numbers up to 99 with sticks of ten and loose ones." },
+  "compare-100": { name: "Comparing bigger numbers", about: "Which is bigger, 38 or 52? The tens decide, not the ones." },
+  "skip-count": { name: "Counting by 2s, 5s and 10s", about: "What comes next in 10, 20, 30, or 5, 10, 15? Later from numbers like 13." },
+  "ten-more": { name: "Ten more and ten less", about: "What is 10 more than 47? Only the tens change." },
+  shapes: { name: "Shapes and their sides", about: "Naming circles, triangles, squares and more, even turned around, and counting sides." },
+  clock: { name: "Telling the time", about: "Reading and setting a clock to the hour and the half hour." },
+  "add-2digit": { name: "Adding bigger numbers", about: "Sums like 34 + 25 and 38 + 25 with tens and ones, making a new ten when needed." },
+  coins: { name: "Counting money", about: "Pennies, nickels and dimes: how many cents altogether?" },
+  "take-2digit": { name: "Taking away bigger numbers", about: "Like 52 take away 17, breaking a ten into ones when there aren't enough." },
 };
 
 /** A skill the dashboard has no words for (an old save, say) still gets a readable name. */
