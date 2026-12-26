@@ -80,6 +80,13 @@ export function askLine(item: Item): string {
       return item.half ? `Turn the clock to half past ${item.hour}.` : `Turn the clock to ${item.hour} o'clock.`;
     case "coins": return "How much money is this?";
     case "shape": return item.ask === "find" ? `Which one is a ${item.target.name}?` : "How many sides does this shape have?";
+    // Grade 1-2 reading
+    case "decode": return "Which word goes with the picture? Read them all.";
+    case "phrase": return "Read the words. Which picture shows them?";
+    case "question": return `${item.skill === "read-story" ? "Read the story." : "Read it."} ${item.question}`;
+    case "rhyme": return "Which word rhymes with the word in the box?";
+    case "fit": return "Which word fits in the gap?";
+    case "order": return "Which one makes sense? Read them all.";
   }
 }
 
@@ -158,6 +165,45 @@ export function hintLine(finding: Finding, item: Item): string {
     case "grammar-slip": return "Read it out loud. Does it sound right?";
     case "sound-alike": return "Those sound the same, but they mean different things. Which one fits?";
     default: return "Have another go.";
+    // Grade 1-2 reading
+    case "ng-nk-mixup": return read2(item, "Look at the very end. Is it n g, or n k?");
+    case "ignored-silent-e": return read2(item, "Look at the end. That e makes the vowel say its name.");
+    case "first-vowel-only": return read2(item, "Those vowels are a team. Look at both letters together.");
+    case "vowel-mixup": return read2(item, "The other letters match. Look again at the vowel in the middle.");
+    case "ignored-r": return read2(item, "Don't skip the r. It changes the sound of the vowel.");
+    case "first-part-only": return read2(item, "That's only the first part. Read all the way to the end.");
+    case "last-part-only": return read2(item, "That's only the last part. Start at the very beginning.");
+    case "guessed-word": return read2(item, "Say each sound in every word. Then choose.");
+    case "missed-s": return read2(item, "Look for a little s at the end. How many are there?");
+    case "read-half": return read2(item, "You read one of the words. Now read every word.");
+    case "near-rhyme": return read2(item, "The middle matches! Now listen to the very end too.");
+    case "spelling-not-sound": return read2(item, "Those look alike. Say them out loud. Do they sound alike?");
+    case "dropped-ending": return read2(item, "Read the words before the gap. Does the word need an ending?");
+    case "wrong-ending": return read2(item, "Read the words before the gap again. Which ending fits?");
+    case "swapped-roles": return read2(item, "Those are the right words. But could that really happen?");
+    case "not-a-sentence": return read2(item, "Read it out loud. Does it sound like talking?");
+    case "wrong-question":
+      if (item.kind !== "question") return "Have another go.";
+      return { who: "Read the question again. It asks who.", what: "Read the question again. It asks what.", where: "Read the question again. It asks where." }[item.ask];
+    case "detail-mixup": return read2(item, "That's in the story, but read that part again.");
+    case "not-in-text": return read2(item, "Is that in the words? Find the answer in what you read.");
+  }
+}
+
+// Grade 1-2 reading
+const READ2_KINDS = new Set<Item["kind"]>(["decode", "phrase", "question", "rhyme", "fit", "order"]);
+/** New hints belong to the new reading screens; anywhere else they would make no sense. */
+const read2 = (item: Item, said: string) => (READ2_KINDS.has(item.kind) ? said : "Have another go.");
+
+/** What the new reading screens say themselves while showing how (kept here so the clip list can find them). */
+export function read2ShowingLines(item: Item): string[] {
+  switch (item.kind) {
+    case "phrase": return item.text.split(" ");
+    case "question": return [...item.lines, item.question];
+    case "rhyme": return [item.word.text, ...item.options.map((o) => o.text)];
+    case "fit": return item.options.map((o) => `${item.before} ${o} ${item.after}`);
+    case "order": return [item.right, item.swapped, item.scrambled];
+    default: return [];
   }
 }
 
@@ -202,6 +248,13 @@ export function togetherLine(item: Item): string {
     case "clock": return item.set ? "Let's turn the clock together. Then you try." : "Let's look at the short hand together. Then you choose.";
     case "coins": return "Let's count the money together, biggest coins first.";
     case "shape": return item.ask === "find" ? "Let's count the sides together. Then you choose." : "Let's count the sides together. Then you tell me.";
+    // Grade 1-2 reading
+    case "decode": return "Let's sound it out together. Then you choose.";
+    case "phrase":
+    case "question":
+    case "order": return "Let's read it together. Then you choose.";
+    case "rhyme": return "Let's say them out loud together. Then you choose.";
+    case "fit": return "Let's try each word in the gap together. Then you choose.";
   }
 }
 
@@ -291,6 +344,20 @@ const SKILL_NAMES: Record<SkillId, string> = {
   "add-2digit": "adding bigger numbers with tens and ones",
   coins: "counting pennies, nickels and dimes",
   "take-2digit": "taking away bigger numbers with tens and ones",
+  // Grade 1-2 reading
+  "read-ng-nk": "reading words that end in ng, nk, ll or ss",
+  "read-phrase": "reading short phrases",
+  "read-magic-e": "reading words with a magic e, like “cake” and “kite”",
+  "sight-words-2": "reading little words like “were” and “because”",
+  "read-teams-1": "reading vowel teams like ee, ai and oa",
+  "read-sentence": "reading a sentence and answering a question about it",
+  "read-teams-2": "reading vowel teams like igh, oo, ou and oi",
+  "read-r-vowels": "reading words with ar, or, er, ir and ur",
+  "read-rhyme": "finding rhyming words",
+  "read-suffix": "reading word endings like -s, -ing and -ed",
+  "read-compound": "reading longer words in parts, like “cup-cake”",
+  "read-order": "telling which sentence makes sense",
+  "read-story": "reading a short story and answering a question",
 };
 
 const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
@@ -516,6 +583,35 @@ const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
     saw: "mixes up shapes that look alike, like squares and rectangles",
     tryThis: "Hunt for squares and rectangles at home and count their sides together.",
   },
+  // Grade 1-2 reading
+  "ng-nk-mixup": { saw: "mixes up ng and nk at the end of words, like “wing” and “wink”", tryThis: "Write “thing” and “think”. Read them together and hear the k at the end." },
+  "ignored-silent-e": {
+    saw: "reads the vowel short when a magic e changes it, so “kite” comes out as “kit”",
+    tryThis: "Write “kit”, then add an e to make “kite”. Read both and hear the vowel change.",
+  },
+  "first-vowel-only": {
+    saw: "reads only the first letter of a vowel team, so “goat” comes out as “got”",
+    tryThis: "Write “oa”, “ee” and “ai” on cards. Two letters, one sound: say them together.",
+  },
+  "vowel-mixup": { saw: "gets the letters around the vowel right but the vowel itself wrong", tryThis: "Write “ship” and “sheep”. Read them together and listen to the middle." },
+  "ignored-r": { saw: "skips the r after a vowel, so “cart” comes out as “cat”", tryThis: "Write “cat” and “cart”. Read both and hear how the r changes the a." },
+  "first-part-only": { saw: "reads the first part of a long word and stops", tryThis: "Cover half of a long word like “cupcake”. Read “cup”, then uncover “cake”." },
+  "last-part-only": { saw: "reads the end of a long word and misses the start", tryThis: "Point under a long word as you read it together, from the first letter." },
+  "guessed-word": { saw: "sometimes picks a word before sounding it out", tryThis: "Read one word at a time together, saying every sound before choosing." },
+  "missed-s": { saw: "misses the s that means more than one", tryThis: "Write “cat” and “cats”. Which means one, and which means more?" },
+  "read-half": { saw: "reads one word of a phrase and guesses the rest", tryThis: "Point at each word as they read a short line in a book." },
+  "near-rhyme": { saw: "hears the vowel but not the end when listening for rhymes", tryThis: "Play rhyme ping-pong: you say “cat”, they say a word that ends the same." },
+  "spelling-not-sound": {
+    saw: "judges rhymes by how words look, so “home” and “come” seem to rhyme",
+    tryThis: "Say “home” and “come” out loud. Do they sound the same at the end?",
+  },
+  "dropped-ending": { saw: "skips the endings on words, like -s, -ing and -ed", tryThis: "Read “jump”, “jumps” and “jumped” together. Ask what each one tells you." },
+  "wrong-ending": { saw: "reads word endings but picks one that doesn't fit the sentence", tryThis: "Say “Yesterday I...” and “Now I am...”, and finish them with the same word." },
+  "swapped-roles": { saw: "reads the words but doesn't always check that the sentence makes sense", tryThis: "Read a silly sentence together, like “The cake ate the dog”. Ask what's wrong." },
+  "not-a-sentence": { saw: "doesn't yet notice when words are in a jumbled order", tryThis: "Mix up the words of a short sentence on cards and put them in order together." },
+  "wrong-question": { saw: "answers a different question than the one asked, such as who instead of where", tryThis: "After a story, ask “Who?”, “Where?” and “What?” questions and talk about how they differ." },
+  "detail-mixup": { saw: "remembers the story but mixes up who did what", tryThis: "After a page in a book, ask who did one thing, then look back to check together." },
+  "not-in-text": { saw: "answers from what seems likely instead of from the words", tryThis: "Ask a question about a page, then find the words that answer it together." },
 };
 
 const NEXT_STEP: Record<SkillId, string> = {
@@ -571,6 +667,20 @@ const NEXT_STEP: Record<SkillId, string> = {
   "add-2digit": "Add two prices together, like 24 + 13, with dimes and pennies.",
   coins: "Count a handful of coins together, biggest coins first.",
   "take-2digit": "With 45 pennies, spend 12. How many are left?",
+  // Grade 1-2 reading
+  "read-ng-nk": "Write “ring” and “pink” and read them together. Point at the last two letters.",
+  "read-phrase": "Write “a cat and a dog” and let them draw what it says.",
+  "read-magic-e": "Write “cap”, then add an e. What does it say now?",
+  "sight-words-2": "Find “were” or “because” in a book together and read the sentence.",
+  "read-teams-1": "Hunt for ee, ai and oa in a book together.",
+  "read-sentence": "Write a short sentence, like “The dog is on the bed”, and ask a who or where question.",
+  "read-teams-2": "Write “moon”, “light” and “coin” and read them together.",
+  "read-r-vowels": "Write “car”, “fork” and “bird” and read them together.",
+  "read-rhyme": "Take turns saying a word that rhymes with “cake”.",
+  "read-suffix": "Read “jump”, “jumping” and “jumped” together and act each one out.",
+  "read-compound": "Find a long word in a book and read it together in parts.",
+  "read-order": "Write a short sentence on cards, mix them up and put it back together.",
+  "read-story": "After a bedtime story, ask who it was about and where it happened.",
 };
 
 export interface ParentNote {
@@ -598,7 +708,7 @@ export function parentNote(input: {
   } else if (countsOn && addedBefore === null) {
     good = "Already adds on from a number instead of counting everything from one.";
   } else if (gained.length) {
-    good = `Got the hang of ${SKILL_NAMES[gained[gained.length - 1]]}. Dotbit will check it again tomorrow to see if it stuck.`;
+    good = `Got the hang of ${SKILL_NAMES[gained[gained.length - 1]]}. We'll check it again tomorrow to see if it stuck.`;
   } else if (wonBack) {
     good = `Came back to ${SKILL_NAMES[wonBack.skill]} and got it without help.`;
   } else {

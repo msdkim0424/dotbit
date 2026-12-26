@@ -23,6 +23,9 @@ export const SOUND_HINTS: Record<string, SoundHint> = {
   or: h("the or in fork", "or", true),
   er: h("the er in her", "er", true),
   air: h("the air in chair", "air", true),
+  // Grade 1-2 reading
+  oi: h("the oi in coin", "oy", true),
+  yoo: h("the u in cube, which says its name", "yoo", true),
   // Sounds you can hold
   s: h("the s at the start of sun", "sss", true),
   m: h("the m at the start of moon", "mmm", true),

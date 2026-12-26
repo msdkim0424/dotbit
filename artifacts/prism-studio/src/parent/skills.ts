@@ -76,6 +76,20 @@ export const SKILL_WORDS: Record<SkillId, SkillWords> = {
   "add-2digit": { name: "Adding bigger numbers", about: "Sums like 34 + 25 and 38 + 25 with tens and ones, making a new ten when needed." },
   coins: { name: "Counting money", about: "Pennies, nickels and dimes: how many cents altogether?" },
   "take-2digit": { name: "Taking away bigger numbers", about: "Like 52 take away 17, breaking a ten into ones when there aren't enough." },
+  // Grade 1-2 reading
+  "read-ng-nk": { name: "Words ending in ng, nk, ll and ss", about: "Reading words like ring, think, bell and dress, and telling ng from nk." },
+  "read-phrase": { name: "Reading short phrases", about: "Reading “2 cats and a hen” and finding the picture that shows it." },
+  "read-magic-e": { name: "The magic e", about: "An e at the end changes the vowel: kit becomes kite, and cub becomes cube." },
+  "sight-words-2": { name: "Knowing more words by sight: set 2", about: "Common words that don't sound out, like were, because, their and would." },
+  "read-teams-1": { name: "Vowel teams: ee, ea, ai, ay, oa, ow", about: "Two letters making one long sound, in words like sheep, leaf, rain and goat." },
+  "read-sentence": { name: "Reading a sentence for meaning", about: "Reading one sentence and answering who, what or where." },
+  "read-teams-2": { name: "Vowel teams: igh, oo, ou, ow, oi, oy", about: "Words like night, moon, cloud, cow, coin and boy." },
+  "read-r-vowels": { name: "Vowels with an r: ar, or, er, ir, ur", about: "Words like car, fork, fern, bird and surf, where the r changes the vowel." },
+  "read-rhyme": { name: "Rhyming words", about: "Which word rhymes? By sound, not looks: home rhymes with foam, not come." },
+  "read-suffix": { name: "Word endings: s, ing and ed", about: "Choosing jumps, jumping or jumped to fit a sentence, including hopping and baking." },
+  "read-compound": { name: "Reading longer words in parts", about: "Words made of two parts, like cupcake and rainbow, and words like rocket and magnet." },
+  "read-order": { name: "Sentences that make sense", about: "Three sentences with the same words: which one makes sense, and which is jumbled?" },
+  "read-story": { name: "Reading a short story", about: "Reading three or four sentences and answering a question about what happened." },
 };
 
 /** A skill the dashboard has no words for (an old save, say) still gets a readable name. */

@@ -12,6 +12,15 @@ const SKILLS = [
   "sounds-2", "first-sound", "first-letter", "sounds-3", "last-sound", "read-word", "sight-words",
   "digraph", "read-digraph", "read-blend",
   "write-letter", "write-letter-2", "write-number",
+  // Grade 1-2 math
+  "doubles", "add-20", "take-20", "missing-part", "word-problem", "tens-ones", "compare-100",
+  "skip-count", "ten-more", "shapes", "clock", "add-2digit", "coins", "take-2digit",
+  // Grade 1-2 reading
+  "read-ng-nk", "read-phrase", "read-magic-e", "sight-words-2", "read-teams-1", "read-sentence", "read-teams-2",
+  "read-r-vowels", "read-rhyme", "read-suffix", "read-compound", "read-order", "read-story",
+  // Grade 1-2 writing
+  "write-capital", "write-sound", "spell-cvc", "sentence-build", "spell-digraph", "sentence-fix",
+  "spell-tricky", "look-cover-write", "spell-long", "missing-word",
 ];
 const ROOT = "#harness";
 

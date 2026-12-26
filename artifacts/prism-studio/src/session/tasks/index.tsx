@@ -14,6 +14,8 @@ import {
   Add20Task, Add2dTask, ClockTask, CoinsTask, Compare2dTask, DoubleTask, MissingTask, PlaceTask, ShapeTask, SkipTask,
   StoryTask, Take20Task, Take2dTask, TenMoreTask,
 } from "./MathTasks2";
+// Grade 1-2 reading
+import { DecodeTask, FitTask, OrderTask, PhraseTask, QuestionTask, RhymeTask } from "./ReadTasks2";
 
 export function TaskFor({ item, ...props }: TaskProps<Item>) {
   switch (item.kind) {
@@ -90,5 +92,18 @@ export function TaskFor({ item, ...props }: TaskProps<Item>) {
       return <CoinsTask item={item} {...props} />;
     case "shape":
       return <ShapeTask item={item} {...props} />;
+    // Grade 1-2 reading
+    case "decode":
+      return <DecodeTask item={item} {...props} />;
+    case "phrase":
+      return <PhraseTask item={item} {...props} />;
+    case "question":
+      return <QuestionTask item={item} {...props} />;
+    case "rhyme":
+      return <RhymeTask item={item} {...props} />;
+    case "fit":
+      return <FitTask item={item} {...props} />;
+    case "order":
+      return <OrderTask item={item} {...props} />;
   }
 }

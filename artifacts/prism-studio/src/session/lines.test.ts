@@ -64,6 +64,13 @@ test("the buddy never says the answer", () => {
     clock: ["swapped-hands", "between-hours", "half-mixup", "off-by-one", "guess"],
     coins: ["counted-coins", "coin-mixup", "skipped-one", "off-by-one", "guess"],
     shape: ["turned-shape", "shape-mixup", "double-count", "skipped-one", "off-by-one", "guess"],
+    // Grade 1-2 reading
+    decode: ["ng-nk-mixup", "ignored-silent-e", "first-vowel-only", "vowel-mixup", "ignored-r", "first-part-only", "last-part-only", "missed-sound", "first-letter-only", "end-only", "guessed-word"],
+    phrase: ["missed-s", "read-half", "first-letter-only", "end-only", "guessed-word"],
+    question: ["wrong-question", "detail-mixup", "not-in-text"],
+    rhyme: ["spelling-not-sound", "hears-start", "near-rhyme", "guessed-word"],
+    fit: ["dropped-ending", "wrong-ending"],
+    order: ["swapped-roles", "not-a-sentence"],
   };
   for (const skill of ALL_SKILLS) for (let i = 0; i < 150; i++) {
     const item = makeItem(skill, 1 + (i % 3), []);
