@@ -3,7 +3,7 @@
 // tells counting from knowing.
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Eye } from "lucide-react";
-import type { TokenKey } from "../../lib/supabase";
+import type { TokenKey } from "../../lib/types";
 import { PixelToken } from "../../components/DotBitCreature";
 import { playTapSound } from "../../lib/sfx";
 import {

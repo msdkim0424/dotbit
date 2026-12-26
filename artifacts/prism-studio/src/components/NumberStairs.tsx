@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Play, RotateCcw, Trophy, X } from "lucide-react";
-import type { SpeciesKey, TokenKey } from "../lib/supabase";
+import type { SpeciesKey, TokenKey } from "../lib/types";
 import { PixelToken, SPECIES_META, SPRITE_COLS, SPRITE_ROWS } from "./DotBitCreature";
 import {
   climbDirections,

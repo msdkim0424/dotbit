@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
-import type { SpeciesKey, TokenKey } from "./lib/supabase";
+import type { SpeciesKey, TokenKey } from "./lib/types";
 import { BuddyAvatar, SPECIES_META } from "./components/DotBitCreature";
 import { NumberStairs } from "./components/NumberStairs";
 import { stairsResultMessage } from "./lib/numberStairs";

@@ -10,7 +10,7 @@
 // Merging keeps the copy with the larger stamp, so a newer answer is never undone by an older copy,
 // even if a device's clock is wrong.
 import type { Progress, SkillId, SkillState } from "./engine.ts";
-import type { SpeciesKey } from "../lib/supabase";
+import type { SpeciesKey } from "../lib/types";
 import type { ParentNote } from "./lines.ts";
 
 export interface Child {
@@ -525,15 +525,10 @@ export function parkedFamilies(): { accountId: string; children: { name: string 
 }
 
 // When a parent has signed in on this device, a save also wakes the account sync. The sync code
-// (and Supabase) is only loaded then, so playing signed out costs nothing extra.
+// is only loaded then, so playing signed out costs nothing extra. (account/server.ts ACCOUNT_KEY.)
 export function signedInHere(): boolean {
   try {
-    const ls = globalThis.localStorage;
-    if (!ls) return false;
-    for (let i = 0; i < ls.length; i++) {
-      const k = ls.key(i);
-      if (k && /^sb-.+-auth-token$/.test(k)) return true;
-    }
+    return !!globalThis.localStorage?.getItem("dotbit:account:v1");
   } catch {
     // Storage blocked: nothing to sync with anyway.
   }

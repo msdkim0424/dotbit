@@ -675,6 +675,7 @@ function useSyncState(): SyncState {
 }
 
 function SignIn() {
+  const linkError = useAccount().error;
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
@@ -708,6 +709,7 @@ function SignIn() {
           value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       {state === "error" && <p role="alert" className="text-[15px] font-bold text-coral-edge">{error}</p>}
+      {state !== "error" && linkError && <p role="alert" className="text-[15px] font-bold text-coral-edge">{linkError} Ask for a new one here.</p>}
       <button type="submit" disabled={!email.includes("@") || state === "sending"} className="key key-brand min-h-12 px-5 text-[16px] self-start">
         {state === "sending" ? "Sending…" : "Email me a sign-in link"}
       </button>

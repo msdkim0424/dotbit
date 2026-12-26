@@ -3,23 +3,22 @@ import { defineConfig, devices } from "@playwright/test";
 // Chrome: the Google Chrome already installed on this Mac. WebKit: Playwright's build (`npx playwright install webkit`),
 // the engine iPad Safari uses, run with iPad touch and viewport settings.
 //
-// Two servers, both on a snapshot of the last commit (see snapshot.mjs), both pointed at a Supabase address that
-// only the test stub answers (tests/fixtures.ts), so no test can reach the real project:
+// Two servers, both on a snapshot of the last commit (see snapshot.mjs). Every /api request is answered by the
+// test stub (tests/fixtures.ts) before it leaves the browser, so no test needs the API server or a database:
 //   5184  Vite dev server, hot reload off: the app as developers run it (exposes data-item for the session driver).
 //   5185  vite preview of a production build: the service worker and offline tests.
 export const DEV_PORT = 5184;
 export const PROD_PORT = 5185;
-const stubEnv = {
-  VITE_SUPABASE_URL: "https://e2e-stub.supabase.co",
-  VITE_SUPABASE_ANON_KEY: "e2e-anon-key",
-};
+// Nothing listens here: if a request ever slipped past the stub it would fail, not reach a real server.
+const stubEnv = { API_PORT: "9" };
 const vite = "../artifacts/prism-studio/node_modules/.bin/vite";
 const live = process.env.E2E_SOURCE === "live";
 // E2E_NO_PROD=1 skips the production build (quicker while working on tests that don't need it).
 const noProd = live || !!process.env.E2E_NO_PROD;
 
 const ipad = devices["iPad (gen 7)"];
-const chrome = { channel: "chrome" as const };
+// Muted: the voice tests play the recorded clips, which would otherwise come out of this Mac's speakers.
+const chrome = { channel: "chrome" as const, launchOptions: { args: ["--mute-audio"] } };
 
 export default defineConfig({
   testDir: "./tests",
@@ -41,10 +40,13 @@ export default defineConfig({
     { name: "chrome-phone", use: { ...chrome, viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 3 } },
     {
       name: "webkit-ipad-landscape",
+      // WebKit can't be muted, and the voice tests play the clips out loud: Chrome covers them, muted.
+      testIgnore: /voice\.spec\.ts/,
       use: { browserName: "webkit", userAgent: ipad.userAgent, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
     },
     {
       name: "webkit-ipad-portrait",
+      testIgnore: /voice\.spec\.ts/,
       use: { browserName: "webkit", userAgent: ipad.userAgent, viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
     },
   ],

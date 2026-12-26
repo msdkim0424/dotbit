@@ -60,6 +60,10 @@ export default defineConfig({
     fs: {
       strict: true,
     },
+    // On Replit the router sends /api to the API server. Elsewhere (this Mac), forward it there.
+    ...(process.env.REPL_ID === undefined
+      ? { proxy: { "/api": { target: `http://localhost:${process.env.API_PORT || 8080}`, changeOrigin: false } } }
+      : {}),
   },
   preview: {
     port,

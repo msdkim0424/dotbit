@@ -2,7 +2,7 @@
 // so a parent can see the buddy notice *how* an answer was reached, not only whether it was right.
 import React, { useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
-import type { BuddyMood } from "../lib/supabase";
+import type { BuddyMood } from "../lib/types";
 import { BuddyAvatar } from "../components/DotBitCreature";
 import { diagnoseCount, type Finding, type Tap } from "../session/engine";
 import { hintLine, PRAISE } from "../session/lines";

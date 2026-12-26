@@ -1,6 +1,6 @@
 // Pieces the number tasks share: the number keys, a countable thing, a ten frame and the cup.
 import React, { useMemo, useRef, useState } from "react";
-import type { TokenKey } from "../../lib/supabase";
+import type { TokenKey } from "../../lib/types";
 import { PixelToken } from "../../components/DotBitCreature";
 import { canAnswer, type Phase } from "./shared";
 

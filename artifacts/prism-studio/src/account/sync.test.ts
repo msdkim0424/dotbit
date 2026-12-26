@@ -2,7 +2,7 @@
 // the migration's RLS, triggers and functions). Each device has its own localStorage.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AccountServer } from "./server.ts";
 import {
   deleteLocalChild, load, loadDevice, removeChild, save, saveDevice, updateChild, updateChildIn,
 } from "../session/store.ts";
@@ -11,7 +11,7 @@ import { SyncRestart, syncOnce } from "./syncCore.ts";
 import { FakeServer, FakeStorage, note, onDevice, skill } from "./testkit/harness.mjs";
 
 type Server = InstanceType<typeof FakeServer>;
-const as = (server: Server, uid: string | null) => server.clientFor(uid) as unknown as SupabaseClient;
+const as = (server: Server, uid: string | null) => server.clientFor(uid) as unknown as AccountServer;
 /** One sync pass on a device, run again if it was asked to restart. */
 async function sync(device: FakeStorage, server: Server, uid: string | null) {
   await onDevice(device, async () => {

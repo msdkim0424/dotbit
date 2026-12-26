@@ -1,7 +1,7 @@
 // Runs sync passes (account/syncCore.ts): one at a time, a few in a row at most, and never because
 // of its own save. Screens listening to the device (onDeviceChange) hear the sync's save; anything
 // they do in response must not start another pass, and here it can't.
-import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import { accountServer, endSession } from "./server.ts";
 import { saveDevice, signedInHere, type Device } from "../session/store.ts";
 import { SyncRestart, syncOnce } from "./syncCore.ts";
 
@@ -52,9 +52,11 @@ export function syncNow(): Promise<void> {
     if (!ownSave) again = true;
     return running;
   }
-  if (!isSupabaseConfigured) return Promise.resolve();
   const gen = generation;
   running = (async () => {
+    // Nothing runs before `running` is set: a save made by the pass tells screens, and one of them
+    // asking for a sync must find this pass already running.
+    await Promise.resolve();
     try {
       let passes = 0;
       do {
@@ -65,10 +67,10 @@ export function syncNow(): Promise<void> {
           break;
         }
         try {
-          const result = await syncOnce(supabase, { onStart: () => setState("syncing"), save: saveOwn });
+          const result = await syncOnce(accountServer, { onStart: () => setState("syncing"), save: saveOwn });
           if (result.accountDeleted) {
             // The sign-in no longer exists: end it on this device too.
-            await supabase.auth.signOut();
+            await endSession();
             break;
           }
         } catch (err) {

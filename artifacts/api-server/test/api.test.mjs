@@ -1,0 +1,226 @@
+// The API server end to end, against a real Postgres: sign-in by link, sessions, and the family routes
+// the app's sync uses. Runs the built server (pnpm run build first) on a throwaway database:
+//
+//   createdb fsk_test && DATABASE_URL=postgres:///fsk_test pnpm --filter db push-force
+//   TEST_DATABASE_URL=postgres:///fsk_test pnpm --filter @workspace/api-server test
+//
+// Every table is emptied first. Never point it at a database whose rows matter.
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import pg from "pg";
+
+const DB = process.env.TEST_DATABASE_URL;
+const PORT = 18000 + Math.floor(Math.random() * 1000);
+const BASE = `http://localhost:${PORT}/api`;
+let server;
+let db;
+const links = [];
+
+before(async () => {
+  if (!DB) return;
+  db = new pg.Client({ connectionString: DB });
+  await db.connect();
+  await db.query(`truncate parents, parent_sessions, sign_in_links, children, child_progress, child_nights, child_notes cascade`);
+  server = spawn(process.execPath, ["dist/index.mjs"], {
+    cwd: new URL("..", import.meta.url).pathname,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, USER: process.env.USER, PGUSER: process.env.PGUSER, PORT: String(PORT), DATABASE_URL: DB, NODE_ENV: "development" },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  let buf = "";
+  server.stdout.on("data", (d) => {
+    buf += d;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i);
+      buf = buf.slice(i + 1);
+      const m = line.match(/(https?:\/\/[^"\s]+#signin=[A-Za-z0-9_-]+)/);
+      if (m) links.push(m[1]);
+    }
+  });
+  for (let i = 0; i < 100; i++) {
+    try {
+      if ((await fetch(`${BASE}/healthz`)).ok) return;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error("server didn't start");
+});
+
+after(async () => {
+  server?.kill();
+  if (server) await once(server, "exit");
+  await db?.end();
+});
+
+/** A browser: keeps its cookie. */
+function browser() {
+  let cookie = "";
+  return async function call(method, path, body, headers = {}) {
+    const res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}), host: `localhost:${PORT}`, ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const set = res.headers.get("set-cookie");
+    if (set) cookie = /fsk_session=;/.test(set) || /Expires=Thu, 01 Jan 1970/.test(set) ? "" : set.split(";")[0];
+    const text = await res.text();
+    return { status: res.status, body: text ? JSON.parse(text) : null, setCookie: set };
+  };
+}
+
+async function signedIn(email) {
+  const b = browser();
+  const before = links.length;
+  assert.equal((await b("POST", "/auth/link", { email })).status, 200);
+  for (let i = 0; i < 50 && links.length === before; i++) await new Promise((r) => setTimeout(r, 20));
+  const link = links.at(-1);
+  const token = new URL(link).hash.replace("#signin=", "");
+  const v = await b("POST", "/auth/verify", { token });
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  return { b, id: v.body.id, link, token };
+}
+
+const ids = {
+  mina: "11111111-1111-4111-8111-111111111111",
+  leo: "22222222-2222-4222-8222-222222222222",
+};
+const skip = !DB && "TEST_DATABASE_URL not set";
+
+test("a sign-in link opens /parent on this host, works once, and the cookie is HttpOnly and scoped to /api", { skip }, async () => {
+  const { b, link, token } = await signedIn("Parent@Example.test ");
+  assert.equal(link.startsWith(`http://localhost:${PORT}/parent#signin=`), true, link);
+  const me = await b("GET", "/auth/me");
+  assert.deepEqual(me.body.email, "parent@example.test");
+  const again = await browser()("POST", "/auth/verify", { token });
+  assert.equal(again.status, 400);
+  assert.equal(again.body.error.code, "link-expired");
+  const { rows } = await db.query(`select token_hash from sign_in_links`);
+  assert.equal(rows.some((r) => r.token_hash === token), false, "only hashes are stored");
+});
+
+test("set-cookie flags", { skip }, async () => {
+  const b = browser();
+  await b("POST", "/auth/link", { email: "flags@example.test" });
+  await new Promise((r) => setTimeout(r, 100));
+  const token = new URL(links.at(-1)).hash.replace("#signin=", "");
+  const v = await b("POST", "/auth/verify", { token });
+  assert.match(v.setCookie, /HttpOnly/i);
+  assert.match(v.setCookie, /Path=\/api/);
+  assert.match(v.setCookie, /SameSite=Lax/i);
+});
+
+test("a forged Host can't point the link elsewhere", { skip }, async () => {
+  // fetch won't send a made-up Host, so this one goes out by hand.
+  const http = await import("node:http");
+  const body = JSON.stringify({ email: "victim@example.test" });
+  const status = await new Promise((resolve, reject) => {
+    const req = http.request(
+      { host: "localhost", port: PORT, path: "/api/auth/link", method: "POST", headers: { host: "evil.example", "content-type": "application/json", "content-length": Buffer.byteLength(body) } },
+      (res) => { res.resume(); res.on("end", () => resolve(res.statusCode)); },
+    );
+    req.on("error", reject);
+    req.end(body);
+  });
+  assert.equal(status, 200);
+  await new Promise((r) => setTimeout(r, 150));
+  assert.equal(links.at(-1).startsWith("https://kids.fivestudy.com/parent#signin="), true, links.at(-1));
+});
+
+test("bad email, too many links, cross-site and non-JSON writes are refused", { skip }, async () => {
+  const b = browser();
+  assert.equal((await b("POST", "/auth/link", { email: "nope" })).status, 400);
+  for (let i = 0; i < 5; i++) assert.equal((await b("POST", "/auth/link", { email: "busy@example.test" })).status, 200);
+  assert.equal((await b("POST", "/auth/link", { email: "busy@example.test" })).status, 429);
+  const cross = await b("POST", "/auth/link", { email: "x@example.test" }, { origin: "https://evil.example" });
+  assert.equal(cross.status, 403);
+  // Behind a proxy that passes the host on (Vite's, Replit's router), the page's own origin is fine.
+  const proxied = await b("POST", "/auth/link", { email: "y@example.test" }, { origin: "http://localhost:5199", "x-forwarded-host": "localhost:5199" });
+  assert.equal(proxied.status, 200);
+  const form = await fetch(`${BASE}/auth/link`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "email=a@b.co" });
+  assert.equal(form.status, 415);
+});
+
+test("signed out: the family routes answer 401, and nothing is cached", { skip }, async () => {
+  const b = browser();
+  const r = await fetch(`${BASE}/family`);
+  assert.equal(r.status, 401);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.equal((await b("POST", "/family/children", { rows: [] })).status, 401);
+});
+
+test("the sync round trip: children, a stamped rename, progress merged skill by skill, nights and notes once", { skip }, async () => {
+  const { b, id } = await signedIn("family@example.test");
+  assert.equal((await b("POST", "/family/children", { rows: [{ id: ids.mina, name: " Mina ", buddy: "pip", profile_rev: 5, parent_id: "ignored" }] })).status, 200);
+  // An older rename arriving late keeps what is there; a newer one wins.
+  await b("POST", "/family/children", { rows: [{ id: ids.mina, name: "Old", buddy: "lumi", profile_rev: 3 }] });
+  let f = (await b("GET", "/family?since=0&notes=10")).body;
+  assert.deepEqual(f.children, [{ id: ids.mina, name: "Mina", buddy: "pip", profile_rev: 5 }]);
+  await b("POST", "/family/children", { rows: [{ id: ids.mina, name: "Mina B", buddy: "mochi", profile_rev: 9 }] });
+
+  await b("POST", "/family/progress", { child_id: ids.mina, progress: { count: { level: 1 }, sounds: { level: 2 } }, revs: { count: 4, sounds: 4 } });
+  await b("POST", "/family/progress", { child_id: ids.mina, progress: { count: { level: 0 }, sounds: { level: 3 } }, revs: { count: 2, sounds: 7 } });
+  await b("POST", "/family/nights", { rows: [{ child_id: ids.mina, day: 20800 }, { child_id: ids.mina, day: 20801 }] });
+  await b("POST", "/family/nights", { rows: [{ child_id: ids.mina, day: 20800 }] });
+  const note = { child_id: ids.mina, day: 20800, ended_at: "2026-12-12T19:00:00.000Z", headline: "Good night", points: [{ label: "a", text: "b" }] };
+  await b("POST", "/family/notes", { rows: [note] });
+  await b("POST", "/family/notes", { rows: [{ ...note, headline: "Changed" }] });
+
+  f = (await b("GET", "/family?since=20801&notes=10")).body;
+  assert.deepEqual(f.children[0], { id: ids.mina, name: "Mina B", buddy: "mochi", profile_rev: 9 });
+  assert.deepEqual(f.progress, [{ child_id: ids.mina, progress: { count: { level: 1 }, sounds: { level: 3 } }, revs: { count: 4, sounds: 7 } }]);
+  assert.deepEqual(f.nights, [{ child_id: ids.mina, day: 20801 }], "since= trims old nights");
+  assert.deepEqual(f.notes.map((n) => [n.headline, n.ended_at]), [["Good night", note.ended_at]]);
+  const { rows } = await db.query(`select parent_id from child_nights`);
+  assert.equal(rows.every((r) => r.parent_id === id), true);
+});
+
+test("refusals carry codes the app sets aside: 10 children, bad rows, another family's child", { skip }, async () => {
+  const { b } = await signedIn("big@example.test");
+  const kid = (i) => ({ id: `33333333-3333-4333-8333-${String(i).padStart(12, "0")}`, name: `Kid ${i}`, buddy: "bibo", profile_rev: 1 });
+  assert.equal((await b("POST", "/family/children", { rows: Array.from({ length: 10 }, (_, i) => kid(i)) })).status, 200);
+  const eleventh = await b("POST", "/family/children", { rows: [kid(10)] });
+  assert.equal(eleventh.status, 422);
+  assert.equal(eleventh.body.error.code, "23514");
+  const blank = await b("POST", "/family/children", { rows: [{ ...kid(1), name: "   " }] });
+  assert.equal(blank.body.error.code, "23514");
+  const future = await b("POST", "/family/notes", { rows: [{ child_id: kid(1).id, day: 20800, ended_at: "2099-01-01T00:00:00Z", headline: "x", points: [] }] });
+  assert.equal(future.body.error.code, "23514");
+
+  // Another parent can't see, change, add rows to or delete this family.
+  const other = await signedIn("other@example.test");
+  assert.deepEqual((await other.b("GET", "/family")).body.children, []);
+  const steal = await other.b("POST", "/family/children", { rows: [{ ...kid(1), name: "Mine now" }] });
+  assert.equal(steal.status, 403);
+  assert.equal(steal.body.error.code, "42501");
+  const night = await other.b("POST", "/family/nights", { rows: [{ child_id: kid(1).id, day: 20800 }] });
+  assert.equal(night.body.error.code, "23503");
+  const prog = await other.b("POST", "/family/progress", { child_id: kid(1).id, progress: { count: {} }, revs: { count: 1 } });
+  assert.equal(prog.body.error.code, "P0002");
+  await other.b("POST", "/family/children/delete", { ids: [kid(1).id] });
+  await other.b("POST", "/family/wipe", {});
+  assert.equal((await b("GET", "/family")).body.children.length, 10);
+});
+
+test("delete children, wipe, sign out, delete the account", { skip }, async () => {
+  const { b, id } = await signedIn("leaving@example.test");
+  await b("POST", "/family/children", { rows: [{ id: ids.leo, name: "Leo", buddy: "pip", profile_rev: 1 }] });
+  await b("POST", "/family/nights", { rows: [{ child_id: ids.leo, day: 20800 }] });
+  await b("POST", "/family/children/delete", { ids: [ids.leo] });
+  assert.equal((await db.query(`select 1 from child_nights where child_id = $1`, [ids.leo])).rowCount, 0, "cascade");
+
+  const second = await signedIn("leaving@example.test");
+  assert.equal(second.id, id, "the same email is the same parent");
+  await second.b("POST", "/auth/signout", {});
+  assert.equal((await second.b("GET", "/auth/me")).status, 401);
+  assert.equal((await b("GET", "/auth/me")).status, 200, "signing out one browser leaves the other");
+
+  await b("POST", "/family/children", { rows: [{ id: ids.leo, name: "Leo", buddy: "pip", profile_rev: 1 }] });
+  await b("POST", "/family/wipe", {});
+  assert.equal((await b("GET", "/family")).body.children.length, 0);
+  assert.equal((await b("POST", "/account/delete", {})).status, 200);
+  assert.equal((await b("GET", "/auth/me")).status, 401);
+  assert.equal((await db.query(`select 1 from parents where id = $1`, [id])).rowCount, 0);
+  assert.equal((await db.query(`select 1 from parent_sessions where parent_id = $1`, [id])).rowCount, 0);
+});

@@ -4,7 +4,7 @@ Goal: a production-quality web app to launch before the YC application.
 
 **Brand:** FiveStudy Kids (short name "FS Kids" on home screens), part of FiveStudy but its own website and its own
 app (installable web app now, a native App Store wrapper maybe later). Canonical URL: `https://kids.fivestudy.com/`.
-Internal names (`dotbit:` storage keys, Supabase tables, `DotBitCreature.tsx`, `dotbit-` cache names) stay as they are,
+Internal names (`dotbit:` storage keys, `DotBitCreature.tsx`, `dotbit-` cache names) stay as they are,
 so saved progress on devices is kept.
 
 **Product:** the ten-minute nightly session at `/play` is the product. A child (4 to 7) plays ten
@@ -12,8 +12,10 @@ minutes a night with a pixel buddy: math, sounds and reading, writing. The tutor
 the child answers (`session/engine.ts`), and the parent gets a short note at the end of each night.
 
 **Platform:** a web app tuned for iPad first, then phones, that can be added to the home screen.
-**Accounts:** parents sign in (Supabase) so a child's progress follows them across devices. The session
-still works with no account and no network (offline first: local save, sync when signed in).
+**Accounts:** parents sign in with an emailed link so a child's progress follows them across devices. All on
+Replit, like FiveStudy (owner, 2026-12-26): the API server `artifacts/api-server` and the Replit Postgres database
+(`lib/db/src/schema/families.ts`), with sign-in emails through Resend. Supabase was removed on 2026-12-26. The
+session still works with no account and no network (offline first: local save, sync when signed in).
 
 ## Routes (`src/main.tsx`)
 
@@ -22,7 +24,7 @@ still works with no account and no network (offline first: local save, sync when
 | `/` | Landing page for parents | landing |
 | `/play` | Ten-minute session | session-shell |
 | `/parent` | Parent dashboard | parent |
-| (`/classic`) | Old tutor-chat app: OFF since 2026-12-24 (sends a child's name to OpenAI). Code kept in `App.tsx`. | nobody |
+| (`/classic`) | Old tutor-chat app: OFF since 2026-12-24 (sent a child's name to OpenAI). Removed 2026-12-26 with Supabase; in git history before that. | nobody |
 | `/privacy`, `/terms` | Legal pages | landing |
 
 ## Workstreams and file ownership (round 1)
@@ -30,8 +32,7 @@ still works with no account and no network (offline first: local save, sync when
 Each worker edits ONLY its own files. Need a change in someone else's file? Say so in your report.
 `artifacts/prism-studio/` is shortened to `app/` below.
 
-1. **accounts**: `supabase/migrations/20261224_*.sql`, `app/src/account/**`, `app/src/session/store.ts`,
-   `app/src/lib/supabase.ts` (only additions)
+1. **accounts**: `artifacts/api-server/**`, `lib/db/src/schema/**`, `app/src/account/**`, `app/src/session/store.ts`
 2. **parent**: `app/src/parent/**`
 3. **learning**: `app/src/session/engine.ts`, `content.ts`, `lines.ts`, `tasks/**`, `*.test.ts`
 4. **session-shell**: `app/src/session/TenMinutes.tsx`, `session.css`, `voice.ts`, `DotPicture.tsx`,
@@ -91,12 +92,15 @@ When signed out, every function works on the local save, so the dashboard and se
 
 ## Needs the owner
 
-- Apply the Supabase migration (final as of b29824f; steps in docs/SUPABASE_SETUP.md).
+- Replit: add a PostgreSQL database to this Repl (Tools > Database) if it doesn't have one, and connect Resend under
+  Integrations (the same Resend account as FiveStudy). Pulling runs `scripts/post-merge.sh`, which creates the tables
+  in the development database; Publish then creates them in production. Until Resend is connected, development writes
+  sign-in links to the API server's log, and production answers "Sign-in emails aren't set up yet".
+- Check the database's region and backup retention in Replit, for the privacy page (it now says "United States").
 - Domain: point DNS for `kids.fivestudy.com` at the Replit deployment (add the custom domain in Replit, then the
   CNAME/TXT records it shows). index.html already names it as canonical and in og:url/og:image; until DNS works,
-  link previews will not load the image. Also add `https://kids.fivestudy.com/parent` to Supabase's allowed redirect URLs
-  so sign-in links land on the new host.
+  link previews will not load the image. Sign-in links use the host the parent asked from (kids.fivestudy.com or the
+  Replit domains), so nothing else needs changing.
 - Contact: support@fivestudy.com. Governing law: Republic of Korea. Privacy officer: Min Sang Kim.
-- Supabase project region, for the privacy page (`[SUPABASE REGION]` in src/landing/Privacy.tsx).
 - Listen to the voice on a real iPad, including with the silent switch on.
 - Later: the owner's own speech model on AWS replaces Gemini via tools/voice/source.ts.

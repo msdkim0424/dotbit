@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { BuddyAvatar, SPECIES_META } from "../components/DotBitCreature";
-import type { SpeciesKey } from "../lib/supabase";
+import type { SpeciesKey } from "../lib/types";
 import type { ChildProfile } from "./account";
 
 const SPECIES: SpeciesKey[] = ["pip", "mochi", "bibo", "lumi"];

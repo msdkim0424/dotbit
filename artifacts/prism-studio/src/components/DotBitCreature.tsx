@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import type { BuddyMood, SpeciesKey, TokenKey } from "../lib/supabase";
+import type { BuddyMood, SpeciesKey, TokenKey } from "../lib/types";
 
 /*
   Buddy sprites are 13 x 11 dot grids.

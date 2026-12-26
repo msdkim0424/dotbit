@@ -6,8 +6,8 @@
 // Reads take { sync: false } to answer from the device alone. A screen that re-reads because the
 // device changed (onDeviceChange) must use it: the sync's own save is such a change.
 import { useEffect, useState } from "react";
-import type { SpeciesKey } from "../lib/supabase";
-import { isSupabaseConfigured, supabase } from "../lib/supabase";
+import type { SpeciesKey } from "../lib/types";
+import { completeSignIn, currentAccount, endSession, onAccountChange, refreshAccount, requestSignInLink } from "./server.ts";
 import type { Progress } from "../session/engine.ts";
 import {
   addChildIn, deleteLocalAccount, deleteLocalChild, deleteLocalFamily, loadDevice, saveDevice, updateChildIn, type SavedNote, type StoredChild,
@@ -35,25 +35,66 @@ const FRESH_MS = 30_000;
 // Who is signed in
 // ---------------------------------------------------------------------------
 
-let current: { status: AccountStatus; email?: string } = isSupabaseConfigured ? { status: "loading" } : { status: "signed-out" };
-const accountListeners = new Set<(s: typeof current) => void>();
-const setAccount = (next: typeof current) => {
-  if (next.status === current.status && next.email === current.email) return;
+export interface AccountState {
+  status: AccountStatus;
+  email?: string;
+  /** A sign-in link that didn't work (expired, already used), in words for the parent. */
+  error?: string;
+}
+
+const fromDevice = (): AccountState => {
+  const a = currentAccount();
+  return a ? { status: "signed-in", email: a.email } : { status: "signed-out" };
+};
+let current: AccountState = fromDevice();
+const accountListeners = new Set<(s: AccountState) => void>();
+const setAccount = (next: AccountState) => {
+  if (next.status === current.status && next.email === current.email && next.error === current.error) return;
   current = next;
   for (const l of accountListeners) l(next);
 };
 
-if (isSupabaseConfigured) {
-  supabase.auth.onAuthStateChange((event, session) => {
-    setAccount(session ? { status: "signed-in", email: session.user.email ?? undefined } : { status: "signed-out" });
-    // Signing in on this device, or opening a page already signed in: bring the family over.
-    if (session && (event === "SIGNED_IN" || event === "INITIAL_SESSION")) scheduleSync(0);
+onAccountChange((a) => {
+  setAccount(a ? { status: "signed-in", email: a.email } : { status: "signed-out" });
+  // Signing in on this device: bring the family over.
+  if (a) scheduleSync(0);
+});
+
+/** The token of a sign-in link this page was opened with (/parent#signin=...), taken out of the address. */
+function takeSignInToken(): string | null {
+  if (typeof window === "undefined" || !window.location) return null;
+  const m = window.location.hash.match(/^#signin=([A-Za-z0-9_-]{20,200})$/);
+  if (!m) return null;
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return m[1];
+}
+
+function signInFromLink(): boolean {
+  const token = takeSignInToken();
+  if (!token) return false;
+  setAccount({ status: "loading" });
+  completeSignIn(token).catch((err: unknown) => {
+    setAccount({ ...fromDevice(), error: err instanceof Error ? err.message : "That sign-in link didn't work." });
   });
+  return true;
+}
+
+if (typeof window !== "undefined") {
+  // A link opened in a tab that is already on this page changes only the #part: no reload.
+  window.addEventListener?.("hashchange", () => void signInFromLink());
+  if (signInFromLink()) {
+    // Signing in.
+  } else if (current.status === "signed-in") {
+    // Opening a page already signed in: check the sign-in still holds (offline, keep going), then catch up.
+    void refreshAccount().then((a) => {
+      if (a) scheduleSync(0);
+    });
+  }
 }
 
 const signedIn = () => current.status === "signed-in";
 
-export function useAccount(): { status: AccountStatus; email?: string } {
+export function useAccount(): AccountState {
   const [state, setState] = useState(current);
   useEffect(() => {
     setState(current);
@@ -65,15 +106,14 @@ export function useAccount(): { status: AccountStatus; email?: string } {
 
 /** Emails a sign-in link that opens /parent. No password. */
 export async function sendSignInLink(email: string): Promise<void> {
-  if (!isSupabaseConfigured) throw new Error("Sign-in isn't set up on this copy of FiveStudy Kids.");
   const clean = email.trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new Error("That email address doesn't look right.");
-  const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const { error } = await supabase.auth.signInWithOtp({
-    email: clean,
-    options: { emailRedirectTo: `${window.location.origin}${base}/parent`, shouldCreateUser: true },
-  });
-  if (error) throw error;
+  try {
+    await requestSignInLink(clean);
+  } catch (err) {
+    if (err instanceof TypeError) throw new Error("Couldn't reach FiveStudy Kids. Check the internet connection and try again.");
+    throw err;
+  }
 }
 
 /**
@@ -82,7 +122,6 @@ export async function sendSignInLink(email: string): Promise<void> {
  * everything is safely in the account (otherwise this throws and nothing is removed).
  */
 export async function signOut(opts: { forgetDevice?: boolean } = {}): Promise<void> {
-  if (!isSupabaseConfigured) return;
   if (opts.forgetDevice) {
     if (signedIn()) await runSync();
     await settle();
@@ -90,7 +129,7 @@ export async function signOut(opts: { forgetDevice?: boolean } = {}): Promise<vo
   } else {
     await syncWithin(READ_WAIT_MS);
   }
-  await supabase.auth.signOut();
+  await endSession();
 }
 
 // ---------------------------------------------------------------------------

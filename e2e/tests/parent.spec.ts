@@ -1,7 +1,7 @@
-// The parent page: signed out (everything on this device), and signed in against the Supabase stub in fixtures.ts.
+// The parent page: signed out (everything on this device), and signed in against the stubbed API server in fixtures.ts.
 import type { Page } from "@playwright/test";
 import { audit, DEVICE_KEY, fakeSpeech, playButton, playSession, snap, watchErrors } from "./helpers";
-import { AUTH_KEY, expect, sessionJson, test, type StubAccount } from "./fixtures";
+import { AUTH_KEY, expect, test, type StubAccount } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);
@@ -59,23 +59,44 @@ test.describe("signed out", () => {
     await expect(page.getByText("1 of the last 7 nights")).toBeVisible();
     await expect(page.getByRole("link", { name: /Play again tonight/ })).toBeVisible();
     await snap(page, info, "52-parent-after-night");
-    expect(account.log, "a signed-out device talked to Supabase").toEqual([]);
+    expect(account.log, "a signed-out device talked to the account server").toEqual([]);
     expect(errors).toEqual([]);
   });
 
-  test("sign-in link: a bad address is refused, a good one is sent with a link back to /parent", async ({ page, account }) => {
+  test("sign-in link: a bad address is refused, a good one is asked for", async ({ page, account }) => {
     await page.goto("/parent");
     const email = page.getByLabel("Keep progress on every device");
     await email.fill("mina@nowhere");
     await page.getByRole("button", { name: "Email me a sign-in link" }).click();
     await expect(page.getByRole("alert")).toContainText("doesn't look right");
-    expect(account.otpEmails).toEqual([]);
+    expect(account.linkEmails).toEqual([]);
     await email.fill("parent@example.test");
     await page.getByRole("button", { name: "Email me a sign-in link" }).click();
     await expect(page.getByText("Check your email")).toBeVisible();
-    expect(account.otpEmails).toEqual(["parent@example.test"]);
-    const otp = account.log.find((l) => l.startsWith("POST /auth/v1/otp"))!;
-    expect(decodeURIComponent(otp), "the link should open /parent").toContain("redirect_to=http://localhost:5184/parent");
+    expect(account.linkEmails).toEqual(["parent@example.test"]);
+  });
+
+  test("opening the emailed link signs in, takes the token out of the address, and works only once", async ({ page, context, account }) => {
+    const errors = watchErrors(page);
+    await page.goto("/parent");
+    await addChild(page, "Ivy");
+    const token = account.issueLink("parent@example.test");
+    await page.goto(`/parent#signin=${token}`);
+    await expect(page.getByText("Signed in as parent@example.test")).toBeVisible();
+    expect(new URL(page.url()).hash, "the token is taken out of the address").toBe("");
+    await synced(page);
+    const parent = account.parent("parent@example.test");
+    await expect.poll(() => account.family(parent.id).children.map((c) => c.name)).toEqual(["Ivy"]);
+
+    // The same link again, on another browser: refused, and that browser says so.
+    const other = await context.browser()!.newContext();
+    await account.attach(other);
+    const page2 = await other.newPage();
+    await page2.goto(`/parent#signin=${token}`);
+    await expect(page2.getByRole("alert")).toContainText("expired or was already used");
+    await expect(page2.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await other.close();
+    expect(errors).toEqual([]);
   });
 
   test("delete a child's data: asks first, Keep it keeps it, Delete removes it from this device", async ({ page }) => {
@@ -131,7 +152,7 @@ test.describe("signed in (stubbed account)", () => {
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
     await expect(page.getByText("Without an account, everything stays on this device.", { exact: false })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Ola", level: 1 })).toBeVisible();
-    expect(account.log.some((l) => l.startsWith("POST /auth/v1/logout"))).toBe(true);
+    expect(account.log.some((l) => l.startsWith("POST /api/auth/signout"))).toBe(true);
     expect(account.family(parent.id).children.map((c) => c.name)).toEqual(["Ola"]);
     expect(await page.evaluate((k) => localStorage.getItem(k), AUTH_KEY)).toBeNull();
   });
@@ -149,9 +170,8 @@ test.describe("signed in (stubbed account)", () => {
     expect((await device(page)).children).toEqual([]);
     expect(account.family(parent.id).children.map((c) => c.name)).toEqual(["Ravi"]);
 
-    // Sign in again (as the email link would) and the family comes back from the account.
-    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [AUTH_KEY, JSON.stringify(sessionJson(parent))] as const);
-    await page.reload();
+    // Sign in again with an emailed link, and the family comes back from the account.
+    await page.goto(`/parent#signin=${account.issueLink(parent.email)}`);
     await expect(page.getByRole("heading", { name: "Ravi", level: 1 })).toBeVisible({ timeout: 15_000 });
   });
 

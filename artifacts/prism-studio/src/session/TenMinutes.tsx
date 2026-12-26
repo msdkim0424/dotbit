@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Play, Share2, Volume2, VolumeX, X } from "lucide-react";
-import type { BuddyMood, SpeciesKey } from "../lib/supabase";
+import type { BuddyMood, SpeciesKey } from "../lib/types";
 import { BuddyAvatar, BuddyStage, SPECIES_META } from "../components/DotBitCreature";
 import { NumberStairs } from "../components/NumberStairs";
 import { playGentleBoop, playHatchChime, playSuccessFanfare } from "../lib/sfx";

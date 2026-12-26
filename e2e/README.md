@@ -29,12 +29,13 @@ npm run report               # the last HTML report
 - **Two servers**, both started by the suite and never reused (stop leftovers with `lsof -ti :5184,5185 | xargs kill`):
   - **5184:** the Vite dev server, hot reload off. It exposes `data-item` on the session's `<main>`, which the driver reads.
   - **5185:** `vite build` plus `vite preview`. This is the production build, with the service worker, for `offline.spec.ts`.
-- **No real Supabase.** Both servers are built with `VITE_SUPABASE_URL=https://e2e-stub.supabase.co`.
-  `tests/fixtures.ts` answers every `*.supabase.co` request at the network layer with an in-memory account: auth, the
-  four family tables and the three functions, with row-level security per parent. One account is shared by every
-  browser context in a test, so two contexts are two devices of one family. `account.setOffline(context, true)`
-  cuts one device off. Any request the stub doesn't know fails the test. Every spec imports `test` from
-  `./fixtures`, so even signed-out tests can prove nothing was sent.
+- **No real account server.** `tests/fixtures.ts` answers every `/api/*` request at the network layer with an
+  in-memory account: sign-in links, sessions, and the family routes the sync uses, each parent seeing only their
+  own family (the same rules as `artifacts/api-server/src/routes/family.ts`, which is tested on its own against
+  Postgres in `artifacts/api-server/test`). One account is shared by every browser context in a test, so two
+  contexts are two devices of one family. `account.setOffline(context, true)` cuts one device off. Any request the
+  stub doesn't know fails the test. Every spec imports `test` from `./fixtures`, so even signed-out tests can prove
+  nothing was sent.
 - **Speech is faked** (`fakeSpeech`): every line ends after 40 ms, and a test can read what the buddy said.
 - **The session driver** (`playSession`, `answer` in `tests/helpers.ts`) reads the puzzle from `data-item` and asks
   the engine's own `answerOf()` for the right answer, so a new item kind needs no driver change. Sounds and writing

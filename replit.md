@@ -1,25 +1,27 @@
-# Prism Studio
+# FiveStudy Kids
 
-Collaborative AI creative studio built for Supabase Builder Day, showcasing live Supabase Auth, PostgreSQL Row Level Security, private Supabase Storage buckets with signed URLs, and live Deno Edge Functions.
+A ten-minute nightly learning session for children 4 to 8 (math, reading, writing), from the makers of FiveStudy.
+Its own website and app, under the FiveStudy brand. Plan and status: `docs/LAUNCH_PLAN.md`.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/prism-studio run dev` — run the Prism Studio Vite web app
-- `pnpm --filter @workspace/prism-studio run build` — build the production bundle
-- `pnpm --filter @workspace/prism-studio run typecheck` — TypeScript check for Prism Studio
-- Required env: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (public client configuration only; never expose service role keys in client code)
+- `pnpm --filter @workspace/prism-studio run dev` — the web app (Vite)
+- `pnpm --filter @workspace/api-server run dev` — the API server at `/api` (parent sign-in and family sync)
+- `pnpm --filter db push` — create or update the tables in the development database (runs after every pull, `scripts/post-merge.sh`)
+- `pnpm run typecheck` — TypeScript check for everything
+- Env: `DATABASE_URL` (Replit Postgres). Sign-in emails use the Replit Resend connector; without it, development logs the link.
 
 ## Stack
 
-- React 19 + TypeScript 5.9 + Vite 7 + Tailwind CSS v4
-- `@supabase/supabase-js` for Auth, RLS queries, private Storage uploads & signed URLs, and Edge Function invocations
-- Live Supabase backend: `profiles`, `studios`, `studio_assets`, `edge_runs`, private bucket `studio-assets`, and Deno Edge Function `studio-ai-engine`
+- Web app: React 19 + TypeScript 5.9 + Vite 7 + Tailwind CSS v4, served as static files, offline first (service worker)
+- API server: Express 5, Drizzle ORM on Replit Postgres, Resend for sign-in emails
+- No outside backend: everything runs on Replit, like FiveStudy
 
 ## Where things live
 
-- `artifacts/prism-studio/src/lib/supabase.ts` — Supabase client, types, Storage upload, signed URLs, and Edge Function helpers
-- `artifacts/prism-studio/src/components/AuthGate.tsx` — Live email/password Auth + instant two account demo login
-- `artifacts/prism-studio/src/components/AssetGallery.tsx` — Drag and drop private Storage uploads and live Edge Function asset analysis
-- `artifacts/prism-studio/src/components/CreativeBriefPanel.tsx` — Live Edge Function AI Creative Brief generator
-- `artifacts/prism-studio/src/components/SecurityInspector.tsx` — Live RLS policy matrix, one click RLS isolation audit, and Edge Function execution ledger
-- `supabase/migrations/20261210_prism_studio.sql` — Reference schema and RLS migration
+- `artifacts/prism-studio/src/session/` — the ten-minute session: engine, content, tasks, voice
+- `artifacts/prism-studio/src/parent/` — the parent dashboard (`/parent`)
+- `artifacts/prism-studio/src/account/` — offline-first sync between a device and the parent's account
+- `artifacts/api-server/src/routes/auth.ts`, `family.ts` — sign-in links, sessions, the family's data
+- `lib/db/src/schema/families.ts` — the tables
+- `e2e/` — Playwright tests (iPad and phone, Chrome and WebKit)

@@ -140,6 +140,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== scope.origin || !url.href.startsWith(scope.href)) return;
   if (url.pathname.endsWith("/sw.js")) return;
+  // The API (sign-in, the family's data) always goes to the network and is never kept.
+  if (url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(page(request));

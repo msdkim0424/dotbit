@@ -1,5 +1,5 @@
-// One sync pass between this device's save and a parent's account. Takes the Supabase client
-// as an argument so tests can hand it a fake server.
+// One sync pass between this device's save and a parent's account. Takes the account server
+// (account/server.ts) as an argument so tests can hand it a fake one.
 //
 // 1. If another parent's family is on the device, set it aside (Device.parked), and bring back this
 //    parent's own family if it was set aside earlier. Nothing is dropped.
@@ -8,8 +8,8 @@
 // 4. Save the merged family on the device, keeping anything saved meanwhile.
 // A removal on this device while the pass runs (Device.epoch changes) stops it before it pushes or
 // saves anything, so the removal always wins; the caller then runs a fresh pass.
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SpeciesKey } from "../lib/supabase";
+import type { SpeciesKey } from "../lib/types";
+import type { AccountServer, ChildRow, NightRow, NoteRow, ProgressRow, Result } from "./server.ts";
 import type { Progress } from "../session/engine.ts";
 import {
   canPersist, loadDevice, nextRev, notesOf, progressOf, revsOf, saveDevice,
@@ -17,10 +17,7 @@ import {
 } from "../session/store.ts";
 import { mergeChildren, noteKey } from "./merge.ts";
 
-export interface ChildRow { id: string; name: string; buddy: string; profile_rev: number | string }
-export interface ProgressRow { child_id: string; progress: Progress; revs: Revs }
-export interface NightRow { child_id: string; day: number }
-export interface NoteRow { child_id: string; day: number; ended_at: string; headline: string; points: SavedNote["points"] }
+export type { ChildRow, NightRow, NoteRow, ProgressRow } from "./server.ts";
 
 /** How far back a pull reaches. Older nights and notes stay in the account; the device doesn't need them. */
 const PULL_DAYS = 400;
@@ -46,10 +43,9 @@ export interface SyncResult {
   accountDeleted?: boolean;
 }
 
-export async function syncOnce(supabase: SupabaseClient, hooks: SyncHooks = {}): Promise<SyncResult> {
+export async function syncOnce(server: AccountServer, hooks: SyncHooks = {}): Promise<SyncResult> {
   const save = hooks.save ?? ((d: Device) => saveDevice(d, { quiet: true }));
-  const { data } = await supabase.auth.getSession();
-  const user = data.session?.user;
+  const user = server.account();
   if (!user) return {};
   // A device that can't keep anything would make up new copies every time: don't send them.
   if (!canPersist()) return {};
@@ -68,18 +64,18 @@ export async function syncOnce(supabase: SupabaseClient, hooks: SyncHooks = {}):
 
   // 2. Removals made on this device. Deleting the account comes first, and then there is nothing to pull.
   if (device.accountDeletePending) {
-    const { error } = await supabase.rpc("delete_my_account");
+    const { error } = await server.deleteAccount();
     if (error) throw error;
     const now = loadDevice();
     save({ ...now, accountId: null, deletedIds: [], wipePending: false, accountDeletePending: false });
     return { accountDeleted: true };
   }
   if (device.wipePending) {
-    const { error } = await supabase.rpc("delete_my_family_data");
+    const { error } = await server.wipeFamily();
     if (error) throw error;
   }
   if (device.deletedIds.length) {
-    const { error } = await supabase.from("children").delete().in("id", device.deletedIds);
+    const { error } = await server.deleteChildren(device.deletedIds);
     if (error) throw error;
   }
   const sentDeletes = device.deletedIds;
@@ -87,20 +83,10 @@ export async function syncOnce(supabase: SupabaseClient, hooks: SyncHooks = {}):
 
   // 3. Pull the family.
   const since = today() - PULL_DAYS;
-  const [kids, progress, nights, notes] = await Promise.all([
-    supabase.from("children").select("id, name, buddy, profile_rev"),
-    supabase.from("child_progress").select("child_id, progress, revs"),
-    supabase.from("child_nights").select("child_id, day").gte("day", since),
-    supabase.from("child_notes").select("child_id, day, ended_at, headline, points")
-      .order("ended_at", { ascending: false }).limit(PULL_NOTES),
-  ]);
-  for (const r of [kids, progress, nights, notes]) if (r.error) throw r.error;
-  const remote = toChildren(
-    (kids.data ?? []) as ChildRow[],
-    (progress.data ?? []) as ProgressRow[],
-    (nights.data ?? []) as NightRow[],
-    (notes.data ?? []) as NoteRow[],
-  );
+  const pulled = await server.pull(since, PULL_NOTES);
+  if (pulled.error) throw pulled.error;
+  const family = pulled.data;
+  const remote = toChildren(family.children ?? [], family.progress ?? [], family.nights ?? [], family.notes ?? []);
 
   // Merge. Stamps made here use the device's clock, which also takes in everything the account has.
   let clock = Math.max(device.clock, ...remote.flatMap((c) => [c.profileRev, ...Object.values(c.revs).map((r) => r ?? 0)]));
@@ -112,7 +98,7 @@ export async function syncOnce(supabase: SupabaseClient, hooks: SyncHooks = {}):
   const removedElsewhere = new Set(device.children.filter((c) => c.synced && !keptIds.has(c.id)).map((c) => c.id));
 
   check();
-  const refused = await push(supabase, user.id, merging, remote, hooks.onRefused);
+  const refused = await push(server, merging, remote, hooks.onRefused);
   check();
   // A child the account refused (an 11th child, say) isn't in it: not "synced", so it is never
   // mistaken later for a child removed on another device.
@@ -178,8 +164,7 @@ export function switchAccount(device: Device, userId: string): Device {
 }
 
 async function push(
-  supabase: SupabaseClient,
-  parentId: string,
+  server: AccountServer,
   merged: StoredChild[],
   remote: StoredChild[],
   onRefused: SyncHooks["onRefused"] = () => {},
@@ -192,9 +177,8 @@ async function push(
     const r = remoteById.get(c.id);
     return !r || r.name !== c.name || r.buddy !== c.buddy || r.profileRev !== c.profileRev;
   });
-  const childRows = profiles.map((c) => ({ id: c.id, parent_id: parentId, name: c.name, buddy: c.buddy, profile_rev: c.profileRev }));
-  const refusedChildren = await writeRows("children", childRows, (rows) =>
-    supabase.from("children").upsert(rows, { onConflict: "id" }), onRefused);
+  const childRows: ChildRow[] = profiles.map((c) => ({ id: c.id, name: c.name, buddy: c.buddy, profile_rev: c.profileRev }));
+  const refusedChildren = await writeRows("children", childRows, (rows) => server.upsertChildren(rows), onRefused);
   const ok = (c: StoredChild) => !refusedChildren.has(c.id) || remoteById.has(c.id);
 
   // Progress: only skills whose stamp is ahead of the account's, merged by the server skill by skill.
@@ -210,7 +194,7 @@ async function push(
       }
     }
     if (!Object.keys(ahead).length) continue;
-    const { error } = await supabase.rpc("merge_child_progress", { p_child_id: c.id, p_progress: ahead, p_revs: revs });
+    const { error } = await server.mergeProgress(c.id, ahead, revs);
     if (error) {
       if (!isRefusal(error)) throw error;
       onRefused("child_progress", { child_id: c.id }, error);
@@ -219,31 +203,29 @@ async function push(
 
   const nightRows = merged.filter(ok).flatMap((c) => {
     const have = new Set(remoteById.get(c.id)?.nights ?? []);
-    return c.nights.filter((d) => !have.has(d)).map((day) => ({ child_id: c.id, parent_id: parentId, day }));
+    return c.nights.filter((d) => !have.has(d)).map((day): NightRow => ({ child_id: c.id, day }));
   });
-  await writeRows("child_nights", nightRows, (rows) =>
-    supabase.from("child_nights").upsert(rows, { onConflict: "child_id,day", ignoreDuplicates: true }), onRefused);
+  await writeRows("child_nights", nightRows, (rows) => server.addNights(rows), onRefused);
 
   const noteRows = merged.filter(ok).flatMap((c) => {
     const have = new Set((remoteById.get(c.id)?.notes ?? []).map(noteKey));
     return c.notes
       .filter((n) => !have.has(noteKey(n)))
-      .map((n) => ({ child_id: c.id, parent_id: parentId, day: n.day, ended_at: noteKey(n), headline: n.headline, points: n.points }));
+      .map((n): NoteRow => ({ child_id: c.id, day: n.day, ended_at: noteKey(n), headline: n.headline, points: n.points }));
   });
-  await writeRows("child_notes", noteRows, (rows) =>
-    supabase.from("child_notes").upsert(rows, { onConflict: "child_id,ended_at", ignoreDuplicates: true }), onRefused);
+  await writeRows("child_notes", noteRows, (rows) => server.addNotes(rows), onRefused);
   return refusedChildren;
 }
 
-type Write = (rows: Record<string, unknown>[]) => PromiseLike<{ error: unknown }>;
+type Write<R> = (rows: R[]) => Promise<Result>;
 
 /**
  * Sends rows in one request. If the account refuses the batch for something in the data, sends them
  * one at a time and sets aside only the refused ones, so one bad row can't stop the family syncing.
  * Returns the child ids (or ids) of refused rows.
  */
-async function writeRows(
-  table: string, rows: Record<string, unknown>[], write: Write, onRefused: NonNullable<SyncHooks["onRefused"]>,
+async function writeRows<R extends { id?: string; child_id?: string }>(
+  table: string, rows: R[], write: Write<R>, onRefused: NonNullable<SyncHooks["onRefused"]>,
 ): Promise<Set<string>> {
   const refused = new Set<string>();
   if (!rows.length) return refused;
@@ -262,8 +244,8 @@ async function writeRows(
 
 /**
  * The account said no to the data itself (a check, a limit, bad input), as opposed to being
- * unreachable or the sign-in having expired. Postgres classes 22 (data) and 23 (constraints),
- * and the "P0001" raised by our triggers.
+ * unreachable or the sign-in having expired. The server answers with Postgres-style codes:
+ * classes 22 (data) and 23 (constraints), and "P0001".
  */
 function isRefusal(error: unknown): boolean {
   const code = (error as { code?: unknown })?.code;

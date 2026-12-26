@@ -41,6 +41,10 @@ export default function Privacy() {
           <li>Their progress: puzzles tried, how they answered, which nights they played, and their nightly notes.</li>
         </ul>
         <p>
+          To keep you signed in, your browser holds one sign-in cookie. It is used for nothing else: no tracking,
+          and no other site can read it. Signing out removes it.
+        </p>
+        <p>
           We use this only to run FiveStudy Kids for your family: to pick the next puzzle, keep devices in step, and show you
           the notes. We don't ask children for an email address, a photo, their location or any other contact
           details, and there is no way for children to talk to other people in FiveStudy Kids.
@@ -69,10 +73,11 @@ export default function Privacy() {
       </Part>
 
       <Part title="Who else is involved">
-        <p>We don't use advertising networks, social media plugins or third-party analytics. Two companies help us run FiveStudy Kids:</p>
+        <p>We don't use advertising networks, social media plugins or third-party analytics. These companies help us run FiveStudy Kids, as they do FiveStudy:</p>
         <ul>
-          <li><strong>Supabase</strong> stores parent accounts and synced progress, and sends sign-in emails.</li>
-          <li><strong>Replit</strong>, our hosting provider, serves the app. Like any website host, it sees basic request details such as IP addresses in its server logs.</li>
+          <li><strong>Replit</strong>, our hosting provider, runs the app and our server. Like any website host, it sees basic request details such as IP addresses in its server logs.</li>
+          <li><strong>Neon</strong>, the database Replit provides, stores parent accounts and synced progress.</li>
+          <li><strong>Resend</strong> sends the sign-in emails, so it receives the parent's email address.</li>
         </ul>
         <p>They may use this information only to provide their service to us. Our fonts and pictures are served by FiveStudy Kids itself, not by outside services.</p>
       </Part>
@@ -103,10 +108,11 @@ export default function Privacy() {
           from our database straight away.
         </p>
         <p>
-          Our service providers store information outside Korea: Supabase (parent email, children's nicknames,
-          progress and notes, in its data centre in [SUPABASE REGION]) and Replit (the app and its server logs, in the
-          United States). Information goes to them over an encrypted connection when the app syncs, and they keep it
-          until you delete it.
+          Our service providers store information outside Korea, in the United States: Replit (the app, our server
+          and its logs), Neon (the database: parent email, children's nicknames, progress and notes) and Resend (the
+          parent's email address, to send sign-in links). Information goes to them over an encrypted connection when
+          the app syncs or a link is sent. Replit and Neon keep it until you delete it; Resend keeps its record of
+          the emails it sent under its own terms.
         </p>
         <p>
           Person responsible for personal information (개인정보 보호책임자): Min Sang Kim, {CONTACT}.

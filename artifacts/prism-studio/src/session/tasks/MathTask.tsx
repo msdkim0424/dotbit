@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import type { TokenKey } from "../../lib/supabase";
+import type { TokenKey } from "../../lib/types";
 import { PixelToken } from "../../components/DotBitCreature";
 import { playTapSound } from "../../lib/sfx";
 import { diagnoseAdd, diagnoseCount, type Item, type Tap } from "../engine";
