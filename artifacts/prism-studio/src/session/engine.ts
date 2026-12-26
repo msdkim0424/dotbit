@@ -28,6 +28,12 @@ import {
   type SightWord,
   type Word,
 } from "./content.ts";
+// Grade 1-2 reading
+import {
+  DECODE_WORDS, IN_PLACES, LOOKALIKES_2, ON_PLACES, ORDER_SENTENCES, PHRASE_THINGS, RHYME_FAMILIES, RHYME_TRICKY,
+  SIGHT_SOUNDS, SIGHT_WORDS_2, SOUNDS_SAME_2, STORIES, VERBS, WHAT, WHO, formOf, frameOf, lexicon, taughtBy, wordsOf,
+  type Ask, type DecodeSkill, type Form, type ReadWord, type SightWord2, type StoryThing, type Thing,
+} from "./contentRead2.ts";
 
 export type Strand = "math" | "read" | "write";
 export type SkillId =
@@ -38,7 +44,10 @@ export type SkillId =
   | "sounds-2" | "first-sound" | "first-letter" | "sounds-3" | "last-sound" | "read-word" | "sight-words"
   | "digraph" | "read-digraph" | "read-blend"
   // Writing
-  | "write-letter" | "write-letter-2" | "write-number";
+  | "write-letter" | "write-letter-2" | "write-number"
+  // Grade 1-2 reading
+  | "read-ng-nk" | "read-phrase" | "read-magic-e" | "sight-words-2" | "read-teams-1" | "read-sentence" | "read-teams-2"
+  | "read-r-vowels" | "read-rhyme" | "read-suffix" | "read-compound" | "read-order" | "read-story";
 
 /**
  * Each strand is one ladder, easiest first. Skills already saved on devices keep their names and their order
@@ -52,6 +61,9 @@ export const LADDERS: Record<Strand, SkillId[]> = {
   read: [
     "sounds-2", "first-sound", "first-letter", "sounds-3", "last-sound", "read-word", "sight-words",
     "digraph", "read-digraph", "read-blend",
+    // Grade 1-2 reading
+    "read-ng-nk", "read-phrase", "read-magic-e", "sight-words-2", "read-teams-1", "read-sentence", "read-teams-2",
+    "read-r-vowels", "read-rhyme", "read-suffix", "read-compound", "read-order", "read-story",
   ],
   write: ["write-letter", "write-letter-2", "write-number"],
 };
@@ -75,7 +87,13 @@ export type Finding =
   | "whole-word" | "two-chunks" | "missed-sound" | "extra-sound" | "hears-end" | "hears-start" | "sound-mixup"
   | "mirror" | "letter-mixup" | "half-digraph" | "first-letter-only" | "end-only" | "picture-guess" | "word-flip"
   // Writing
-  | "starts-low" | "backwards" | "lost-path";
+  | "starts-low" | "backwards" | "lost-path"
+  // Grade 1-2 reading: words
+  | "ng-nk-mixup" | "ignored-silent-e" | "first-vowel-only" | "vowel-mixup" | "ignored-r" | "first-part-only"
+  | "last-part-only" | "guessed-word"
+  // Grade 1-2 reading: phrases, rhymes, endings, sentences and stories
+  | "missed-s" | "read-half" | "near-rhyme" | "spelling-not-sound" | "dropped-ending" | "wrong-ending"
+  | "swapped-roles" | "not-a-sentence" | "wrong-question" | "detail-mixup" | "not-in-text";
 
 export type Item =
   | { kind: "count"; skill: "count"; n: number }
@@ -101,7 +119,31 @@ export type Item =
   | { kind: "read"; skill: "read-word" | "read-digraph" | "read-blend"; word: Word; options: Word[] }
   /** Hear a word, find it written. */
   | { kind: "sight"; skill: "sight-words"; word: SightWord; options: string[] }
-  | { kind: "write"; skill: "write-letter" | "write-letter-2" | "write-number"; form: LetterForm; level: number };
+  | { kind: "write"; skill: "write-letter" | "write-letter-2" | "write-number"; form: LetterForm; level: number }
+  // Grade 1-2 reading
+  /** See a picture, find its word among near misses that each stand for one way of misreading it. */
+  | { kind: "decode"; skill: DecodeSkill; word: ReadWord; options: string[] }
+  | { kind: "sight"; skill: "sight-words-2"; word: SightWord2; options: string[] }
+  /** Read a phrase ("2 cats and a hen"), find the picture that shows it. */
+  | { kind: "phrase"; skill: "read-phrase"; text: string; parts: PhrasePart[]; options: PhrasePart[][] }
+  /** Read a sentence or a little story, answer who, what or where by picking a picture. */
+  | { kind: "question"; skill: "read-sentence" | "read-story"; lines: string[]; question: string; ask: Ask; answer: StoryThing; cast: StoryThing[]; options: StoryThing[] }
+  /** Which written word rhymes with this one? */
+  | { kind: "rhyme"; skill: "read-rhyme"; word: RhymeWord; options: RhymeWord[] }
+  /** Which word fits the gap: jump, jumps, jumping or jumped? */
+  | { kind: "fit"; skill: "read-suffix"; before: string; after: string; base: string; form: Form; forms: Record<Form, string>; options: string[] }
+  /** Three sentences with the same words: which one makes sense? */
+  | { kind: "order"; skill: "read-order"; right: string; swapped: string; scrambled: string; options: string[] };
+
+// Grade 1-2 reading
+export interface PhrasePart {
+  thing: Thing;
+  n: number;
+}
+export interface RhymeWord {
+  text: string;
+  sounds: string[];
+}
 
 export function itemKey(item: Item): string {
   switch (item.kind) {
@@ -117,6 +159,12 @@ export function itemKey(item: Item): string {
     case "write": return `${item.skill === "write-number" ? "number" : "write"}:${item.form.letter}`;
     case "sight": return `sight:${item.word.text}`;
     default: return `${item.skill}:${item.word.text}`;
+    // Grade 1-2 reading
+    case "phrase": return `read-phrase:${item.text}`;
+    case "question": return `${item.skill}:${item.lines.join(" ")}|${item.question}`;
+    case "rhyme": return `read-rhyme:${item.word.text}`;
+    case "fit": return `read-suffix:${item.before} ${item.base}`;
+    case "order": return `read-order:${item.right}`;
   }
 }
 
@@ -144,6 +192,13 @@ export function answerOf(item: Item): number | string | null {
     case "read": return item.word.text;
     case "sight": return item.word.text;
     case "write": return null;
+    // Grade 1-2 reading
+    case "decode": return item.word.text;
+    case "phrase": return item.text;
+    case "question": return item.answer.text;
+    case "rhyme": return item.options.find((o) => rimeOf(o.sounds) === rimeOf(item.word.sounds))?.text ?? null;
+    case "fit": return item.forms[item.form];
+    case "order": return item.right;
   }
 }
 
@@ -769,6 +824,28 @@ function buildItem(skill: SkillId, level: number, rng: Rng): Item {
     }
     case "write-number":
       return { kind: "write", skill, form: pick(rng, NUMBERS.slice(0, [4, 7, NUMBERS.length][L])), level: L + 1 };
+    // Grade 1-2 reading
+    case "read-ng-nk":
+    case "read-magic-e":
+    case "read-teams-1":
+    case "read-teams-2":
+    case "read-r-vowels":
+    case "read-compound":
+      return decodeItem(rng, skill, L);
+    case "sight-words-2":
+      return sight2Item(rng, L);
+    case "read-phrase":
+      return phraseItem(rng, L);
+    case "read-sentence":
+      return sentenceItem(rng, L);
+    case "read-story":
+      return storyItem(rng, L);
+    case "read-rhyme":
+      return rhymeItem(rng, L);
+    case "read-suffix":
+      return fitItem(rng, L);
+    case "read-order":
+      return orderItem(rng, L);
   }
 }
 
@@ -792,4 +869,306 @@ export function shouldAskToShow(d: Diagnosis, item: Item, state: SkillState | un
 
 export function dayNumber(date = new Date()): number {
   return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
+}
+
+// ---------------------------------------------------------------------------
+// Grade 1-2 reading
+// ---------------------------------------------------------------------------
+
+const VOWEL_TEAM = /^(ee|ea|ai|ay|oa|ow|igh|oo|ou|oi|oy)$/;
+const R_VOWEL = /^(ar|or|er|ir|ur)$/;
+/** Spelling with the letter pairs that don't change a sound folded away: snack → snak, sell → sel. */
+const fold = (x: string) => x.replace(/tch/g, "ch").replace(/ck/g, "k").replace(/([a-z])\1/g, "$1");
+/** The consonants of a word as written, ignoring vowels and a final silent e: sheep and ship are both sh-p. */
+export function skeletonOf(x: string): string {
+  let s = x.toLowerCase();
+  if (s.length > 2 && /[^aeiou]e$/.test(s)) s = s.slice(0, -1);
+  s = fold(s.replace(/igh/g, "i").replace(/([aeiou])[wy]/g, "$1"));
+  return s.replace(/[aeiou]/g, "");
+}
+
+/** Saw the picture, picked a written word. Each wrong word shows what the child did with the letters. */
+export function diagnoseDecode(word: ReadWord, picked: string): Diagnosis {
+  const t = word.text;
+  const no = (finding: Finding): Diagnosis => ({ correct: false, finding });
+  if (picked === t) return { correct: true, finding: "read-it" };
+  if (word.parts) {
+    // cupcake read as cup: they stopped at the first part, or (cake) started at the second.
+    if (picked.length >= 2 && t.startsWith(picked)) return no("first-part-only");
+    if (picked.length >= 2 && t.endsWith(picked)) return no("last-part-only");
+  }
+  const g = word.graphemes;
+  if (!word.parts && g.some((x) => x.includes("_")) && fold(picked) === fold(t.replace(/e$/, ""))) return no("ignored-silent-e");
+  if (t.replace(/nk$/, "ng") === picked || t.replace(/ng$/, "nk") === picked) return no("ng-nk-mixup");
+  // goat read as got: only the first letter of the team was read.
+  for (const team of g.filter((x) => VOWEL_TEAM.test(x))) if (fold(t.replace(team, team[0])) === fold(picked)) return no("first-vowel-only");
+  for (const r of g.filter((x) => R_VOWEL.test(x))) if (fold(t.replace(r, r[0])) === fold(picked)) return no("ignored-r");
+  if (dropsOneLetter(t, picked)) return no("missed-sound");
+  if (skeletonOf(picked) === skeletonOf(t)) return no("vowel-mixup");
+  if (picked[0] === t[0]) return no("first-letter-only");
+  if (picked.slice(-2) === t.slice(-2)) return no("end-only");
+  return no("guessed-word");
+}
+
+/** The near misses each word skill most wants to catch. */
+const SIGNATURE: Record<DecodeSkill, Finding[]> = {
+  "read-ng-nk": ["ng-nk-mixup", "missed-sound"],
+  "read-magic-e": ["ignored-silent-e", "vowel-mixup"],
+  "read-teams-1": ["first-vowel-only", "vowel-mixup"],
+  "read-teams-2": ["first-vowel-only", "vowel-mixup"],
+  "read-r-vowels": ["ignored-r", "vowel-mixup"],
+  "read-compound": ["first-part-only", "last-part-only"],
+};
+
+function decodeItem(rng: Rng, skill: DecodeSkill, L: number): Item {
+  const word = fromLevels(rng, DECODE_WORDS[skill], L);
+  const traps = shuffle(rng, word.traps.filter((x) => x !== word.text));
+  const telling = traps.find((x) => SIGNATURE[skill].includes(diagnoseDecode(word, x).finding));
+  const options = [word.text];
+  for (const x of [telling, ...traps]) {
+    if (options.length >= 3) break;
+    if (x && !options.includes(x)) options.push(x);
+  }
+  return { kind: "decode", skill, word, options: shuffle(rng, options) };
+}
+
+function sight2Item(rng: Rng, L: number): Item {
+  const word = fromLevels(rng, SIGHT_WORDS_2, L);
+  const sameAs = (x: string) => [...(SOUNDS_SAME_2[x] ?? []), ...Object.keys(SOUNDS_SAME_2).filter((k) => SOUNDS_SAME_2[k].includes(x))];
+  const never = new Set([word.text, ...sameAs(word.text)]);
+  const options = [word.text];
+  const look = (LOOKALIKES_2[word.text] ?? []).filter((x) => !never.has(x));
+  if (look.length) options.push(pick(rng, look));
+  for (const x of shuffle(rng, SIGHT_WORDS_2.flat().map((y) => y.text))) {
+    if (options.length >= 3) break;
+    if (!options.includes(x) && !never.has(x) && !sameAs(x).some((y) => options.includes(y))) options.push(x);
+  }
+  return { kind: "sight", skill: "sight-words-2", word, options: shuffle(rng, options) };
+}
+
+// Phrases ------------------------------------------------------------------
+
+const article = (x: string) => (/^[aeiou]/.test(x) ? "an" : "a");
+const sayPart = (p: PhrasePart) => (p.n === 1 ? `${article(p.thing.text)} ${p.thing.text}` : `${p.n} ${p.thing.text}s`);
+const sameParts = (x: PhrasePart[], y: PhrasePart[]) =>
+  x.length === y.length && x.every((p, i) => p.thing.text === y[i].thing.text && p.n === y[i].n);
+
+/** What the picked picture shows next to what the phrase says. */
+export function diagnosePhrase(item: Extract<Item, { kind: "phrase" }>, picked: PhrasePart[]): Diagnosis {
+  if (sameParts(item.parts, picked)) return { correct: true, finding: "read-it" };
+  const no = (finding: Finding): Diagnosis => ({ correct: false, finding });
+  if (item.parts.length === picked.length && item.parts.every((p, i) => p.thing.text === picked[i].thing.text)) return no("missed-s");
+  const differ = item.parts.map((p, i) => i).filter((i) => item.parts[i].thing.text !== picked[i]?.thing.text);
+  if (differ.length !== 1) return no("guessed-word");
+  const [w, p] = [item.parts[differ[0]].thing.text, picked[differ[0]].thing.text];
+  if (p[0] === w[0]) return no("first-letter-only");
+  if (p.slice(-1) === w.slice(-1)) return no("end-only");
+  return no("read-half");
+}
+
+function phraseItem(rng: Rng, L: number): Item {
+  const pool = PHRASE_THINGS;
+  for (;;) {
+    const [a, b] = shuffle(rng, L === 2 ? pool.filter((x) => x.plural) : pool);
+    const other = shuffle(rng, pool.filter((x) => x !== a && x !== b));
+    if (a.text[0] === b.text[0]) continue;
+    const startsLike = (x: Thing) => other.find((y) => y.text[0] === x.text[0] && y.text !== a.text && y.text !== b.text);
+    const endsLike = (x: Thing) => other.find((y) => y.text.slice(-1) === x.text.slice(-1) && y.text[0] !== x.text[0]);
+    const unlike = (x: Thing) => other.find((y) => y.text[0] !== x.text[0] && y.text.slice(-1) !== x.text.slice(-1) && y.text[0] !== b.text[0]);
+    const n = L === 2 ? 2 + Math.floor(rng() * 2) : 1;
+    const parts: PhrasePart[] = [{ thing: a, n }, { thing: b, n: 1 }];
+    let wrong: (Thing | undefined)[][];
+    if (L === 0) wrong = [[a, startsLike(b)], [unlike(a), b]];
+    else if (L === 1) wrong = [[a, rng() < 0.5 ? endsLike(b) : startsLike(b)], [startsLike(a), b]];
+    else wrong = [[a, b], [a, startsLike(b) ?? endsLike(b)]];
+    if (wrong.some((o) => o.some((x) => !x))) continue;
+    const options = wrong.map((o, k): PhrasePart[] => [
+      { thing: o[0]!, n: L === 2 && k === 0 ? 1 : n },
+      { thing: o[1]!, n: 1 },
+    ]);
+    const all = [parts, ...options];
+    if (new Set(all.map((o) => o.map((p) => `${p.n}${p.thing.text}`).join())).size < 3) continue;
+    const joiner = L === 1 && rng() < 0.5 ? "with" : "and";
+    return { kind: "phrase", skill: "read-phrase", text: `${sayPart(parts[0])} ${joiner} ${sayPart(parts[1])}`, parts, options: shuffle(rng, all) };
+  }
+}
+
+// Sentences and stories ------------------------------------------------------
+
+/** Answered with a picture. Something from the text that answers a different question is not the same as a guess. */
+export function diagnoseQuestion(item: Extract<Item, { kind: "question" }>, picked: StoryThing): Diagnosis {
+  if (picked.text === item.answer.text) return { correct: true, finding: "read-it" };
+  const inText = item.cast.find((x) => x.text === picked.text);
+  if (!inText) return { correct: false, finding: "not-in-text" };
+  return { correct: false, finding: inText.type === item.ask ? "detail-mixup" : "wrong-question" };
+}
+
+const POOLS: Record<Ask, StoryThing[]> = { who: WHO, what: WHAT, where: [...IN_PLACES, ...ON_PLACES] };
+
+/** Three pictures: the answer, one tempting slip, one from outside the text. */
+function questionOptions(rng: Rng, lines: string[], cast: StoryThing[], answer: StoryThing, L: number): StoryThing[] {
+  const said = new Set(wordsOf(lines.join(" ")));
+  const others = cast.filter((x) => x.text !== answer.text);
+  const same = shuffle(rng, others.filter((x) => x.type === answer.type));
+  const differ = shuffle(rng, others.filter((x) => x.type !== answer.type));
+  const outside = shuffle(rng, POOLS[answer.type].filter((x) => !said.has(x.text) && !cast.some((c) => c.picture === x.picture)));
+  const options = [answer];
+  const add = (x: StoryThing | undefined) => {
+    if (x && options.length < 3 && !options.some((o) => o.text === x.text || o.picture === x.picture)) options.push(x);
+  };
+  add(L > 0 ? same[0] ?? differ[0] : differ[0]);
+  add(rng() < 0.5 ? differ[0] : outside[0]);
+  for (const x of [...outside, ...differ, ...same]) add(x);
+  return shuffle(rng, options);
+}
+
+function sentenceItem(rng: Rng, L: number): Item {
+  const who = pick(rng, WHO);
+  const inPlace = pick(rng, IN_PLACES);
+  const onPlace = pick(rng, ON_PLACES);
+  const what = pick(rng, WHAT.filter((x) => x.text !== inPlace.text));
+  const shape = L === 0 ? pick(rng, ["in", "on"] as const) : L === 1 ? pick(rng, ["in", "on", "has"] as const) : "got";
+  let line: string;
+  let cast: StoryThing[];
+  let asks: [Ask, string][];
+  if (shape === "in") {
+    line = `The ${who.text} is in the ${inPlace.text}.`;
+    cast = [who, inPlace];
+    asks = [["who", `Who is in the ${inPlace.text}?`], ["where", `Where is the ${who.text}?`]];
+  } else if (shape === "on") {
+    line = `The ${who.text} sat on the ${onPlace.text}.`;
+    cast = [who, onPlace];
+    asks = [["who", `Who sat on the ${onPlace.text}?`], ["where", `Where did the ${who.text} sit?`]];
+  } else if (shape === "has") {
+    line = `The ${who.text} has a ${what.text}.`;
+    cast = [who, what];
+    asks = [["who", `Who has a ${what.text}?`], ["what", `What does the ${who.text} have?`]];
+  } else {
+    line = `The ${who.text} got a ${what.text} from the ${inPlace.text}.`;
+    cast = [who, what, inPlace];
+    asks = [["who", `Who got a ${what.text}?`], ["what", `What did the ${who.text} get?`], ["where", `Where did the ${who.text} get the ${what.text}?`]];
+  }
+  // The first level asks only who; later levels ask where and what too.
+  const [ask, question] = L === 0 ? asks[0] : L === 1 ? asks[asks.length - 1] : pick(rng, asks);
+  const answer = cast.find((x) => x.type === ask)!;
+  const options = questionOptions(rng, [line], cast, answer, 0);
+  return { kind: "question", skill: "read-sentence", lines: [line], question, ask, answer, cast, options };
+}
+
+function storyItem(rng: Rng, L: number): Item {
+  const story = fromLevels(rng, STORIES, L);
+  const q = pick(rng, story.questions);
+  const answer = story.cast.find((x) => x.text === q.answer)!;
+  const options = questionOptions(rng, story.lines, story.cast, answer, L);
+  return { kind: "question", skill: "read-story", lines: story.lines, question: q.q, ask: answer.type, answer, cast: story.cast, options };
+}
+
+// Rhymes ---------------------------------------------------------------------
+
+const RHYME_VOWELS = new Set([...VOWEL_SOUNDS, "oi", "yoo"]);
+/** The sounds from the vowel on: cat → a t. Rhyming words share this. */
+export const rimeOf = (sounds: string[]) => {
+  const at = sounds.findIndex((x) => RHYME_VOWELS.has(x));
+  return sounds.slice(Math.max(0, at)).join(" ");
+};
+/** The letters from the first vowel on: home → ome, come → ome. */
+export const spelledRime = (text: string) => text.slice(Math.max(0, text.search(/[aeiou]/)));
+const onsetOf = (sounds: string[]) => sounds.slice(0, Math.max(0, sounds.findIndex((x) => RHYME_VOWELS.has(x)))).join(" ");
+const vowelOf = (sounds: string[]) => sounds.find((x) => RHYME_VOWELS.has(x)) ?? "";
+
+/** Rhyme by sound: home and foam rhyme, home and come only look as if they do. */
+export function diagnoseRhyme(word: RhymeWord, picked: RhymeWord): Diagnosis {
+  if (picked.text !== word.text && rimeOf(picked.sounds) === rimeOf(word.sounds)) return { correct: true, finding: "read-it" };
+  const no = (finding: Finding): Diagnosis => ({ correct: false, finding });
+  if (spelledRime(picked.text) === spelledRime(word.text)) return no("spelling-not-sound");
+  if (onsetOf(picked.sounds) === onsetOf(word.sounds)) return no("hears-start");
+  if (vowelOf(picked.sounds) === vowelOf(word.sounds)) return no("near-rhyme");
+  return no("guessed-word");
+}
+
+let rhymeBank: RhymeWord[] | null = null;
+/** Words a child can read by the rhyme rung, with their sounds. */
+function rhymeWords(): RhymeWord[] {
+  if (rhymeBank) return rhymeBank;
+  const known = taughtBy("read-rhyme");
+  const fine = (x: { sounds: string[]; graphemes: string[] }) =>
+    x.sounds.length === x.graphemes.length && x.graphemes.every((g, i) => known.has(`${g}=${x.sounds[i]}`));
+  rhymeBank = [...lexicon().values()].filter((x) => !/[^a-z]/.test(x.text) && fine(x)).map((x) => ({ text: x.text, sounds: x.sounds }));
+  for (const [text, sounds] of Object.entries(SIGHT_SOUNDS)) rhymeBank.push({ text, sounds });
+  return rhymeBank;
+}
+const rhymeWord = (text: string): RhymeWord => {
+  const found = rhymeWords().find((x) => x.text === text);
+  if (!found) throw new Error(`No sounds for the rhyme word ${text}`);
+  return found;
+};
+
+function rhymeItem(rng: Rng, L: number): Item {
+  let word: RhymeWord;
+  let right: RhymeWord;
+  let looks: RhymeWord | undefined;
+  if (L < 2 || rng() < 0.3) {
+    const family = pick(rng, RHYME_FAMILIES[Math.min(L, 1)]);
+    const [a, b] = shuffle(rng, family);
+    [word, right] = [rhymeWord(a), rhymeWord(b)];
+  } else {
+    const t = pick(rng, RHYME_TRICKY);
+    [word, right] = [rhymeWord(t.word), rhymeWord(t.rhyme)];
+    looks = t.looks ? rhymeWord(t.looks) : undefined;
+  }
+  const rime = rimeOf(word.sounds);
+  const others = shuffle(rng, rhymeWords().filter((x) => rimeOf(x.sounds) !== rime && x.text.length <= 6));
+  const looksLike = (x: RhymeWord) => spelledRime(x.text) === spelledRime(word.text);
+  const start = others.find((x) => onsetOf(x.sounds) === onsetOf(word.sounds) && !looksLike(x));
+  const near = others.find((x) => x !== start && vowelOf(x.sounds) === vowelOf(word.sounds) && onsetOf(x.sounds) !== onsetOf(word.sounds) && !looksLike(x));
+  const options = [right];
+  for (const x of [looks, start, near, ...others]) {
+    if (options.length >= 3) break;
+    if (x && x.text !== word.text && !options.some((o) => o.text === x.text)) options.push(x);
+  }
+  return { kind: "rhyme", skill: "read-rhyme", word, options: shuffle(rng, options) };
+}
+
+// Endings ----------------------------------------------------------------------
+
+/** The base word means the ending was skipped; another ending means it was read but didn't fit. */
+export function diagnoseFit(item: Extract<Item, { kind: "fit" }>, picked: string): Diagnosis {
+  if (picked === item.forms[item.form]) return { correct: true, finding: "read-it" };
+  return { correct: false, finding: picked === item.base ? "dropped-ending" : "wrong-ending" };
+}
+
+function fitItem(rng: Rng, L: number): Item {
+  const v = pick(rng, VERBS.filter((x) => (L === 2 ? x.level === 3 : x.level === 1)));
+  const form: Form = L === 0 ? pick(rng, ["s", "ing"] as const) : L === 1 ? (rng() < 0.7 ? "ed" : pick(rng, ["s", "ing"] as const)) : pick(rng, ["s", "ing", "ed"] as const);
+  const forms = { s: formOf(v, "s").text, ing: formOf(v, "ing").text, ed: formOf(v, "ed").text };
+  // "Every day, the dog jumped" can be said, so -ed is never the wrong choice next to -s.
+  const other: Form = form === "s" ? "ing" : pick(rng, (["s", "ing", "ed"] as const).filter((f) => f !== form));
+  const { before, after } = frameOf(form, v, pick(rng, v.who));
+  return { kind: "fit", skill: "read-suffix", before, after, base: v.base, form, forms, options: shuffle(rng, [forms[form], v.base, forms[other]]) };
+}
+
+// Which sentence makes sense -------------------------------------------------
+
+const NAMES = new Set(["Mum", "Dad", "Sam", "Meg", "Pam", "Ben", "Kim", "Max", "Gran"]);
+const sentence = (words: string[]) => {
+  const out = words.map((x) => (NAMES.has(x) ? x : x.toLowerCase()));
+  return `${out[0][0].toUpperCase()}${out[0].slice(1)} ${out.slice(1).join(" ")}.`;
+};
+
+export function diagnoseOrder(item: Extract<Item, { kind: "order" }>, picked: string): Diagnosis {
+  if (picked === item.right) return { correct: true, finding: "read-it" };
+  return { correct: false, finding: picked === item.swapped ? "swapped-roles" : "not-a-sentence" };
+}
+
+function orderItem(rng: Rng, L: number): Item {
+  const s = pick(rng, ORDER_SENTENCES);
+  const tail = L > 0 && s.where ? ` ${s.where}` : "";
+  const words = (x: string) => x.split(" ");
+  const rightWords = [...words(s.who), ...words(s.does), ...words(s.what), ...words(tail.trim()).filter(Boolean)];
+  const right = sentence(rightWords);
+  const swapped = sentence([...words(s.what), ...words(s.does), ...words(s.who), ...words(tail.trim()).filter(Boolean)]);
+  // Level 3: only two words swap places, so the slip is easy to miss. Before that, the words run backwards.
+  const scrambledWords = L === 2 ? [rightWords[0], rightWords[2], rightWords[1], ...rightWords.slice(3)] : [...rightWords].reverse();
+  const scrambled = sentence(scrambledWords);
+  return { kind: "order", skill: "read-order", right, swapped, scrambled, options: shuffle(rng, [right, swapped, scrambled]) };
 }

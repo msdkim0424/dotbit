@@ -5,7 +5,7 @@ import path from "node:path";
 import { listItemsOf, planClips, sentencesOf } from "./voicePieces.ts";
 import { ALL_SKILLS, makeItem, type Rng } from "./engine.ts";
 import { AFTER_HELP, askLine, hintLine, line, PRAISE, togetherLine } from "./lines.ts";
-import { allLines, allSounds, FINDINGS } from "../../tools/voice/enumerate.ts";
+import { allLines, allSounds, FINDINGS, RECORD_LATER } from "../../tools/voice/enumerate.ts";
 
 const keys = (...k: string[]) => new Set(k);
 
@@ -76,10 +76,12 @@ test("the shipped clip list points at files that exist, and covers nearly every 
   const { clips } = JSON.parse(readFileSync(file, "utf8")) as { clips: Record<string, string> };
   for (const [key, name] of Object.entries(clips)) assert.ok(existsSync(path.join(dir, name)), `${key} → ${name} is missing`);
   // A line counts as covered when it can be played, whole or sentence by sentence.
-  const lines = allLines();
+  // Skills added since the last recording are left to the device voice until generate.ts runs again.
+  const lines = allLines(RECORD_LATER);
   const playable = lines.filter((l) => planClips(l.text, l.speed, (k) => k in clips)).length;
   const covered = playable / lines.length;
   assert.ok(covered >= 0.97, `only ${(covered * 100).toFixed(1)}% of planned lines can be played from clips`);
-  const sounds = allSounds().filter((s) => `sound|${s.sound}` in clips).length;
-  assert.ok(sounds >= allSounds().length - 2, `only ${sounds} of ${allSounds().length} speech sounds are recorded`);
+  const recorded = allSounds(RECORD_LATER);
+  const sounds = recorded.filter((s) => `sound|${s.sound}` in clips).length;
+  assert.ok(sounds >= recorded.length - 2, `only ${sounds} of ${recorded.length} speech sounds are recorded`);
 });

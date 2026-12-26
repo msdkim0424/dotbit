@@ -8,6 +8,8 @@ import { SoundsTask } from "./SoundsTask";
 import { WriteTask } from "./WriteTask";
 import { BondTask, CompareTask, FlashTask, MakeTenTask, StepTask, TakeTask, TeenTask } from "./NumberTasks";
 import { MatchTask, SightTask } from "./ListenTasks";
+// Grade 1-2 reading
+import { DecodeTask, FitTask, OrderTask, PhraseTask, QuestionTask, RhymeTask } from "./ReadTasks2";
 
 export function TaskFor({ item, ...props }: TaskProps<Item>) {
   switch (item.kind) {
@@ -40,5 +42,18 @@ export function TaskFor({ item, ...props }: TaskProps<Item>) {
       return <SightTask item={item} {...props} />;
     case "write":
       return <WriteTask item={item} {...props} />;
+    // Grade 1-2 reading
+    case "decode":
+      return <DecodeTask item={item} {...props} />;
+    case "phrase":
+      return <PhraseTask item={item} {...props} />;
+    case "question":
+      return <QuestionTask item={item} {...props} />;
+    case "rhyme":
+      return <RhymeTask item={item} {...props} />;
+    case "fit":
+      return <FitTask item={item} {...props} />;
+    case "order":
+      return <OrderTask item={item} {...props} />;
   }
 }
