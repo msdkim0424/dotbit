@@ -28,6 +28,8 @@ import {
   type SightWord,
   type Word,
 } from "./content.ts";
+// Grade 1-2 math
+import { SHAPE_COUSINS, SIDES, STORIES, ALL_SHAPES, FIRST_SHAPES, SIDED_SHAPES, nextHour, prevHour, timeText, type ShapeLook, type ShapeName } from "./contentMath2.ts";
 
 export type Strand = "math" | "read" | "write";
 export type SkillId =
@@ -38,7 +40,10 @@ export type SkillId =
   | "sounds-2" | "first-sound" | "first-letter" | "sounds-3" | "last-sound" | "read-word" | "sight-words"
   | "digraph" | "read-digraph" | "read-blend"
   // Writing
-  | "write-letter" | "write-letter-2" | "write-number";
+  | "write-letter" | "write-letter-2" | "write-number"
+  // Grade 1-2 math
+  | "doubles" | "add-20" | "take-20" | "missing-part" | "word-problem" | "tens-ones" | "compare-100"
+  | "skip-count" | "ten-more" | "shapes" | "clock" | "add-2digit" | "coins" | "take-2digit";
 
 /**
  * Each strand is one ladder, easiest first. Skills already saved on devices keep their names and their order
@@ -48,6 +53,9 @@ export const LADDERS: Record<Strand, SkillId[]> = {
   math: [
     "count", "subitize", "compare", "one-more", "one-less", "add-see", "count-20", "add-cover",
     "take-see", "bonds-5", "take-cover", "bonds-10", "make-ten",
+    // Grade 1-2 math
+    "doubles", "add-20", "take-20", "missing-part", "word-problem", "tens-ones", "compare-100",
+    "skip-count", "ten-more", "shapes", "clock", "add-2digit", "coins", "take-2digit",
   ],
   read: [
     "sounds-2", "first-sound", "first-letter", "sounds-3", "last-sound", "read-word", "sight-words",
@@ -75,7 +83,14 @@ export type Finding =
   | "whole-word" | "two-chunks" | "missed-sound" | "extra-sound" | "hears-end" | "hears-start" | "sound-mixup"
   | "mirror" | "letter-mixup" | "half-digraph" | "first-letter-only" | "end-only" | "picture-guess" | "word-flip"
   // Writing
-  | "starts-low" | "backwards" | "lost-path";
+  | "starts-low" | "backwards" | "lost-path"
+  // Grade 1-2 math. Right: started from the bigger number, used tens and ones.
+  | "bigger-first" | "tens-and-ones"
+  // Grade 1-2 math. Slips.
+  | "double-only" | "added-all" | "wrong-operation" | "smaller-from-bigger" | "reversed-digits"
+  | "counted-tens-as-ones" | "off-by-ten" | "looked-at-ones" | "counted-by-ones" | "wrong-step" | "changed-ones"
+  | "no-regroup" | "swapped-hands" | "between-hours" | "half-mixup" | "counted-coins" | "coin-mixup"
+  | "turned-shape" | "shape-mixup";
 
 export type Item =
   | { kind: "count"; skill: "count"; n: number }
@@ -101,7 +116,32 @@ export type Item =
   | { kind: "read"; skill: "read-word" | "read-digraph" | "read-blend"; word: Word; options: Word[] }
   /** Hear a word, find it written. */
   | { kind: "sight"; skill: "sight-words"; word: SightWord; options: string[] }
-  | { kind: "write"; skill: "write-letter" | "write-letter-2" | "write-number"; form: LetterForm; level: number };
+  | { kind: "write"; skill: "write-letter" | "write-letter-2" | "write-number"; form: LetterForm; level: number }
+  // Grade 1-2 math
+  /** A double (6 + 6) or a near double (6 + 7), shown as two rows that line up. */
+  | { kind: "double"; skill: "doubles"; a: number; b: number }
+  /** Adding within 20: put one number "in your head" (under the cup) and count on the other. */
+  | { kind: "add-20"; skill: "add-20"; a: number; b: number }
+  /** n in two ten frames, k go away. */
+  | { kind: "take-20"; skill: "take-20"; n: number; k: number }
+  /** a + ? = whole (or ? + a = whole when `first` is false). */
+  | { kind: "missing"; skill: "missing-part"; a: number; whole: number; first: boolean }
+  /** A short story the buddy reads: STORIES[story] with the numbers a and b. */
+  | { kind: "story"; skill: "word-problem"; story: number; a: number; b: number }
+  /** Ten sticks and ones: how many (from the options), or build the number. `jumbled`: ones drawn before the tens. */
+  | { kind: "place"; skill: "tens-ones"; n: number; build: boolean; jumbled: boolean; options: number[] }
+  | { kind: "compare-2d"; skill: "compare-100"; a: number; b: number; ask: "more" | "fewer"; blocks: boolean }
+  /** Counting by step: the numbers shown, then what comes next. */
+  | { kind: "skip"; skill: "skip-count"; step: 2 | 5 | 10; shown: number[]; options: number[] }
+  | { kind: "ten-more"; skill: "ten-more"; n: number; dir: 1 | -1; blocks: boolean; options: number[] }
+  | { kind: "add-2d"; skill: "add-2digit"; a: number; b: number; options: number[] }
+  | { kind: "take-2d"; skill: "take-2digit"; a: number; b: number; options: number[] }
+  /** Read the clock (choose a time), or `set` it by turning the knob. */
+  | { kind: "clock"; skill: "clock"; hour: number; half: boolean; set: boolean; options: string[] }
+  /** Coins in cents, in the order they are laid out. */
+  | { kind: "coins"; skill: "coins"; coins: number[]; options: number[] }
+  /** Find the shape with this name, or count its sides. */
+  | { kind: "shape"; skill: "shapes"; ask: "find" | "sides"; target: ShapeLook; options: ShapeLook[] };
 
 export function itemKey(item: Item): string {
   switch (item.kind) {
@@ -116,6 +156,10 @@ export function itemKey(item: Item): string {
     case "make-ten": return `make-ten:${item.a}+${item.b}`;
     case "write": return `${item.skill === "write-number" ? "number" : "write"}:${item.form.letter}`;
     case "sight": return `sight:${item.word.text}`;
+    // Grade 1-2 math
+    case "double": case "add-20": case "take-20": case "missing": case "story": case "place": case "compare-2d":
+    case "skip": case "ten-more": case "add-2d": case "take-2d": case "clock": case "coins": case "shape":
+      return math2Key(item);
     default: return `${item.skill}:${item.word.text}`;
   }
 }
@@ -144,11 +188,17 @@ export function answerOf(item: Item): number | string | null {
     case "read": return item.word.text;
     case "sight": return item.word.text;
     case "write": return null;
+    // Grade 1-2 math
+    case "double": case "add-20": case "take-20": case "missing": case "story": case "place": case "compare-2d":
+    case "skip": case "ten-more": case "add-2d": case "take-2d": case "clock": case "coins": case "shape":
+      return math2Answer(item);
   }
 }
 
 /** Number keys an item needs: up to 10, or up to 20 for the teens. */
 export function keysFor(item: Item): number {
+  // Grade 1-2 math
+  if (isMath2(item)) return math2Keys(item);
   if (item.kind === "teen" || item.kind === "make-ten" || (item.kind === "step" && item.show === "number")) return 20;
   const answer = answerOf(item);
   return typeof answer === "number" && answer > 10 ? 20 : 10;
@@ -769,6 +819,9 @@ function buildItem(skill: SkillId, level: number, rng: Rng): Item {
     }
     case "write-number":
       return { kind: "write", skill, form: pick(rng, NUMBERS.slice(0, [4, 7, NUMBERS.length][L])), level: L + 1 };
+    // Grade 1-2 math
+    default:
+      return buildMath2(skill, L, rng);
   }
 }
 
@@ -792,4 +845,529 @@ export function shouldAskToShow(d: Diagnosis, item: Item, state: SkillState | un
 
 export function dayNumber(date = new Date()): number {
   return Math.floor((date.getTime() - date.getTimezoneOffset() * 60000) / 86400000);
+}
+
+// ---------------------------------------------------------------------------
+// Grade 1-2 math
+// ---------------------------------------------------------------------------
+
+export const MATH2_KINDS = [
+  "double", "add-20", "take-20", "missing", "story", "place", "compare-2d", "skip", "ten-more", "add-2d", "take-2d",
+  "clock", "coins", "shape",
+] as const;
+export type Math2Item = Extract<Item, { kind: (typeof MATH2_KINDS)[number] }>;
+type Math2Skill = Math2Item["skill"];
+export const isMath2 = (item: Item): item is Math2Item => (MATH2_KINDS as readonly string[]).includes(item.kind);
+
+export const tensOf = (n: number) => Math.floor(n / 10);
+export const onesOf = (n: number) => n % 10;
+const sumOf = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+
+export function storyAnswer(item: Extract<Item, { kind: "story" }>): number {
+  const kind = STORIES[item.story].kind;
+  return kind === "join" || kind === "parts" ? item.a + item.b : item.a - item.b;
+}
+
+function math2Key(item: Math2Item): string {
+  switch (item.kind) {
+    case "double": return `doubles:${item.a}+${item.b}`;
+    case "add-20": return `add-20:${item.a}+${item.b}`;
+    case "take-20": return `take-20:${item.n}-${item.k}`;
+    case "missing": return `missing:${item.first ? `${item.a}+?` : `?+${item.a}`}=${item.whole}`;
+    case "story": return `story:${STORIES[item.story].id}:${item.a},${item.b}`;
+    case "place": return `tens-ones:${item.n}${item.build ? ":build" : ""}`;
+    case "compare-2d": return `compare-100:${item.a}-${item.b}:${item.ask}`;
+    case "skip": return `skip:${item.step}:${item.shown[0]}`;
+    case "ten-more": return `ten-more:${item.n}${item.dir > 0 ? "+" : "-"}`;
+    case "add-2d": return `add-2digit:${item.a}+${item.b}`;
+    case "take-2d": return `take-2digit:${item.a}-${item.b}`;
+    case "clock": return `clock:${timeText(item.hour, item.half)}${item.set ? ":set" : ""}`;
+    case "coins": return `coins:${[...item.coins].sort((x, y) => y - x).join(",")}`;
+    case "shape": {
+      const t = item.target;
+      return `shapes:${item.ask}:${t.name}:${t.turn}:${t.stretch}:${item.options.map((o) => o.name).sort().join(",")}`;
+    }
+  }
+}
+
+function math2Answer(item: Math2Item): number | string {
+  switch (item.kind) {
+    case "double":
+    case "add-20":
+    case "add-2d": return item.a + item.b;
+    case "take-20": return item.n - item.k;
+    case "missing": return item.whole - item.a;
+    case "story": return storyAnswer(item);
+    case "place": return item.n;
+    case "compare-2d": {
+      const bigger = item.a > item.b ? "a" : "b";
+      return item.ask === "more" ? bigger : bigger === "a" ? "b" : "a";
+    }
+    case "skip": return item.shown[item.shown.length - 1] + item.step;
+    case "ten-more": return item.n + 10 * item.dir;
+    case "take-2d": return item.a - item.b;
+    case "clock": return timeText(item.hour, item.half);
+    case "coins": return sumOf(item.coins);
+    case "shape": return item.ask === "find" ? item.target.name : SIDES[item.target.name];
+  }
+}
+
+/** Keypad tasks go up to 20; counting sides up to 10; the rest are chosen from options up to 100. */
+function math2Keys(item: Math2Item): number {
+  switch (item.kind) {
+    case "double": case "add-20": case "take-20": case "missing": case "story": return 20;
+    case "shape": return 10;
+    default: return 100;
+  }
+}
+
+/** A right answer and up to two wrong ones, each wrong one standing for one way of thinking. */
+function optionsOf(rng: Rng, right: number, wrong: (number | null)[], lo = 1, hi = 99): number[] {
+  const out = [right];
+  for (const x of [...wrong, right + 10, right - 10, right + 1, right - 1, right + 2]) {
+    if (out.length >= 3) break;
+    if (x !== null && x >= lo && x <= hi && !out.includes(x)) out.push(x);
+  }
+  return shuffle(rng, out);
+}
+
+const CANON = (name: ShapeName): ShapeLook => ({ name, turn: 0, stretch: 1 });
+/** Shapes drawn the way picture books don't: turned over, tipped, long and thin. */
+const ODD_LOOKS: Record<Exclude<ShapeName, "circle">, { turn: number; stretch: number }[]> = {
+  triangle: [{ turn: 180, stretch: 1 }, { turn: 0, stretch: 0.55 }, { turn: 25, stretch: 0.7 }],
+  square: [{ turn: 45, stretch: 1 }, { turn: 20, stretch: 1 }],
+  rectangle: [{ turn: 90, stretch: 0.55 }, { turn: 30, stretch: 0.5 }],
+  pentagon: [{ turn: 36, stretch: 1 }, { turn: 15, stretch: 1 }],
+  hexagon: [{ turn: 30, stretch: 1 }, { turn: 15, stretch: 1 }],
+};
+const isOdd = (look: ShapeLook) => look.turn % 360 !== 0 || look.stretch !== 1;
+
+function buildMath2(skill: Math2Skill, L: number, rng: Rng): Item {
+  switch (skill) {
+    case "doubles": {
+      const same = (a: number): Item => ({ kind: "double", skill, a, b: a });
+      const near = (a: number): Item => (rng() < 0.5 ? { kind: "double", skill, a, b: a + 1 } : { kind: "double", skill, a: a + 1, b: a });
+      if (L === 0) return same(between(rng, 1, 5));
+      if (L === 1) return rng() < 0.5 ? same(between(rng, 6, 10)) : near(between(rng, 2, 5));
+      return rng() < 0.25 ? same(between(rng, 6, 10)) : near(between(rng, 4, 9));
+    }
+    case "add-20": {
+      let small: number, big: number;
+      if (L === 2) {
+        do {
+          small = between(rng, 3, 7);
+          big = between(rng, small + 2, 9);
+        } while (small + big < 11);
+      } else {
+        small = between(rng, 2, L === 0 ? 4 : 5);
+        big = between(rng, Math.max(6, 11 - small), 9);
+      }
+      // Bigger first at the start; then the smaller one comes first, so starting from the bigger is a choice.
+      const smallFirst = L === 1 || (L === 0 ? rng() < 0.3 : rng() < 0.5);
+      return smallFirst ? { kind: "add-20", skill, a: small, b: big } : { kind: "add-20", skill, a: big, b: small };
+    }
+    case "take-20": {
+      if (L === 0) {
+        const n = between(rng, 11, 15);
+        return { kind: "take-20", skill, n, k: between(rng, 1, 3) };
+      }
+      if (L === 1 || rng() < 0.5) {
+        // Taking more than the loose ones: the ten has to be broken into.
+        const n = between(rng, 11, 18);
+        return { kind: "take-20", skill, n, k: between(rng, n - 10 + 1, 9) };
+      }
+      // Close together, like 15 take away 12: easier to count up than back.
+      const n = between(rng, 13, 19);
+      return { kind: "take-20", skill, n, k: n - between(rng, 1, 4) };
+    }
+    case "missing-part": {
+      const whole = between(rng, [4, 8, 11][L], [10, 15, 20][L]);
+      const a = L === 2 ? between(rng, 2, whole - 2) : between(rng, 1, whole - 1);
+      return { kind: "missing", skill, a, whole, first: L < 2 ? rng() < (L === 0 ? 1 : 0.7) : rng() < 0.5 };
+    }
+    case "word-problem": {
+      const pool = STORIES.map((x, i) => ({ x, i })).filter(({ x }) => x.level <= L + 1);
+      const newest = pool.filter(({ x }) => x.level === L + 1);
+      const { x: st, i: story } = rng() < 0.5 ? pick(rng, newest) : pick(rng, pool);
+      const max = [10, 15, 20][L];
+      let a: number, b: number;
+      if (st.kind === "join" || st.kind === "parts") {
+        a = between(rng, 2, max - 2);
+        b = between(rng, 1, Math.min(9, max - a));
+      } else if (st.kind === "separate") {
+        a = between(rng, 3, max);
+        b = between(rng, 1, Math.min(9, a - 1));
+      } else {
+        a = between(rng, 4, max);
+        b = between(rng, 2, a - 1);
+      }
+      return { kind: "story", skill, story, a, b };
+    }
+    case "tens-ones": {
+      const build = L === 2 && rng() < 0.65;
+      const n = build ? between(rng, 21, 99) : L === 0 ? between(rng, 11, 49) : between(rng, 20, 99);
+      const T = tensOf(n), O = onesOf(n);
+      const options = build ? [] : optionsOf(rng, n, [O !== 0 && O !== T ? O * 10 + T : null, T + O, n + 10 <= 99 ? n + 10 : n - 10]);
+      return { kind: "place", skill, n, build, jumbled: !build && L >= 1 && rng() < 0.5, options };
+    }
+    case "compare-100": {
+      let x: number, y: number;
+      const trap = () => {
+        const t1 = between(rng, 1, 8), t2 = between(rng, t1 + 1, 9);
+        const o2 = between(rng, 0, 8), o1 = between(rng, o2 + 1, 9);
+        // x is smaller but has the bigger ones digit.
+        return [t1 * 10 + o1, t2 * 10 + o2];
+      };
+      if (L === 0) {
+        const t1 = between(rng, 1, 8), t2 = between(rng, t1 + 1, 9);
+        const o1 = between(rng, 0, 9), o2 = rng() < 0.5 ? o1 : between(rng, 0, 9);
+        [x, y] = [t1 * 10 + o1, t2 * 10 + o2];
+      } else if (L === 1 || rng() < 0.5) {
+        [x, y] = trap();
+      } else {
+        const t = between(rng, 1, 8), o = between(rng, t + 1, 9);
+        [x, y] = [t * 10 + o, o * 10 + t];
+      }
+      const [a, b] = rng() < 0.5 ? [x, y] : [y, x];
+      return { kind: "compare-2d", skill, a, b, ask: L === 2 && rng() < 0.5 ? "fewer" : "more", blocks: L === 0 };
+    }
+    case "skip-count": {
+      let step: 2 | 5 | 10, start: number;
+      const r = rng();
+      if (L === 0) {
+        [step, start] = r < 0.5 ? [10, 10 * between(rng, 1, 6)] : [2, 2 * between(rng, 1, 6)];
+      } else if (L === 1) {
+        [step, start] = r < 0.45 ? [5, 5 * between(rng, 1, 16)] : r < 0.7 ? [10, 10 * between(rng, 0, 6)] : [2, 2 * between(rng, 5, 15)];
+      } else {
+        // Off the tens (13, 23, 33) and by twos from an odd number.
+        [step, start] = r < 0.45 ? [10, 10 * between(rng, 0, 6) + between(rng, 1, 9)] : r < 0.7 ? [5, 5 * between(rng, 2, 16)] : [2, 2 * between(rng, 0, 14) + 1];
+      }
+      const shown = [start, start + step, start + 2 * step];
+      const last = shown[2];
+      const other = step === 10 ? 5 : 10;
+      return { kind: "skip", skill, step, shown, options: optionsOf(rng, last + step, [last + 1, last + other], 1, 100) };
+    }
+    case "ten-more": {
+      const dir: 1 | -1 = L === 0 ? 1 : L === 1 ? -1 : rng() < 0.5 ? 1 : -1;
+      const n = dir > 0 ? between(rng, 11, 89) : between(rng, 20, 99);
+      const right = n + 10 * dir;
+      const away = n - 10 * dir;
+      return { kind: "ten-more", skill, n, dir, blocks: L < 2, options: optionsOf(rng, right, [n + dir, away >= 1 && away <= 99 ? away : n]) };
+    }
+    case "add-2digit": {
+      let a: number, b: number;
+      if (L === 0) {
+        a = between(rng, 21, 79);
+        if (onesOf(a) < 9 && rng() < 0.5) b = between(rng, 1, 9 - onesOf(a));
+        else b = 10 * between(rng, 1, Math.min(3, 9 - tensOf(a)));
+      } else if (L === 1) {
+        const ta = between(rng, 1, 7), tb = between(rng, 1, 8 - ta);
+        const oa = between(rng, 0, 8), ob = between(rng, 1, 9 - oa);
+        [a, b] = [ta * 10 + oa, tb * 10 + ob];
+      } else {
+        const ta = between(rng, 1, 7), tb = between(rng, 1, 8 - ta);
+        const oa = between(rng, 1, 9), ob = between(rng, Math.max(1, 10 - oa), 9);
+        [a, b] = [ta * 10 + oa, tb * 10 + ob];
+      }
+      const s = a + b;
+      const regroup = onesOf(a) + onesOf(b) >= 10;
+      const counted = tensOf(a) + onesOf(a) + tensOf(b) + onesOf(b);
+      return { kind: "add-2d", skill, a, b, options: optionsOf(rng, s, [regroup ? s - 10 : null, counted, s + 10 <= 99 ? s + 10 : s - 10]) };
+    }
+    case "take-2digit": {
+      let a: number, b: number;
+      if (L === 0) {
+        a = between(rng, 21, 99);
+        if (onesOf(a) >= 1 && rng() < 0.5) b = between(rng, 1, onesOf(a));
+        else b = 10 * between(rng, 1, tensOf(a) - 1);
+      } else if (L === 1) {
+        const ta = between(rng, 2, 9), oa = between(rng, 1, 9);
+        [a, b] = [ta * 10 + oa, between(rng, 1, ta - 1) * 10 + between(rng, 0, oa)];
+      } else {
+        const ta = between(rng, 2, 7), oa = between(rng, 0, 8);
+        [a, b] = [ta * 10 + oa, between(rng, 1, ta - 1) * 10 + between(rng, oa + 1, 9)];
+      }
+      const d = a - b;
+      const regroup = onesOf(b) > onesOf(a);
+      const flipped = (tensOf(a) - tensOf(b)) * 10 + Math.abs(onesOf(a) - onesOf(b));
+      return {
+        kind: "take-2d", skill, a, b,
+        options: optionsOf(rng, d, [regroup ? flipped : null, regroup ? d + 10 : null, a + b <= 99 ? a + b : null]),
+      };
+    }
+    case "clock": {
+      const hour = between(rng, 1, 12);
+      const set = L === 2 && rng() < 0.6;
+      const half = L === 0 ? false : L === 1 ? rng() < 0.6 : set ? rng() < 0.5 : true;
+      const right = timeText(hour, half);
+      const wrong = half
+        ? [timeText(nextHour(hour), true), hour !== 6 ? "6:00" : timeText(hour, false)]
+        : [hour !== 12 ? "12:00" : timeText(prevHour(hour), false), timeText(hour, true), timeText(nextHour(hour), false)];
+      const options = set ? [] : shuffle(rng, [right, ...wrong.filter((x, i, all) => x !== right && all.indexOf(x) === i).slice(0, 2)]);
+      return { kind: "clock", skill, hour, half, set, options };
+    }
+    case "coins": {
+      let coins: number[];
+      do {
+        const [d, n, p] =
+          L === 0 ? [between(rng, 1, 3), 0, between(rng, 1, 5)]
+          : L === 1 ? [between(rng, 0, 2), between(rng, 1, 3), between(rng, 0, 4)]
+          : [between(rng, 1, 4), between(rng, 1, 2), between(rng, 1, 4)];
+        coins = [...Array(d).fill(10), ...Array(n).fill(5), ...Array(p).fill(1)];
+      } while (sumOf(coins) < 11);
+      // At the top level the coins are left mixed up, so the biggest ones have to be found first.
+      if (L === 2) coins = shuffle(rng, coins);
+      const total = sumOf(coins);
+      const nickels = coins.filter((c) => c === 5).length;
+      const dimes = coins.filter((c) => c === 10).length;
+      return {
+        kind: "coins", skill, coins,
+        options: optionsOf(rng, total, [coins.length, nickels ? total + 5 * nickels : total - 5 * dimes, total - 1]),
+      };
+    }
+    case "shapes": {
+      if (L === 0) {
+        const [target, ...others] = shuffle(rng, FIRST_SHAPES);
+        return { kind: "shape", skill, ask: "find", target: CANON(target), options: shuffle(rng, [target, ...others.slice(0, 2)].map(CANON)) };
+      }
+      if (L === 1 || rng() < 0.4) {
+        const name = pick(rng, L === 1 ? SIDED_SHAPES.slice(0, 4) : SIDED_SHAPES) as Exclude<ShapeName, "circle">;
+        const look = L === 1 ? { name, turn: pick(rng, [0, 0, 15]), stretch: 1 } : { name, ...pick(rng, ODD_LOOKS[name]) };
+        return { kind: "shape", skill, ask: "sides", target: look, options: [] };
+      }
+      const name = pick(rng, ALL_SHAPES.filter((x) => x !== "circle")) as Exclude<ShapeName, "circle">;
+      const target: ShapeLook = { name, ...pick(rng, ODD_LOOKS[name]) };
+      const cousin = SHAPE_COUSINS[name];
+      const rest = shuffle(rng, ALL_SHAPES.filter((x) => x !== name && x !== cousin));
+      const others = cousin ? [cousin, rest[0]] : rest.slice(0, 2);
+      return { kind: "shape", skill, ask: "find", target, options: shuffle(rng, [target, ...others.map(CANON)]) };
+    }
+  }
+}
+
+// Findings. Each one names a way of thinking, so the buddy and the grown-up's note can say something useful.
+
+export function diagnoseDouble(item: Extract<Item, { kind: "double" }>, taps: Tap[], answer: number, ms: number): Diagnosis {
+  const { a, b } = item;
+  const sum = a + b;
+  const t = tapSummary(taps);
+  if (answer === sum) {
+    if (t.unique === 0) return { correct: true, finding: rightNoTouch(ms) };
+    return { correct: true, finding: t.unique >= sum ? "count-all" : "in-head" };
+  }
+  // 6 and 7 is 12 or 14: they knew a double and didn't fix it up for the extra one.
+  if (a !== b && (answer === 2 * Math.min(a, b) || answer === 2 * Math.max(a, b))) return { correct: false, finding: "double-only" };
+  if (t.unique < sum && (answer === a || answer === b)) return { correct: false, finding: "one-group" };
+  if (t.repeats > 0 && answer > sum) return { correct: false, finding: "double-count" };
+  if (t.unique > 0 && t.unique < sum && answer === t.unique) return { correct: false, finding: "skipped-one" };
+  if (t.unique === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: "off-by-one" };
+}
+
+/** `held`: the number they put under the cup to count on from, if they did. Taps: the other group's counters. */
+export function diagnoseAdd20(item: Extract<Item, { kind: "add-20" }>, held: "a" | "b" | null, taps: Tap[], answer: number, ms: number): Diagnosis {
+  const { a, b } = item;
+  const sum = a + b;
+  const t = tapSummary(taps);
+  const bigger = a >= b ? "a" : "b";
+  if (answer === sum) {
+    // Putting the bigger number in their head when it came second: the shortcut this rung is about.
+    if (held) return { correct: true, finding: held === bigger && bigger === "b" ? "bigger-first" : "count-on" };
+    if (t.unique === 0) return { correct: true, finding: rightNoTouch(ms) };
+    return { correct: true, finding: t.unique >= sum ? "count-all" : "in-head" };
+  }
+  if (held && answer === sum - 1) return { correct: false, finding: "recount-start" };
+  if (answer === a || answer === b) return { correct: false, finding: "one-group" };
+  if (t.repeats > 0 && answer > sum) return { correct: false, finding: "double-count" };
+  if (t.unique === 0 && !held && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: "off-by-one" };
+}
+
+/** `crossed`: how many they touched to take away before answering. */
+export function diagnoseTake20(item: Extract<Item, { kind: "take-20" }>, crossed: number, answer: number, ms: number): Diagnosis {
+  const { n, k } = item;
+  const left = n - k;
+  const ones = n - 10;
+  if (answer === left) return { correct: true, finding: crossed > 0 ? "count-all" : rightNoTouch(ms) };
+  if (answer === n + k) return { correct: false, finding: "wrong-way" };
+  if (answer === n) return { correct: false, finding: "no-change" };
+  if (answer === k) return { correct: false, finding: "counted-gone" };
+  // 14 take away 6: "6 take away 4 is 2", so 12. The smaller ones digit was taken from the bigger.
+  if (k > ones && answer === 10 + (k - ones)) return { correct: false, finding: "smaller-from-bigger" };
+  if (crossed === 0 && answer === left + 1) return { correct: false, finding: "count-back-start" };
+  if (crossed === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: Math.abs(answer - left) === 1 ? "off-by-one" : "guess" };
+}
+
+/** `filled`: empty spaces they touched to fill before answering. */
+export function diagnoseMissing(item: Extract<Item, { kind: "missing" }>, filled: number, answer: number, ms: number): Diagnosis {
+  const { a, whole } = item;
+  const missing = whole - a;
+  if (answer === missing) return { correct: true, finding: filled > 0 ? "count-all" : rightNoTouch(ms) };
+  if (answer === whole) return { correct: false, finding: "gave-whole" };
+  if (answer === a) return { correct: false, finding: "gave-part" };
+  // 3 + ? = 8 answered 11: both numbers they could see, added.
+  if (answer === a + whole) return { correct: false, finding: "added-all" };
+  if (filled === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: Math.abs(answer - missing) === 1 ? "off-by-one" : "guess" };
+}
+
+/** Taps: group "a" the first things in the story, group "b" the second. */
+export function diagnoseStory(item: Extract<Item, { kind: "story" }>, taps: Tap[], answer: number, ms: number): Diagnosis {
+  const { a, b } = item;
+  const kind = STORIES[item.story].kind;
+  const right = storyAnswer(item);
+  const t = tapSummary(taps);
+  if (answer === right) return { correct: true, finding: t.unique > 0 ? "count-all" : rightNoTouch(ms) };
+  // Added when the story took away (or compared), or took away when it put together.
+  const other = kind === "join" || kind === "parts" ? a - b : a + b;
+  if (answer === other && other > 0) return { correct: false, finding: "wrong-operation" };
+  if (kind === "separate" && answer === a) return { correct: false, finding: "no-change" };
+  if (kind === "separate" && answer === b) return { correct: false, finding: "counted-gone" };
+  if (answer === a || answer === b) return { correct: false, finding: "one-group" };
+  if (t.repeats > 0 && answer > right) return { correct: false, finding: "double-count" };
+  if (t.unique > 0 && answer < right && answer === t.unique) return { correct: false, finding: "skipped-one" };
+  if (t.unique === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: Math.abs(answer - right) === 1 ? "off-by-one" : "guess" };
+}
+
+/** A number chosen, or the tens and ones they built. `touched`: blocks touched to count them. */
+export function diagnosePlace(
+  item: Extract<Item, { kind: "place" }>,
+  answer: number | { tens: number; ones: number },
+  touched: number,
+  ms: number
+): Diagnosis {
+  const { n } = item;
+  const T = tensOf(n), O = onesOf(n);
+  const built = typeof answer === "number" ? null : answer;
+  const value = built ? built.tens * 10 + built.ones : (answer as number);
+  if (value === n) {
+    if (built) return { correct: true, finding: built.tens === T ? "tens-and-ones" : "count-all" };
+    return { correct: true, finding: touched > 0 ? "tens-and-ones" : rightNoTouch(ms) };
+  }
+  // 46 as 64: the right digits, the wrong places.
+  if (built ? built.tens === O && built.ones === T : O !== 0 && value === O * 10 + T) return { correct: false, finding: "reversed-digits" };
+  // 4 tens and 6 ones as 10: every stick counted as one.
+  if (built ? built.tens === 0 && built.ones === T + O : value === T + O) return { correct: false, finding: "counted-tens-as-ones" };
+  if (Math.abs(value - n) === 10) return { correct: false, finding: "off-by-ten" };
+  if (Math.abs(value - n) === 1) return { correct: false, finding: "off-by-one" };
+  return { correct: false, finding: "guess" };
+}
+
+export function diagnoseCompare2d(item: Extract<Item, { kind: "compare-2d" }>, picked: "a" | "b"): Diagnosis {
+  if (picked === math2Answer(item)) return { correct: true, finding: "knew-it" };
+  const mine = item[picked], theirs = item[picked === "a" ? "b" : "a"];
+  // 38 and 52: 8 is more than 2, but the tens decide.
+  const onesWin = item.ask === "more" ? onesOf(mine) > onesOf(theirs) : onesOf(mine) < onesOf(theirs);
+  if (onesWin) return { correct: false, finding: "looked-at-ones" };
+  if (item.ask === "fewer") return { correct: false, finding: "more-for-fewer" };
+  return { correct: false, finding: "guess" };
+}
+
+export function diagnoseSkip(item: Extract<Item, { kind: "skip" }>, picked: number): Diagnosis {
+  const last = item.shown[item.shown.length - 1];
+  if (picked === last + item.step) return { correct: true, finding: "knew-it" };
+  if (picked === last + 1) return { correct: false, finding: "counted-by-ones" };
+  if ([2, 5, 10].includes(picked - last)) return { correct: false, finding: "wrong-step" };
+  return { correct: false, finding: "guess" };
+}
+
+export function diagnoseTenMore(item: Extract<Item, { kind: "ten-more" }>, picked: number): Diagnosis {
+  const { n, dir } = item;
+  const right = n + 10 * dir;
+  if (picked === right) return { correct: true, finding: "knew-it" };
+  // 47 and ten more as 48: the ones changed instead of the tens.
+  if (picked === n + dir) return { correct: false, finding: "changed-ones" };
+  if (picked === n - 10 * dir) return { correct: false, finding: "wrong-way" };
+  if (picked === n) return { correct: false, finding: "no-change" };
+  return { correct: false, finding: Math.abs(picked - right) === 1 ? "off-by-one" : "guess" };
+}
+
+/** `combined`: pushed the two piles together. `traded`: swapped ten ones for a ten. */
+export function diagnoseAdd2d(
+  item: Extract<Item, { kind: "add-2d" }>,
+  picked: number,
+  did: { combined: boolean; traded: boolean },
+  ms: number
+): Diagnosis {
+  const { a, b } = item;
+  const s = a + b;
+  const regroup = onesOf(a) + onesOf(b) >= 10;
+  if (picked === s) {
+    if (did.traded) return { correct: true, finding: "used-ten" };
+    return { correct: true, finding: did.combined ? "tens-and-ones" : rightNoTouch(ms) };
+  }
+  // 38 + 25 as 53: 8 and 5 make 13, and the ten in 13 was dropped.
+  if (regroup && picked === s - 10) return { correct: false, finding: "no-regroup" };
+  if (picked === tensOf(a) + onesOf(a) + tensOf(b) + onesOf(b)) return { correct: false, finding: "counted-tens-as-ones" };
+  if (Math.abs(picked - s) === 10) return { correct: false, finding: "off-by-ten" };
+  if (Math.abs(picked - s) === 1) return { correct: false, finding: "off-by-one" };
+  return { correct: false, finding: "guess" };
+}
+
+/** `broke`: swapped a ten for ten ones. `crossed`: blocks taken away by touching them. */
+export function diagnoseTake2d(
+  item: Extract<Item, { kind: "take-2d" }>,
+  picked: number,
+  did: { broke: boolean; crossed: number },
+  ms: number
+): Diagnosis {
+  const { a, b } = item;
+  const d = a - b;
+  const regroup = onesOf(b) > onesOf(a);
+  if (picked === d) {
+    if (did.broke) return { correct: true, finding: "used-ten" };
+    return { correct: true, finding: did.crossed > 0 ? "tens-and-ones" : rightNoTouch(ms) };
+  }
+  // 52 − 17 as 45: "2 take away 7 is 5", the smaller ones digit taken from the bigger.
+  if (regroup && picked === (tensOf(a) - tensOf(b)) * 10 + Math.abs(onesOf(a) - onesOf(b))) return { correct: false, finding: "smaller-from-bigger" };
+  // A ten was broken into ones but still counted with the tens.
+  if (regroup && picked === d + 10) return { correct: false, finding: "no-regroup" };
+  if (picked === a + b) return { correct: false, finding: "wrong-way" };
+  if (picked === a) return { correct: false, finding: "no-change" };
+  if (Math.abs(picked - d) === 10) return { correct: false, finding: "off-by-ten" };
+  if (Math.abs(picked - d) === 1) return { correct: false, finding: "off-by-one" };
+  return { correct: false, finding: "guess" };
+}
+
+/** A time chosen ("4:30"), or the time they turned the clock to. */
+export function diagnoseClock(item: Extract<Item, { kind: "clock" }>, picked: string): Diagnosis {
+  const { hour, half } = item;
+  if (picked === timeText(hour, half)) return { correct: true, finding: "knew-it" };
+  const [h, m] = picked.split(":").map(Number);
+  const pHalf = m === 30;
+  const near = h === nextHour(hour) || h === prevHour(hour);
+  // Reading the long hand as the hour: 3 o'clock as 12, half past 4 as 6.
+  if (!item.set && !half && !pHalf && h === 12 && hour !== 12) return { correct: false, finding: "swapped-hands" };
+  if (!item.set && half && !pHalf && h === 6 && hour !== 6) return { correct: false, finding: "swapped-hands" };
+  // At half past 4 the short hand is between 4 and 5. Reading (or setting) the other number is the usual slip.
+  if (half && pHalf && (item.set ? near : h === nextHour(hour))) return { correct: false, finding: "between-hours" };
+  if (pHalf !== half && h === hour) return { correct: false, finding: "half-mixup" };
+  if (pHalf === half && near) return { correct: false, finding: "off-by-one" };
+  return { correct: false, finding: "guess" };
+}
+
+/** `touched`: coins touched while counting. */
+export function diagnoseCoins(item: Extract<Item, { kind: "coins" }>, picked: number, touched: number, ms: number): Diagnosis {
+  const total = sumOf(item.coins);
+  if (picked === total) return { correct: true, finding: touched > 0 ? "count-all" : rightNoTouch(ms) };
+  // One cent for every coin: counting coins, not money.
+  if (picked === item.coins.length) return { correct: false, finding: "counted-coins" };
+  const nickels = item.coins.filter((c) => c === 5).length;
+  const dimes = item.coins.filter((c) => c === 10).length;
+  if ((nickels && picked === total + 5 * nickels) || (dimes && picked === total - 5 * dimes)) return { correct: false, finding: "coin-mixup" };
+  if (item.coins.some((c) => picked === total - c)) return { correct: false, finding: "skipped-one" };
+  if (touched === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
+  return { correct: false, finding: Math.abs(picked - total) === 1 ? "off-by-one" : "guess" };
+}
+
+/** A shape chosen, or the number of sides with the sides they touched (group "a", index = side). */
+export function diagnoseShape(item: Extract<Item, { kind: "shape" }>, picked: ShapeLook | number, taps: Tap[], ms: number): Diagnosis {
+  if (typeof picked === "number") return diagnoseCount(SIDES[item.target.name], taps, picked, ms);
+  if (picked.name === item.target.name) return { correct: true, finding: "knew-it" };
+  // Passed over a triangle because it was upside down, or a square because it was tipped.
+  if (isOdd(item.target)) return { correct: false, finding: "turned-shape" };
+  if (SHAPE_COUSINS[item.target.name] === picked.name) return { correct: false, finding: "shape-mixup" };
+  return { correct: false, finding: "guess" };
 }

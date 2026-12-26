@@ -2,6 +2,9 @@
 // Child lines are written for the ear: one short idea each, and never the answer.
 
 import type { Finding, Item, LogEntry, SkillId } from "./engine.ts";
+// Grade 1-2 math
+import { isMath2, type Math2Item } from "./engine.ts";
+import { STORIES } from "./contentMath2.ts";
 
 const upper = (word: string) => word[0].toUpperCase() + word.slice(1);
 const listOf = (words: string[]) => `${words.slice(0, -1).join(", ")}, or ${words[words.length - 1]}`;
@@ -47,11 +50,34 @@ export function askLine(item: Item): string {
       return item.skill === "write-number"
         ? `Let's write the number ${item.form.word}. Start at the big dot.`
         : `Let's write the first letter of ${item.form.word}. Start at the big dot.`;
+    // Grade 1-2 math. Lines are short sentences that repeat, so the recorded voice can play them in pieces.
+    case "double":
+    case "add-20": return `${item.a} and ${item.b}. How many altogether?`;
+    case "take-20": return `There were ${item.n}. ${item.k} went away. How many are left?`;
+    case "missing": return `We have ${item.a}. How many more to make ${item.whole}?`;
+    case "story": {
+      const st = STORIES[item.story];
+      return `${st.start(item.a)} ${st.change(item.b)} ${st.question}`;
+    }
+    case "place": return item.build ? `Make ${item.n}. Use tens and ones.` : "How many can you see?";
+    case "compare-2d": return item.ask === "more" ? "Which number is bigger?" : "Which number is smaller?";
+    case "skip": return `Count by ${STEP_WORDS[item.step]}. ${item.shown.join(", ")}. What comes next?`;
+    case "ten-more": return `Here is ${item.n}. ${item.dir > 0 ? "What is ten more?" : "What is ten less?"}`;
+    case "add-2d": return `Here is ${item.a}. Add ${item.b}. How many altogether?`;
+    case "take-2d": return `Here is ${item.a}. Take away ${item.b}. How many are left?`;
+    case "clock":
+      if (!item.set) return "What time is it?";
+      return item.half ? `Turn the clock to half past ${item.hour}.` : `Turn the clock to ${item.hour} o'clock.`;
+    case "coins": return "How much money is this?";
+    case "shape": return item.ask === "find" ? `Which one is a ${item.target.name}?` : "How many sides does this shape have?";
   }
 }
 
 /** First wrong try: point at the thinking, not at the answer. */
 export function hintLine(finding: Finding, item: Item): string {
+  // Grade 1-2 math
+  const math2 = isMath2(item) ? math2Hint(finding, item) : null;
+  if (math2) return math2;
   switch (finding) {
     case "double-count": return "I think one got counted twice. Touch each one just once.";
     case "skipped-one": return "One is still waiting to be counted. Can you find it?";
@@ -126,6 +152,21 @@ export function togetherLine(item: Item): string {
     case "read": return "Let's sound it out together. Then you choose.";
     case "sight": return "Let's look at the letters together. Then you choose.";
     case "write": return "Watch me first. Then you try.";
+    // Grade 1-2 math
+    case "double": return "Let's line them up and count together. Then you tell me.";
+    case "add-20": return "Let's keep the bigger number in our head, and count on.";
+    case "take-20": return "Let's take them away together. Then you tell me.";
+    case "missing": return "Let's fill the empty spaces together. Then you tell me.";
+    case "story": return "Let's act it out together. Then you tell me.";
+    case "place": return item.build ? "Let's build it together. Tens first, then ones." : "Let's count the tens, then the ones.";
+    case "compare-2d": return "Let's look at the tens first. Then you choose.";
+    case "skip": return "Let's hop along together. Then you choose.";
+    case "ten-more": return "Watch the tens. Then you choose.";
+    case "add-2d": return "Let's put the tens together, then the ones. Then you choose.";
+    case "take-2d": return "Let's take them away together, ones first. Then you choose.";
+    case "clock": return item.set ? "Let's turn the clock together. Then you try." : "Let's look at the short hand together. Then you choose.";
+    case "coins": return "Let's count the money together, biggest coins first.";
+    case "shape": return item.ask === "find" ? "Let's count the sides together. Then you choose." : "Let's count the sides together. Then you tell me.";
   }
 }
 
@@ -139,6 +180,9 @@ export const PRAISE: Partial<Record<Finding, string[]>> = {
   "wrote-it": ["That's lovely writing.", "You wrote it!"],
   "saw-it": ["You saw it in a flash!", "Sharp eyes!"],
   "used-ten": ["You used the ten! That's a clever shortcut.", "Ten and some more. Smart thinking!"],
+  // Grade 1-2 math
+  "bigger-first": ["You started with the bigger number. Clever!", "Bigger number first. That's a smart shortcut."],
+  "tens-and-ones": ["Tens and ones. That's how big numbers work!", "You used the tens and the ones!"],
 };
 export const AFTER_HELP = ["You stuck with it. That's how brains grow.", "You fixed it yourself!"];
 
@@ -184,6 +228,21 @@ const SKILL_NAMES: Record<SkillId, string> = {
   "write-letter": "writing letters",
   "write-letter-2": "writing the trickier letters",
   "write-number": "writing numbers",
+  // Grade 1-2 math
+  doubles: "doubles and near doubles, like 6 + 6 and 6 + 7",
+  "add-20": "adding up to 20 by counting on from the bigger number",
+  "take-20": "taking away from numbers up to 20",
+  "missing-part": "finding the missing part, like 3 and how many more make 8",
+  "word-problem": "solving short story problems",
+  "tens-ones": "tens and ones in numbers up to 99",
+  "compare-100": "comparing numbers up to 99",
+  "skip-count": "counting by 2s, 5s and 10s",
+  "ten-more": "finding 10 more and 10 less",
+  shapes: "naming shapes and counting their sides",
+  clock: "telling the time to the hour and half hour",
+  "add-2digit": "adding bigger numbers with tens and ones",
+  coins: "counting pennies, nickels and dimes",
+  "take-2digit": "taking away bigger numbers with tens and ones",
 };
 
 const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
@@ -283,6 +342,83 @@ const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
     saw: "mixes up words made of the same letters, like “was” and “saw”",
     tryThis: "Write “was” and “saw” on two cards. Point at the first letter of each as you read them.",
   },
+  // Grade 1-2 math
+  "double-only": {
+    saw: "knows doubles like 6 + 6, but forgets the extra one in 6 + 7",
+    tryThis: "Ask “What's 5 + 5?” then “So what's 5 + 6?” and talk about the one extra.",
+  },
+  "added-all": {
+    saw: "adds both numbers when asked how many more are needed",
+    tryThis: "Put out 3 spoons and ask “How many more to make 8?” Add spoons one at a time until there are 8.",
+  },
+  "wrong-operation": {
+    saw: "sometimes adds when a story takes away, or takes away when it puts together",
+    tryThis: "Act out a story with toys: “4 cars, 2 drive away.” Ask “More or fewer now?” before counting.",
+  },
+  "smaller-from-bigger": {
+    saw: "takes the smaller ones digit from the bigger one, so 14 − 6 becomes 12",
+    tryThis: "Use 14 pennies as a ten and 4. To take away 6, swap the ten for ten pennies first.",
+  },
+  "reversed-digits": {
+    saw: "sometimes swaps the tens and the ones, so 46 becomes 64",
+    tryThis: "Bundle straws into tens with a hair tie. Make 46 together: 4 bundles, then 6 loose straws.",
+  },
+  "counted-tens-as-ones": {
+    saw: "counts a ten as just one",
+    tryThis: "Make a ten from 10 pennies in a stack. Ask “How many pennies in the stack?” before counting it as ten.",
+  },
+  "off-by-ten": {
+    saw: "lands ten away, usually one ten too many or too few",
+    tryThis: "Count bundles of ten straws together out loud: “ten, twenty, thirty”.",
+  },
+  "looked-at-ones": {
+    saw: "compares big numbers by the ones, so 38 seems bigger than 52",
+    tryThis: "Write two prices, like 38 and 52, and ask which costs more. Look at the tens first.",
+  },
+  "counted-by-ones": {
+    saw: "goes back to counting by ones when counting by 2s, 5s or 10s",
+    tryThis: "Count pairs of socks by twos: “2, 4, 6” while you match them up.",
+  },
+  "wrong-step": {
+    saw: "mixes up counting by 2s, 5s and 10s",
+    tryThis: "Count fingers on hands by fives together, then toes by tens.",
+  },
+  "changed-ones": {
+    saw: "changes the ones instead of the tens when adding or taking 10",
+    tryThis: "Start on 34 on a calendar or number chart and jump down a row to see 10 more.",
+  },
+  "no-regroup": {
+    saw: "forgets that ten ones make a new ten when adding or taking away bigger numbers",
+    tryThis: "With pennies and dimes, swap 10 pennies for one dime together and say “ten ones make a ten”.",
+  },
+  "swapped-hands": {
+    saw: "reads the long hand of the clock as the hour",
+    tryThis: "Point at a real clock together: “The short hand says the hour.”",
+  },
+  "between-hours": {
+    saw: "reads half past the hour as the next hour",
+    tryThis: "At half past, look at a clock together: the short hand has just gone past the hour.",
+  },
+  "half-mixup": {
+    saw: "mixes up o'clock and half past",
+    tryThis: "Look at a clock on the hour and on the half hour. Where is the long hand each time?",
+  },
+  "counted-coins": {
+    saw: "counts the coins instead of how much money they are worth",
+    tryThis: "Lay out 2 dimes and 3 pennies. Count “10, 20, 21, 22, 23” together.",
+  },
+  "coin-mixup": {
+    saw: "mixes up what nickels and dimes are worth",
+    tryThis: "Sort a handful of coins into pennies, nickels and dimes, and say what each is worth.",
+  },
+  "turned-shape": {
+    saw: "doesn't yet see a shape as the same when it is turned or stretched",
+    tryThis: "Cut a triangle from paper, turn it around and ask “Is it still a triangle?”",
+  },
+  "shape-mixup": {
+    saw: "mixes up shapes that look alike, like squares and rectangles",
+    tryThis: "Hunt for squares and rectangles at home and count their sides together.",
+  },
 };
 
 const NEXT_STEP: Record<SkillId, string> = {
@@ -312,6 +448,21 @@ const NEXT_STEP: Record<SkillId, string> = {
   "write-letter": "Ask them to write the first letter of their name for you.",
   "write-letter-2": "Write a letter from their name in big chalk letters outside, starting from the top.",
   "write-number": "Ask them to write how old they are, starting from the top.",
+  // Grade 1-2 math
+  doubles: "Ask doubles on the go: “What's 4 + 4? And 4 + 5?”",
+  "add-20": "Ask “What's 3 + 9?” and show how starting at 9 is quicker.",
+  "take-20": "With 15 grapes, eat 7. How many are left? Count back or count up to check.",
+  "missing-part": "Put out 5 spoons. How many more to make 9? Add them one at a time to check.",
+  "word-problem": "Tell a short story at dinner: “3 peas on your plate, I add 4.” How many now?",
+  "tens-ones": "Bundle straws in tens with hair ties and make a number together, like 36.",
+  "compare-100": "Compare two house numbers or prices: which is bigger? Look at the tens first.",
+  "skip-count": "Count by fives on your fingers together, or by tens up the stairs.",
+  "ten-more": "Ask “What's 10 more than 23?” and check with dimes or bundles of ten.",
+  shapes: "Go on a shape hunt at home: a square tile, a round plate, a triangle sign.",
+  clock: "Look at a clock together at bedtime and say the time.",
+  "add-2digit": "Add two prices together, like 24 + 13, with dimes and pennies.",
+  coins: "Count a handful of coins together, biggest coins first.",
+  "take-2digit": "With 45 pennies, spend 12. How many are left?",
 };
 
 export interface ParentNote {
@@ -365,4 +516,96 @@ export function parentNote(input: {
 
 export function noteAsText(note: ParentNote): string {
   return [note.headline, ...note.points.map((p) => `${p.label}: ${p.text}`)].join("\n");
+}
+
+// ---------------------------------------------------------------------------
+// Grade 1-2 math
+// ---------------------------------------------------------------------------
+
+const STEP_WORDS: Record<2 | 5 | 10, string> = { 2: "twos", 5: "fives", 10: "tens" };
+const OPTION_KINDS = new Set<Item["kind"]>(["place", "compare-2d", "skip", "ten-more", "add-2d", "take-2d", "clock", "coins"]);
+
+/** Hints for the grade 1-2 tasks. null: the general hint for that finding fits as it is. */
+function math2Hint(finding: Finding, item: Math2Item): string | null {
+  const story = item.kind === "story" ? STORIES[item.story].kind : null;
+  switch (finding) {
+    case "double-only": return "That's the double. But one row has one more. Look at the end.";
+    case "added-all": return "That's both numbers added. We already have some. How many more do we need?";
+    case "wrong-operation":
+      if (story === "separate") return "Some went away, so there are fewer now, not more.";
+      if (story === "compare") return "Not altogether. Line them up. How many extra does Mia have?";
+      return story === "parts" ? "We're putting both kinds together." : "More came, so now there are more, not fewer.";
+    case "smaller-from-bigger":
+      return item.kind === "take-2d"
+        ? "Careful with the ones. There aren't enough ones to take away, so break a ten first."
+        : "Careful. There aren't enough loose ones. Take some from the ten.";
+    case "reversed-digits": return "Those are the right numbers, but the wrong way round. The tens come first.";
+    case "counted-tens-as-ones": return "Each stick is a ten, not a one. Count the sticks by tens.";
+    case "off-by-ten":
+      return item.kind === "place" && item.build ? "Nearly. Check how many tens you used." : "Nearly. Count the tens again.";
+    case "looked-at-ones":
+      return item.kind === "compare-2d" && item.ask === "fewer"
+        ? "Look at the tens first. Fewer tens means a smaller number."
+        : "Look at the tens first. More tens means a bigger number.";
+    case "counted-by-ones": return "We're not counting by ones. Make the same jump again.";
+    case "wrong-step": return "Look at the jump between the numbers. Make the same jump again.";
+    case "changed-ones":
+      return item.kind === "ten-more" && item.dir < 0
+        ? "Ten less changes the tens, not the ones. Watch the sticks."
+        : "Ten more changes the tens, not the ones. Watch the sticks.";
+    case "no-regroup":
+      return item.kind === "take-2d" ? "You broke a ten, so there's one ten fewer now." : "Ten ones make a new ten. Don't forget it.";
+    case "swapped-hands": return "The short hand tells the hour. The long hand tells the minutes.";
+    case "between-hours":
+      return item.kind === "clock" && item.set
+        ? "At half past, the short hand is just past the hour. Turn it a little."
+        : "At half past, the short hand is between two numbers. It has just gone past the hour.";
+    case "half-mixup": return "Look at the long hand. At the top is o'clock. At the bottom is half past.";
+    case "counted-coins": return "Each coin is worth some cents. A dime is ten cents and a nickel is five.";
+    case "coin-mixup": return "Look again at each coin. A dime is small, but it's worth ten. A nickel is five.";
+    case "turned-shape": return "A shape can be turned or stretched and still be the same shape. Count its sides.";
+    case "shape-mixup":
+      return item.kind === "shape" && (item.target.name === "pentagon" || item.target.name === "hexagon")
+        ? "Count the sides. A pentagon has five and a hexagon has six."
+        : "A square has four sides that are all the same length.";
+    // General findings that need different words on these screens.
+    case "one-group":
+      if (item.kind === "double") return "That's one row. Put both rows together.";
+      if (item.kind === "add-20") return "That's one number. Now count on the other.";
+      return item.kind === "story" ? "That's one part of the story. Listen again." : null;
+    case "recount-start":
+      return item.kind === "add-20" ? "Nearly. The number in your head is already counted. Start on the next one." : null;
+    case "count-back-start":
+      return item.kind === "take-20" ? `Don't count ${item.n} itself. Say the next number down for each one that goes.` : null;
+    case "gave-whole": return item.kind === "missing" ? `${item.whole} is when it's full. How many more do we need?` : null;
+    case "no-change":
+      if (item.kind === "ten-more") return "That's the number we started with. Ten more or less changes it.";
+      return "That's how many there were at the start. Some went away.";
+    case "wrong-way":
+      if (item.kind === "ten-more") return item.dir > 0 ? "Ten more makes it bigger, not smaller." : "Ten less makes it smaller, not bigger.";
+      return "Some went away, so now there are fewer, not more.";
+    case "double-count":
+      return item.kind === "shape" ? "I think one side got counted twice. Touch each side just once." : null;
+    case "skipped-one":
+      if (item.kind === "shape") return "One side is still waiting to be counted. Can you find it?";
+      return item.kind === "coins" ? "One coin is still waiting to be counted. Touch each one." : null;
+    case "off-by-one":
+      if (item.kind === "shape") return "Ooh, close. Touch each side as you count.";
+      if (item.kind === "coins") return "Ooh, close. Touch each coin as you count.";
+      if (item.kind === "clock") return "Close. Look where the short hand points.";
+      if (item.kind === "missing") return "Ooh, close. Touch each empty space as you count.";
+      return OPTION_KINDS.has(item.kind) ? "Ooh, close. Check the ones again." : null;
+    case "guess":
+      if (item.kind === "clock") return "Look at the short hand first. Where is it pointing?";
+      if (item.kind === "coins") return "Touch each coin as you count. Start with the dimes.";
+      if (item.kind === "shape") return item.ask === "find" ? "Count the sides and corners. Then choose." : "Let's find out for sure. Touch each side and count.";
+      if (item.kind === "skip") return "Say the numbers out loud. What jump do they make?";
+      if (item.kind === "compare-2d") return "Let's look at the tens first.";
+      if (item.kind === "missing") return "Let's find out for sure. Fill the empty spaces first.";
+      if (item.kind === "take-20") return "Touch the ones that go away. Then count what's left.";
+      if (item.kind === "add-20") return "Try this. Touch a number to keep it in your head. Then count on.";
+      return OPTION_KINDS.has(item.kind) ? "Let's take a careful look at the tens and ones. Then choose." : null;
+    case "more-for-fewer": return "Smaller means not as many. Look again.";
+    default: return null;
+  }
 }

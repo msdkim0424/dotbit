@@ -8,7 +8,7 @@
 // look for "TASK SCREENS" below, and keep them in step. A dev run of /play reports any line that was spoken
 // without a clip (window.__dotbitVoice.misses), which is how a drift shows up.
 
-import { ALL_SKILLS, itemKey, makeItem, type Finding, type Item, type Rng } from "../../src/session/engine.ts";
+import { ALL_SKILLS, isMath2, itemKey, makeItem, type Finding, type Item, type Rng } from "../../src/session/engine.ts";
 import { AFTER_HELP, askLine, hintLine, line, PRAISE, togetherLine } from "../../src/session/lines.ts";
 import { ALL_WORDS, LETTERS, NUMBERS, SIGHT_WORDS } from "../../src/session/content.ts";
 import { listItemsOf, sentencesOf, type Speed } from "../../src/session/voicePieces.ts";
@@ -32,6 +32,12 @@ export const FINDINGS: Finding[] = [
   "whole-word", "two-chunks", "missed-sound", "extra-sound", "hears-end", "hears-start", "sound-mixup",
   "mirror", "letter-mixup", "half-digraph", "first-letter-only", "end-only", "picture-guess", "word-flip",
   "starts-low", "backwards", "lost-path",
+  // Grade 1-2 math
+  "bigger-first", "tens-and-ones",
+  "double-only", "added-all", "wrong-operation", "smaller-from-bigger", "reversed-digits",
+  "counted-tens-as-ones", "off-by-ten", "looked-at-ones", "counted-by-ones", "wrong-step", "changed-ones",
+  "no-regroup", "swapped-hands", "between-hours", "half-mixup", "counted-coins", "coin-mixup",
+  "turned-shape", "shape-mixup",
 ];
 
 function seeded(seed: number): Rng {
@@ -71,6 +77,10 @@ export function allLines(): Line[] {
         if (items) for (const x of items) add(x);
         else add(sentence);
       }
+    } else if (isMath2(item)) {
+      // Grade 1-2 math: "Here is 47. Add 25. How many altogether?" has thousands of number pairs, so it is
+      // recorded sentence by sentence ("Here is 47.", "Add 25.", "How many altogether?") and played in pieces.
+      for (const sentence of sentencesOf(askLine(item))) add(sentence);
     } else {
       add(askLine(item));
     }
@@ -94,6 +104,9 @@ export function allLines(): Line[] {
   ]) add(text);
   // Counting out loud (NumberTasks, MathTask): "1", "2", … said as numbers.
   for (let n = 0; n <= 20; n++) add(String(n));
+  // Grade 1-2 math (TASK SCREENS, MathTasks2): fixed lines, and numbers up to 100.
+  for (const text of MATH2_SCREEN_LINES) add(text);
+  for (let n = 21; n <= 100; n++) add(String(n));
   for (let n = 0; n <= 20; n++) {
     add(`One more makes ${n}.`);
     add(`One less makes ${n}.`);
@@ -108,6 +121,32 @@ export function allLines(): Line[] {
   for (const set of SIGHT_WORDS) for (const s of set) add(`${s.text}. As in: ${s.phrase}.`);
 
   return [...out.values()].sort((a, b) => (a.speed + a.text).localeCompare(b.speed + b.text));
+}
+
+// Grade 1-2 math
+/** Lines said by the grade 1-2 math screens themselves (MathTasks2.tsx). */
+const MATH2_SCREEN_LINES = [
+  "Look at the tens first.", "The tens are the same, so look at the ones.", "Ten ones make a ten.",
+  "Let's swap a ten for ten ones.", "The short hand points to the hour.",
+  "The long hand at the bottom means half past.", "The long hand at the top means o'clock.",
+];
+
+/**
+ * Grade 1-2 math: every line only those skills say. They were added after the last recording, so the clip check
+ * leaves them out until tools/voice/generate.ts is run again; until then they use the device voice.
+ */
+export function math2Lines(): Set<string> {
+  const out = new Set<string>();
+  const add = (text: string) => out.add(`normal|${text}`);
+  for (const item of allItems(1500).filter(isMath2)) {
+    for (const sentence of sentencesOf(askLine(item))) add(sentence);
+    add(togetherLine(item));
+    for (const f of FINDINGS) add(hintLine(f, item));
+  }
+  for (const list of [PRAISE["bigger-first"], PRAISE["tens-and-ones"]]) for (const praise of list ?? []) add(praise);
+  for (const text of MATH2_SCREEN_LINES) add(text);
+  for (let n = 21; n <= 100; n++) add(String(n));
+  return out;
 }
 
 /** Every single speech sound a word can be split into. */

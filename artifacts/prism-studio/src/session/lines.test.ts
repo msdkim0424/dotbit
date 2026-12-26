@@ -41,6 +41,21 @@ test("the buddy never says the answer", () => {
     match: ["hears-end", "hears-start", "sound-mixup"],
     sight: ["word-flip", "first-letter-only", "guess"],
     write: ["starts-low", "backwards", "lost-path"],
+    // Grade 1-2 math
+    double: ["double-only", "one-group", "double-count", "skipped-one", "off-by-one", "guess"],
+    "add-20": ["recount-start", "one-group", "double-count", "off-by-one", "guess"],
+    "take-20": ["wrong-way", "no-change", "counted-gone", "smaller-from-bigger", "count-back-start", "off-by-one", "guess"],
+    missing: ["gave-whole", "gave-part", "added-all", "off-by-one", "guess"],
+    story: ["wrong-operation", "no-change", "counted-gone", "one-group", "double-count", "skipped-one", "off-by-one", "guess"],
+    place: ["reversed-digits", "counted-tens-as-ones", "off-by-ten", "off-by-one", "guess"],
+    "compare-2d": ["looked-at-ones", "more-for-fewer", "guess"],
+    skip: ["counted-by-ones", "wrong-step", "guess"],
+    "ten-more": ["changed-ones", "wrong-way", "no-change", "off-by-one", "guess"],
+    "add-2d": ["no-regroup", "counted-tens-as-ones", "off-by-ten", "off-by-one", "guess"],
+    "take-2d": ["smaller-from-bigger", "no-regroup", "wrong-way", "no-change", "off-by-ten", "off-by-one", "guess"],
+    clock: ["swapped-hands", "between-hours", "half-mixup", "off-by-one", "guess"],
+    coins: ["counted-coins", "coin-mixup", "skipped-one", "off-by-one", "guess"],
+    shape: ["turned-shape", "shape-mixup", "double-count", "skipped-one", "off-by-one", "guess"],
   };
   for (const skill of ALL_SKILLS) for (let i = 0; i < 150; i++) {
     const item = makeItem(skill, 1 + (i % 3), []);
@@ -50,7 +65,7 @@ test("the buddy never says the answer", () => {
     if (item.kind === "read") assert.ok(!new RegExp(`\\b${item.word.text}\\b`).test(all), item.word.text);
     const answer = answerOf(item);
     // Numbers the question itself gives (5 in "5 were in the cup") may be said, even when they happen to equal the answer.
-    const given = item.kind === "take" ? [item.n, item.k] : item.kind === "step" ? [item.n] : item.kind === "bond" ? [item.whole] : [];
+    const given = item.kind === "take" ? [item.n, item.k] : item.kind === "step" ? [item.n] : item.kind === "bond" ? [item.whole] : math2Given(item);
     if (typeof answer === "number" && item.kind !== "sounds" && !given.includes(answer)) {
       assert.doesNotMatch(all, new RegExp(`\\b${answer}\\b`), `${skill}: ${all}`);
     }
@@ -69,3 +84,15 @@ test("every slip the engine can find has a hint, and the sticky ones have someth
   assert.match(text(note), /spread-out/);
   assert.match(text(note), /making a ten/);
 });
+
+// Grade 1-2 math: the numbers each question says out loud.
+function math2Given(item: Item): number[] {
+  switch (item.kind) {
+    case "double": case "add-20": case "story": case "add-2d": case "take-2d": return [item.a, item.b];
+    case "take-20": return [item.n, item.k];
+    case "missing": return [item.a, item.whole];
+    case "place": case "ten-more": return [item.n];
+    case "skip": return item.shown;
+    default: return [];
+  }
+}
