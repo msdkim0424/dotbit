@@ -240,8 +240,12 @@ async function state(page: Page) {
     .catch(() => null);
 }
 
-/** Traces one letter stroke-by-stroke with the mouse, in pen order (right) or starting from the wrong end (wrong). */
-async function write(page: Page, item: Item, right: boolean, root: Locator) {
+/**
+ * Traces one letter stroke-by-stroke with the mouse, in pen order (right) or starting from the wrong end (wrong).
+ * `backwards`: the wrong try slides the whole first stroke the wrong way instead of dabbing its end (round letters
+ * end where they start, so a dab there is not a wrong start).
+ */
+async function write(page: Page, item: Item, right: boolean, root: Locator, backwards = false) {
   const strokes: { x: number; y: number }[][] = await root.locator("svg[data-write]").evaluate((svg: SVGSVGElement, paths: string[]) => {
     const ctm = svg.getScreenCTM()!;
     return paths.map((d) => {
@@ -256,6 +260,14 @@ async function write(page: Page, item: Item, right: boolean, root: Locator) {
       });
     });
   }, item.form.strokes as string[]);
+  if (!right && backwards) {
+    const stroke = [...strokes[0]].reverse();
+    await page.mouse.move(stroke[0].x, stroke[0].y);
+    await page.mouse.down();
+    for (const p of stroke.slice(1)) await page.mouse.move(p.x, p.y);
+    await page.mouse.up();
+    return;
+  }
   if (!right) {
     // Put the pen down at the END of the first stroke and lift it: a "starts low" miss.
     const last = strokes[0].at(-1)!;
@@ -300,6 +312,71 @@ export async function answer(page: Page, item: Item, right: boolean, root: Locat
     case "write":
       await write(page, item, right, m);
       return;
+    // Grade 1-2 writing
+    case "capital":
+      await write(page, item, right, m, true);
+      return;
+    case "sound-letter": {
+      // Pick the letter (unless the buddy already showed it and the board is on the writing step), then write it.
+      const pick = m.locator("[data-answer]:not([disabled])");
+      if (await pick.count()) {
+        if (!right) {
+          await m.locator(`[data-answer]:not([data-answer="${item.form.letter}"]):not([disabled])`).first().click({ timeout: 3000 });
+          return;
+        }
+        await m.locator(`[data-answer="${item.form.letter}"]`).click({ timeout: 3000 });
+      }
+      await m.locator("svg[data-write]").waitFor({ timeout: 3000 });
+      await write(page, item, right, m, true);
+      return;
+    }
+    case "spell": {
+      if (item.lookMs) await m.locator('[data-look="covered"]').waitFor({ timeout: 15_000 });
+      // Clear what's there: filled boxes, or letters on the line.
+      for (const box of await m.locator("[data-box]:not([disabled])").all()) await box.click({ timeout: 3000 });
+      const back = m.locator('[aria-label="Take the last letter out"]:not([disabled])');
+      while (await back.count()) await back.click({ timeout: 3000 });
+      const chunks: string[] = item.boxes ? item.word.graphemes : item.word.text.split("");
+      let attempt = chunks;
+      if (!right) {
+        if (item.boxes) {
+          // A wrong tile in the first box.
+          const tiles: string[] = await m.locator("[data-tile]").evaluateAll((els) => els.map((e) => e.getAttribute("data-tile")!));
+          attempt = [tiles.find((t) => t !== chunks[0])!, ...chunks.slice(1)];
+        } else {
+          attempt = chunks.slice(0, -1); // the last letter left off
+        }
+      }
+      for (const c of attempt) await m.locator(`[data-tile="${c}"]:not([disabled])`).click({ timeout: 3000 });
+      if (!item.boxes) await m.locator("[data-done]:not([disabled])").click({ timeout: 3000 });
+      return;
+    }
+    case "build-sentence": {
+      for (const placed of await m.locator('[aria-label$="tap to take it back"]:not([disabled])').all()) await placed.click({ timeout: 3000 });
+      const words: string[] = [...item.words];
+      // Wrong: the first two words swapped.
+      if (!right) [words[0], words[1]] = [words[1], words[0]];
+      for (const w of words) await m.locator(`[data-tile="${w}"]:not([disabled])`).first().click({ timeout: 3000 });
+      return;
+    }
+    // Grade 1-2 math screens that are built, not picked
+    case "place": {
+      if (!item.build) break;
+      const tens = Math.floor(item.n / 10);
+      const ones = (item.n % 10) + (right ? 0 : 1);
+      for (let i = 0; i < tens; i++) await m.locator('[data-add="ten"]').click({ timeout: 3000 });
+      for (let i = 0; i < ones; i++) await m.locator('[data-add="one"]').click({ timeout: 3000 });
+      await m.locator('[data-answer="done"]:not([disabled])').click({ timeout: 3000 });
+      return;
+    }
+    case "clock": {
+      if (!item.set) break;
+      // The knob starts at 12:00 and turns half an hour a tap. Wrong: one hour too far.
+      const steps = ((item.hour % 12) * 60 + (item.half ? 30 : 0)) / 30 + (right ? 0 : 2);
+      for (let i = 0; i < steps; i++) await m.locator('[data-turn="forward"]').click({ timeout: 3000 });
+      await m.locator('[data-answer="done"]:not([disabled])').click({ timeout: 3000 });
+      return;
+    }
   }
   const key = await answerOf(page, item);
   if (key === null || key === undefined) throw new Error(`No answer key for item ${JSON.stringify(item)}`);
