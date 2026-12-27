@@ -1,7 +1,7 @@
-// Everything in FiveStudy Kids is made of beads. The ones children count, trace and string are craft beads with a hole:
-// bead.svg is only the light and shade of one, lit from the top left; the colour is whatever it is laid on. Pages use it
-// through the .bead class (index.css), canvases through paintBeads below, so they always match.
-// Where many beads make one picture they are small and solid. A crowd of holes is hard to look at, and it hides a face.
+// Everything in FiveStudy Kids is made of round, solid beads. bead.svg is only the light and shade of the ones children
+// count, trace and string, lit from the top left; the colour is whatever it is laid on. Pages use it through the .bead
+// class (index.css), canvases through paintBeads below, so they always match. Where many beads make one picture they are
+// smaller and close up. None has a hole: a dark middle looks like a staring eye, and a crowd of them is hard to look at.
 
 import beadUrl from "./bead.svg";
 
@@ -13,7 +13,7 @@ export interface Spot {
   /** Radius. */
   r: number;
   color: string;
-  /** A small solid bead that closes up with the ones around it, or a big smooth one. Left out: a craft bead with a hole. */
+  /** A small solid bead that closes up with the ones around it, or a big smooth one. Left out: a bead to count. */
   as?: "dot" | "ball";
   /** Part of a face, drawn flat on top of the beads. */
   draw?: Draw;

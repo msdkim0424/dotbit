@@ -64,16 +64,19 @@ cd e2e && npm test        # browsers, on a Mac: see e2e/README.md
 
 ## Still open
 
-- **Recorded voice for the newer lessons.** The 37 skills added on 2026-12-26 use the device's own voice.
-  `tools/voice/generate.ts` records them: 5,370 of the 7,106 lines are missing, about $3 going by the first run, and
-  about 75 MB of clips. It needs a Google key. Afterwards empty `RECORD_LATER` and drop the `math2Lines()` exclusion
-  in `voicePieces.test.ts`.
+- **The buddy's voice.** The 1,773 clips so far were made with the Gemini API. Its
+  [terms](https://ai.google.dev/gemini-api/terms#age-requirements) (March 23, 2026) rule out services "directed towards"
+  or "likely to be accessed by" people under 18. The app only plays finished files and never calls Google, so it isn't
+  clear the rule covers them, but don't record any more with it. Record all 7,106 lines with MOSS on our own GPU
+  instead (`tools/voice/source.ts`): Apache 2.0, about nine hours and $30 of AWS credits, about 100 MB of clips. Ask
+  Minsang first.
+  Until then the 37 skills added on 2026-12-26 use the device's own voice. Afterwards empty `RECORD_LATER` and drop the
+  `math2Lines()` exclusion in `voicePieces.test.ts`.
 - **A real child on a real iPad** has not tried the new lessons. Listen with the silent switch on, too.
 - **After the first publish:** check that the production database is in Singapore, as the privacy page says.
 - **Domain:** add `kids.fivestudy.com` in Replit's Domains, then the records it shows at the DNS host (name.com).
   `index.html` already names it as canonical and in the link preview.
 - Not built: measuring length, halves and quarters.
-- Later: error reporting, uptime, analytics that are safe for kids, an App Store wrapper, the owner's own speech model
-  in place of Gemini (`tools/voice/source.ts`).
+- Later: error reporting, uptime, analytics that are safe for kids, an App Store wrapper.
 
 Contact: support@fivestudy.com. Governing law: Republic of Korea. Privacy officer: Min Sang Kim.
