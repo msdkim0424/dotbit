@@ -50,6 +50,9 @@ clarity for a young child, and how it would wear after a hundred plays. Leda cam
 the steadiest of all; Vindemiatrix won two lines but sounded raspy on the third, and Puck drifted between
 sounding female and male.
 
+**Don't record more with Gemini.** Google's terms rule out apps for people under 18; see "The buddy's voice" in
+`docs/LAUNCH_PLAN.md`.
+
 The newer `gemini-3.8-flash-tts` is faster but read the style directions aloud ("Gently, kindly, I think…"),
 so it isn't used.
 
