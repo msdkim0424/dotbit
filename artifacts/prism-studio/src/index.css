@@ -178,7 +178,7 @@
   animation: shake 200ms ease-in-out 2;
 }
 
-/* A buddy that moves (beads/LiveBuddy.tsx): its box is 13 by 11 beads, and the canvas has room above for a jump. */
+/* A buddy that moves (beads/LiveBuddy.tsx): its box is 26 by 22 beads, and the canvas has room above for a jump. */
 .buddy {
   position: relative;
   display: block;

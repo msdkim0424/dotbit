@@ -57,7 +57,7 @@ database (`lib/db/src/schema/families.ts`), and sign-in emails through Resend.
 
 ```sh
 pnpm run typecheck
-cd artifacts/prism-studio && node --test 'src/session/*.test.ts' 'src/account/*.test.ts' 'src/parent/*.test.ts'
+cd artifacts/prism-studio && node --test 'src/**/*.test.ts'
 # API server, on a throwaway database (it empties every table): see the top of artifacts/api-server/test/api.test.mjs
 cd e2e && npm test        # browsers, on a Mac: see e2e/README.md
 ```

@@ -59,7 +59,7 @@ export function Bye({ child, played, greet, msLeft, onGreeted, onStairs, onNote 
         )}
       </div>
       <div className="stand">
-        <LiveBuddy species={child.buddy} mood={asleep ? "asleep" : "celebrating"} night />
+        <LiveBuddy species={child.buddy} mood={asleep ? "asleep" : "celebrating"} />
         <Hill />
       </div>
       <div className="on-hill"><HoldButton label="Grown-ups: press and hold" onDone={onNote} /></div>

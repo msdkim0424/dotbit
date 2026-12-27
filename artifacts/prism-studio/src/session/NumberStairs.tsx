@@ -2,7 +2,7 @@
 // stairs with a number on each. The right one holds. The wrong one falls apart, and that ends the climb.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { buddyBeads, isCalm, NIGHT_INK, SNUG } from "../beads/buddy";
+import { buddyBeads, isCalm, SNUG } from "../beads/buddy";
 import { paintBeads, type Spot } from "../beads/paint";
 import { climbDirections, createStairsQuestion, stairsLevel, type StairSide, type StairsQuestion } from "../lib/numberStairs";
 import { playGentleBoop, playHatchChime, playSuccessFanfare, playTapSound } from "../lib/sfx";
@@ -23,7 +23,7 @@ const SETTLE = 250;
 /** The keys at the end wait too, for a child who is still tapping. */
 const ARM = 600;
 
-// Sizes are in beads. The buddy is 13 wide and 11 high.
+// Sizes are in the beads of a stair. The buddy is 13 of them wide and 11 high; its own are half as big.
 const LANE = 13;
 const RISE = 5;
 const STAIR = 11;
@@ -113,13 +113,12 @@ function paint(ctx: CanvasRenderingContext2D, w: number, h: number, scale: numbe
   ctx.lineTo(w, h);
   ctx.fill();
 
-  const spots: Spot[] = [];
-  const put = (cx: number, cy: number, color: string, r = SNUG) => spots.push({ x: x(cx), y: y(cy), r: r * bead, color });
+  const stairs: Spot[] = [], buddy: Spot[] = [], confetti: Spot[] = [];
   const stair = (at: number, height: number, color: string, place?: (i: number, row: number) => [number, number]) => {
     for (let i = 0; i < STAIR; i++) {
       for (let row = 0; row < 2; row++) {
         const [dx, dy] = place?.(i, row) ?? [0, 0];
-        put(at * LANE - (STAIR - 1) / 2 + i + dx, -height * RISE + row + 0.5 + dy, color);
+        stairs.push({ x: x(at * LANE - (STAIR - 1) / 2 + i + dx), y: y(-height * RISE + row + 0.5 + dy), r: SNUG * bead, color, as: "dot" });
       }
     }
   };
@@ -146,13 +145,13 @@ function paint(ctx: CanvasRenderingContext2D, w: number, h: number, scale: numbe
   if (!(calm && move && !move.right)) {
     const feet = -(level + (move ? hop : 0)) * RISE - Math.sin(Math.PI * hop) * (calm ? 0 : 4) + drop - (cheering && beat % 4 < 2 ? 1 : 0);
     const left = (lane + step) * LANE - 6.5;
-    const face = { shut: beat % 26 === 25, talk: (cheering || falling) && beat % 2 === 0, look: { x: move ? to(move.side) : beat % 20 < 10 ? -1 : 1, y: -1 }, ink: NIGHT_INK };
-    for (const s of buddyBeads(species, left, feet - 11, 13, face)) put(s.x, falling ? 2 * feet - 11 - s.y : s.y, s.color);
+    const face = { shut: beat % 26 === 25, joy: cheering, talk: (cheering || falling) && beat % 2 === 0, look: { x: move ? to(move.side) : beat % 20 < 10 ? -1 : 1, y: -1 }, over: falling };
+    buddy.push(...buddyBeads(species, x(left), y(feet - 11), 13 * bead, face));
   }
   if (cheering) {
     const t = now - cheered;
     for (let i = 0; i < 34; i++) {
-      spots.push({
+      confetti.push({
         x: mix(i, 1) * w + Math.sin(t / 240 + i) * bead, y: ((mix(i, 2) + t / 1700) % 1) * (h + 40) - 20,
         r: bead * 0.5 * (1 - clamp((t - CHEER + 300) / 300)), color: CONFETTI[i % CONFETTI.length],
       });
@@ -160,7 +159,7 @@ function paint(ctx: CanvasRenderingContext2D, w: number, h: number, scale: numbe
   }
   // Beads come with their own shading, drawn at the canvas's real size.
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  paintBeads(ctx, spots.filter((s) => s.y > -bead && s.y < h + bead), scale);
+  for (const layer of [stairs, buddy, confetti]) paintBeads(ctx, layer.filter((s) => s.y > -bead && s.y < h + bead), scale);
   return !calm && (cheering || (!!move && since < FALL + 200) || now - asked < FOLLOW);
 }
 

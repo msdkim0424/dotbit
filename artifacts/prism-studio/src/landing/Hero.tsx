@@ -49,18 +49,18 @@ export function Hero() {
     };
     if (calm) return undo;
 
-    function follow(e: PointerEvent) {
-      if (e.pointerType !== "mouse") return;
-      const box = canvas.current!.getBoundingClientRect();
-      const p = { x: e.clientX - box.left, y: e.clientY - box.top };
-      beads.pointAt(p);
-      const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = stand.current!;
-      const look = { x: p.x < offsetLeft + offsetWidth / 2 ? -1 : 1, y: p.y < offsetTop + offsetHeight * 0.4 ? -1 : 1 };
-      if (look.x === face.current.look?.x && look.y === face.current.look?.y) return;
+    // It turns its face to the pointer.
+    const lookAt = (look: Face["look"]) => {
       face.current.look = look;
       beads.adjust(spots(), false);
+    };
+    function follow(e: PointerEvent) {
+      if (e.pointerType !== "mouse") return;
+      const { left, top, width, height } = stand.current!.getBoundingClientRect();
+      const turn = (far: number) => Math.max(-1, Math.min(1, far / (width * 0.6)));
+      lookAt({ x: turn(e.clientX - left - width / 2), y: turn(e.clientY - top - height * 0.6) });
     }
-    const leave = () => beads.pointAt(null);
+    const leave = () => lookAt(undefined);
     section.addEventListener("pointermove", follow);
     section.addEventListener("pointerleave", leave);
 
