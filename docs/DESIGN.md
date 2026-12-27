@@ -34,13 +34,15 @@ anything else in this file.
 **What a colour means.** White is for choosing or reading. Ink does something (yellow on the dark grounds). Yellow has
 just been touched, or is right. Red deletes. A wrong answer has no colour: it shakes and lets go.
 
-**Beads.** Everything drawn is beads, and only a bead has a shadow. There are two kinds:
+**Beads.** Everything drawn is beads, and only a bead has a shadow. They are round and solid, in two kinds:
 
-- **A craft bead with a hole** is for one thing at a time: to count, to trace, the night so far, the week. In CSS it is
-  `.bead`, on a canvas `beads/paint.ts`, and both use `beads/bead.svg`, so the light always comes from the top left.
-- **Small solid beads** are for many that make one shape: the buddies, the pictures, the stairs. 26 across, closed up so
-  nothing shows through (`as: "dot"` in `beads/paint.ts`). Never a crowd of holes: people told us it looked frightening,
-  and many are uneasy looking at clusters of holes.
+- **A bead to count** stands for one thing: to count, to trace, the night so far, the week. In CSS it is `.bead`, on a
+  canvas `beads/paint.ts`, and both use `beads/bead.svg`, so the light always comes from the top left.
+- **Small beads** make one shape together: the buddies, the pictures, the stairs. 26 across, closed up so nothing shows
+  through (`as: "dot"` in `beads/paint.ts`).
+
+No bead has a hole. The first ones did, and people told us the buddies looked frightening: a dark middle looks like a
+staring eye, and even [four-year-olds are uneasy looking at clusters of holes](https://www.nature.com/articles/s41598-023-29808-1).
 
 Don't bring in another style of drawing. Icons are Lucide, for controls only.
 

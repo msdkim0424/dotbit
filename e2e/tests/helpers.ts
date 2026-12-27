@@ -91,8 +91,10 @@ export async function audit(
   page: Page,
   { allowScrollY = true, root = "body" }: { allowScrollY?: boolean; root?: string } = {}
 ): Promise<AuditIssue[]> {
-  return page.evaluate(([allowY, rootSel]) => {
+  return page.evaluate(async ([allowY, rootSel]) => {
     const top = document.querySelector(rootSel as string) ?? document.body;
+    // Let anything still sliding arrive.
+    await Promise.allSettled(top.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition).map((a) => a.finished));
     const issues: { kind: string; detail: string }[] = [];
     const doc = rootSel === "body" ? document.documentElement : (top as HTMLElement);
     if (doc.scrollWidth > doc.clientWidth + 1) {
@@ -107,6 +109,8 @@ export async function audit(
       const r = el.getBoundingClientRect();
       const style = getComputedStyle(el);
       if (r.width === 0 || r.height === 0 || style.visibility === "hidden") continue;
+      // The quick look's lid is out of sight on purpose while the dots are up.
+      if (el.matches('[data-visible="true"] > .lid')) continue;
       if (r.width < 47.5 || r.height < 47.5) {
         issues.push({ kind: "small-target", detail: `"${label(el)}" is ${Math.round(r.width)}x${Math.round(r.height)}px` });
       }
