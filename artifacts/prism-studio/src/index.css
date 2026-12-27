@@ -7,8 +7,7 @@
   The accent colour follows the child's buddy via [data-buddy] on <html>.
 */
 @theme static {
-  --font-sans: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold",
-    ui-rounded, system-ui, sans-serif;
+  --font-sans: "Gabarito", "Hiragino Maru Gothic ProN", ui-rounded, system-ui, sans-serif;
 
   --color-ink: #1f1b45;
   --color-ink-2: #56527a;
@@ -88,7 +87,7 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--page);
+    background-color: var(--ground, var(--page));
     color: var(--color-ink);
     font-weight: 500;
     line-height: 1.5;
@@ -118,6 +117,16 @@
 }
 
 @layer components {
+  /* One craft bead: a round thing in any background-color, with bead.svg for its light and shade.
+     Set width and height to 1em, and font-size to the bead's size. */
+  .bead {
+    display: block;
+    border-radius: 50%;
+    background-image: url("./beads/bead.svg");
+    background-size: 100% 100%;
+    box-shadow: 0.13em 0.18em 0.2em -0.02em rgb(27 28 33 / 0.3);
+  }
+
   /* White work surface */
   .card {
     background: #fff;

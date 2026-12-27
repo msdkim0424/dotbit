@@ -24,17 +24,12 @@ export function BrandMark({ size = "1.4em", className = "" }: { size?: number | 
   );
 }
 
-/** "FiveStudy Kids": the mark, the parent brand's name, and "Kids" on a solid blue key. */
+/** "FiveStudy Kids": the mark and the name, set like FiveStudy's own. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span
-      className={`inline-flex items-center gap-[0.3em] text-[21px] sm:text-[24px] font-black leading-none tracking-tight text-ink whitespace-nowrap ${className}`}
-    >
-      <BrandMark className="mr-[0.1em]" />
-      <span>FiveStudy</span>
-      <span className="rounded-[0.6em] bg-brand px-[0.4em] pt-[0.22em] pb-[0.26em] text-[0.78em] text-white shadow-[0_3px_0_var(--color-brand-edge)]">
-        Kids
-      </span>
+    <span className={`inline-flex items-center gap-[0.4em] text-[21px] sm:text-[23px] font-extrabold leading-none tracking-tight whitespace-nowrap ${className}`}>
+      <BrandMark />
+      FiveStudy Kids
     </span>
   );
 }

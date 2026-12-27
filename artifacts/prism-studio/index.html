@@ -15,16 +15,16 @@
     <meta property="og:image" content="https://kids.fivestudy.com/opengraph.png" />
     <meta property="og:image:width" content="2400" />
     <meta property="og:image:height" content="1260" />
-    <meta property="og:image:alt" content="FiveStudy Kids: the four pixel buddies above an example nightly note for a parent" />
+    <meta property="og:image:alt" content="Ten minutes a night. Math, reading and writing for ages 4 to 8. A blue buddy made of beads stands on a hill." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="FiveStudy Kids: ten minutes a night of math, reading and writing" />
     <meta name="twitter:description" content="From the makers of FiveStudy. For ages 4 to 8, with a short note for you after every night. No ads, no AI chat, works offline." />
     <meta name="twitter:image" content="https://kids.fivestudy.com/opengraph.png" />
-    <meta name="twitter:image:alt" content="FiveStudy Kids: the four pixel buddies above an example nightly note for a parent" />
+    <meta name="twitter:image:alt" content="Ten minutes a night. Math, reading and writing for ages 4 to 8. A blue buddy made of beads stands on a hill." />
 
     <!-- Installable app -->
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#1d4ed8" />
+    <meta name="theme-color" content="#ffc233" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -36,15 +36,14 @@
     <meta name="format-detection" content="telephone=no" />
 
     <!-- Fonts are served from this site (public/fonts), so no request goes to an outside font service. -->
-    <link rel="preload" href="/fonts/mplus-rounded-1c-latin-800.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/mplus-rounded-1c-latin-900.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin />
     <style>
-      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 400; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-400.woff2") format("woff2"); }
-      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 500; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-500.woff2") format("woff2"); }
-      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 700; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-700.woff2") format("woff2"); }
-      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 800; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-800.woff2") format("woff2"); }
-      @font-face { font-family: "M PLUS Rounded 1c"; font-style: normal; font-weight: 900; font-display: swap; src: url("%BASE_URL%fonts/mplus-rounded-1c-latin-900.woff2") format("woff2"); }
+      @font-face { font-family: "Gabarito"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("%BASE_URL%fonts/gabarito-latin.woff2") format("woff2"); }
     </style>
+    <script>
+      // The first page's colour is there from the first paint, so nothing flashes before the app has loaded.
+      if (!/\/(play|parent|privacy|terms)\/?$/.test(location.pathname)) document.documentElement.style.setProperty("--ground", "#ffc233");
+    </script>
   </head>
   <body>
     <div id="root"></div>

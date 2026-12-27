@@ -44,7 +44,7 @@ for (const path of ["/", "/play", "/parent", "/privacy", "/terms"]) {
 test("offline after one visit to the landing page: /play opens, a child is set up, and the first puzzle plays", async ({ page, context }, info) => {
   const errors = watchErrors(page);
   await page.goto("/");
-  await expect(page.getByRole("link", { name: /Try tonight free/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Play" }).first()).toBeVisible();
   await workerReady(page);
 
   await context.setOffline(true);

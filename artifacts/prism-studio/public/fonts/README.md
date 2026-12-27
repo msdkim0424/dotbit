@@ -1,3 +1,3 @@
-M PLUS Rounded 1c, Latin subset, by the M+ Fonts Project and Coji Morishita.
-Licensed under the SIL Open Font License 1.1: https://openfontlicense.org
+Gabarito, Latin subset, by Naipe Foundry: the typeface of fivestudy.com.
+Licensed under the SIL Open Font License 1.1 (gabarito-OFL.txt).
 Served from here so no request goes to an outside font service.

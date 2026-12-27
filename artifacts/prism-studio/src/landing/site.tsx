@@ -8,38 +8,38 @@ export const href = (path: "" | "play" | "parent" | "privacy" | "terms") => `${b
 
 export function SiteHeader() {
   return (
-    <header className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-5 sm:pt-7 flex items-center justify-between gap-4">
-      <a href={href("")} aria-label="FiveStudy Kids home" className="rounded-xl inline-flex items-center min-h-12">
+    <header className="k-header">
+      <a href={href("")} aria-label="FiveStudy Kids home">
         <Wordmark />
       </a>
-      <a href={href("parent")} className="key key-white h-12 px-4 sm:px-5 text-[15px] sm:text-[16px] rounded-2xl whitespace-nowrap">
-        Parents sign in
-      </a>
+      <a href={href("parent")}>Parents</a>
     </header>
   );
 }
 
-/** FiveStudy, the parent brand's site, for older students. */
-export const FIVESTUDY_URL = "https://fivestudy.com";
+export const PlayLink = () => (
+  <a href={href("play")} className="k-play">
+    Play
+  </a>
+);
+
+/** The next section's ground, rising into this one. `side` puts the top of the hill under the hero's buddy. */
+export const Hill = ({ side = false }: { side?: boolean }) => (
+  <svg className={`k-hill ${side ? "k-hill-side" : ""}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 100Q50 -100 100 100Z" />
+    {side && <path d="M0 100V84C24 104 44 0 74 0 87 0 95 16 100 34V100Z" />}
+  </svg>
+);
 
 export function SiteFooter() {
   return (
-    <footer className="max-w-[1120px] mx-auto px-5 sm:px-8 pt-10 pb-12 flex flex-col sm:flex-row sm:items-center justify-between gap-5 text-[15px] font-bold text-ink-2">
-      <div className="flex flex-col gap-1">
-        <Wordmark className="!text-[20px]" />
-        <p className="text-[14px] text-ink-3">
-          Part of{" "}
-          <a className="inline-flex items-center min-h-12 underline underline-offset-4 hover:text-ink" href={FIVESTUDY_URL}>FiveStudy</a>,
-          {" "}study help for high school.
-        </p>
-      </div>
-      <nav aria-label="More" className="flex flex-wrap gap-x-4 gap-y-1">
-        <a className="inline-flex items-center justify-center min-h-12 min-w-12 underline-offset-4 hover:underline" href={href("play")}>Play</a>
-        <a className="inline-flex items-center justify-center min-h-12 min-w-12 underline-offset-4 hover:underline" href={href("parent")}>Parents</a>
-        <a className="inline-flex items-center justify-center min-h-12 min-w-12 underline-offset-4 hover:underline" href={href("privacy")}>Privacy</a>
-        <a className="inline-flex items-center justify-center min-h-12 min-w-12 underline-offset-4 hover:underline" href={href("terms")}>Terms</a>
+    <footer className="k-footer">
+      <a href="https://fivestudy.com">Part of FiveStudy</a>
+      <nav aria-label="More">
+        <a href={href("parent")}>Parents</a>
+        <a href={href("privacy")}>Privacy</a>
+        <a href={href("terms")}>Terms</a>
       </nav>
-      <p className="text-ink-3">© {new Date().getFullYear()} FiveStudy</p>
     </footer>
   );
 }

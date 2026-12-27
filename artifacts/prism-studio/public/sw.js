@@ -8,7 +8,7 @@
 
 // Cache names keep the old "dotbit-" prefix on purpose: it is internal, and activate() below only clears names
 // with that prefix. Bump VERSION to have pages and files fetched fresh once.
-const VERSION = "3";
+const VERSION = "4";
 const PAGES = `dotbit-pages-v${VERSION}`;
 const FILES = `dotbit-files-v${VERSION}`;
 const MAX_FILES = 250;
@@ -36,10 +36,7 @@ const PRECACHE_FILES = [
   "fivestudy-mark.webp",
   "icon-192.png",
   "apple-touch-icon.png",
-  "fonts/mplus-rounded-1c-latin-500.woff2",
-  "fonts/mplus-rounded-1c-latin-700.woff2",
-  "fonts/mplus-rounded-1c-latin-800.woff2",
-  "fonts/mplus-rounded-1c-latin-900.woff2",
+  "fonts/gabarito-latin.woff2",
 ].map(at);
 
 /**
