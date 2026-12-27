@@ -11,6 +11,7 @@
 // One line at a time: a new line always cuts off the one before it, and the cut-off line's promise resolves false.
 
 import { playTapSound, setSfxMuted, unlockSfx } from "../lib/sfx";
+import { pickVoice } from "./pickVoice";
 import { planClips, soundKey, speedOf } from "./voicePieces";
 import { askLine, togetherLine } from "./lines";
 import type { Item } from "./engine";
@@ -60,33 +61,13 @@ export const pause = wait;
 // Picking a voice
 // ---------------------------------------------------------------------------
 
-/** macOS and iOS novelty voices, and the robotic "Eloquence" set. Never for a child's buddy. */
-const NOVELTY =
-  /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley|Fred|Junior|Ralph|Kathy)\b/i;
-/** Warm, clear voices that ship on common devices, best first. */
-const LIKED = ["Ava", "Samantha", "Allison", "Susan", "Zoe", "Evan", "Nicky", "Joelle", "Google US English", "Aria", "Jenny", "Libby", "Sonia", "Karen", "Moira", "Tessa", "Serena", "Daniel"];
-
 let voices: SpeechSynthesisVoice[] = [];
 let chosen: SpeechSynthesisVoice | undefined;
 
-function score(v: SpeechSynthesisVoice): number {
-  if (NOVELTY.test(v.name)) return -100;
-  let s = 0;
-  if (v.lang === "en-US" || v.lang === "en_US") s += 30;
-  else if (/^en[-_](GB|AU|CA|IE|NZ)/i.test(v.lang)) s += 20;
-  else s += 5;
-  if (/premium|enhanced|neural|natural/i.test(v.name)) s += 25;
-  const liked = LIKED.findIndex((n) => v.name.includes(n));
-  if (liked >= 0) s += 20 - liked * 0.5;
-  // Network voices can fail offline and lag; a voice on the device starts at once.
-  if (v.localService) s += 6;
-  return s;
-}
-
 function refreshVoices() {
   if (!hasSpeech()) return;
-  voices = window.speechSynthesis.getVoices().filter((v) => /^en([-_]|$)/i.test(v.lang));
-  chosen = [...voices].sort((a, b) => score(b) - score(a))[0];
+  voices = window.speechSynthesis.getVoices();
+  chosen = pickVoice(voices);
 }
 
 if (hasSpeech()) {
@@ -100,6 +81,9 @@ export function currentVoice(): SpeechSynthesisVoice | undefined {
   if (!chosen) refreshVoices();
   return chosen;
 }
+
+/** The browser has voices, but every one it could use would send the words away to be spoken. */
+const onlyOnlineVoices = () => !currentVoice() && voices.length > 0;
 
 // ---------------------------------------------------------------------------
 // Unlocking audio
@@ -140,8 +124,8 @@ export async function say(text: string, { rate = 0.92 }: { rate?: number } = {})
     if (played !== "none") return played === "done" && mine === turn;
   }
   if (mine !== turn) return false;
-  // No sound, or a device that has shown it can't speak: give the child time to read the words instead.
-  if (muted || !hasSpeech() || speechWorks === false || document.hidden) {
+  // No sound, or a device that can't speak by itself: give the child time to read the words instead.
+  if (muted || !hasSpeech() || speechWorks === false || document.hidden || onlyOnlineVoices()) {
     await wait(Math.min(1400, speakingTime(text, rate) / 2.5));
     return mine === turn;
   }

@@ -19,9 +19,9 @@ const EXAMPLE_NOTE = {
 const FACTS = [
   { title: "For ages 4 to 8.", text: "The buddy reads everything out loud, so your child doesn't need to read yet." },
   { title: "Ten minutes a night.", text: "The session ends by itself, so bedtime stays bedtime." },
-  { title: "Math, reading and writing.", text: "Counting and adding, letter sounds and short words, and tracing letters." },
+  { title: "Math, reading and writing.", text: "From counting, letter sounds and tracing up to two-digit sums, short stories and spelling." },
   { title: "No ads, ever.", text: "And no trackers following your child around the internet." },
-  { title: "No AI chat with your child.", text: "The buddy only says lines we wrote and recorded ahead of time." },
+  { title: "No AI chat with your child.", text: "The buddy only says lines we wrote." },
   { title: "Works offline.", text: "After the first visit, tonight's ten minutes open without a connection." },
 ];
 
@@ -48,19 +48,19 @@ const STRANDS = [
     icon: Sigma,
     tone: "bg-sky-tint",
     title: "Numbers",
-    text: "Counting up to ten, adding two groups, and adding on when some are hidden under a cup.",
+    text: "Counting to ten first. Later, adding and taking away two-digit numbers, telling the time, coins and shapes.",
   },
   {
     icon: BookOpen,
     tone: "bg-coral-tint",
     title: "Sounds and reading",
-    text: "Hearing each sound in a word, matching first sounds to letters, then reading short words like sun and dog.",
+    text: "Hearing each sound in a word first. Later, reading words like sun and dog, then sentences and short stories.",
   },
   {
     icon: Pencil,
     tone: "bg-sun-tint",
     title: "Writing",
-    text: "Tracing letters with a finger, starting at the right place and going the right way.",
+    text: "Tracing letters with a finger first, starting in the right place. Later, spelling words and building sentences.",
   },
 ];
 
@@ -231,7 +231,7 @@ export default function Landing() {
                 <li><strong className="text-white">No account needed.</strong> Without one, your child's name and progress stay on this device and are never sent to us.</li>
                 <li><strong className="text-white">Sign in only if you want to.</strong> A parent account keeps progress in step across your devices, and you can delete it any time.</li>
                 <li><strong className="text-white">No ads, no trackers.</strong> Nothing is sold, and nothing follows your child around the internet.</li>
-                <li><strong className="text-white">Nothing listens.</strong> FiveStudy Kids never turns on the microphone or camera. The buddy's voice is recorded ahead of time and plays on your device.</li>
+                <li><strong className="text-white">Nothing listens.</strong> FiveStudy Kids never turns on the microphone or camera. The buddy talks through recordings or your device's own voice.</li>
               </ul>
               <a href={href("privacy")} className="self-start inline-flex items-center min-h-12 text-[17px] font-extrabold text-white underline underline-offset-4">
                 Read the privacy policy

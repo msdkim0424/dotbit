@@ -9,7 +9,7 @@ import {
   type Diagnosis, type Finding, type Item, type LogEntry, type Progress, type SkillId, type Strand,
 } from "./engine";
 import { AFTER_HELP, askLine, hintLine, line, noteAsText, parentNote, PRAISE, togetherLine, type ParentNote } from "./lines";
-// Straight from the store, not account/api: the session page shouldn't load the Supabase client to play.
+// Straight from the store, not account/api: the session page shouldn't load the account code to play.
 // (account/api re-exports these same functions.)
 import {
   addChild as addStoredChild, load, loadDevice, onDeviceChange, resolveId, setActiveChild, updateChild, viewOf,

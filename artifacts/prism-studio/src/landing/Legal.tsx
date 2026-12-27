@@ -1,9 +1,9 @@
-// Layout for the privacy policy and terms. Plain words first; the owner fills the [BRACKETED] parts.
+// Layout for the privacy policy and terms. Plain words first, and every sentence true of the app today.
 import React from "react";
 import { SiteFooter, SiteHeader, useTitle } from "./site";
 
 export const CONTACT = "support@fivestudy.com";
-export const UPDATED = "December 26, 2026";
+export const UPDATED = "December 27, 2026";
 // The same operator as FiveStudy (owner, December 26, 2026), copied from FiveStudy's
 // privacyPolicyContent.ts, which takes it from the certificate of business registration.
 export const OPERATOR =

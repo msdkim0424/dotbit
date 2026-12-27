@@ -37,7 +37,7 @@ export default function Privacy() {
         <p>Only a parent or guardian can create an account. We store:</p>
         <ul>
           <li>The parent's email address, so you can sign in.</li>
-          <li>For each child you add: the first name or nickname you choose, their buddy, and, if you give it, the year they were born (so puzzles fit their age).</li>
+          <li>For each child you add: the first name or nickname you choose, and their buddy.</li>
           <li>Their progress: puzzles tried, how they answered, which nights they played, and their nightly notes.</li>
         </ul>
         <p>
@@ -67,8 +67,9 @@ export default function Privacy() {
         <p>
           The buddy talks using short recordings that ship with FiveStudy Kids, or the voice built into your device. We make
           the recordings ahead of time from our own script, using Google's speech service; no child's name or
-          answers are ever sent to make them. Nothing your child says or does is recorded, and FiveStudy Kids never asks for
-          the microphone or camera.
+          answers are ever sent to make them. We only use voices that work on the device itself, so what the buddy says
+          to your child isn't sent anywhere. Nothing your child says or does is recorded, and FiveStudy Kids never asks
+          for the microphone or camera.
         </p>
       </Part>
 
@@ -108,11 +109,11 @@ export default function Privacy() {
           from our database straight away.
         </p>
         <p>
-          Our service providers store information outside Korea, in the United States: Replit (the app, our server
-          and its logs), Neon (the database: parent email, children's nicknames, progress and notes) and Resend (the
-          parent's email address, to send sign-in links). Information goes to them over an encrypted connection when
-          the app syncs or a link is sent. Replit and Neon keep it until you delete it; Resend keeps its record of
-          the emails it sent under its own terms.
+          Our service providers store information outside Korea. In Singapore: Replit (the app, our server and its
+          logs) and Neon (the database: parent email, children's nicknames, progress and notes). In the United
+          States: Resend (the parent's email address, to send sign-in emails). Information goes to them over an
+          encrypted connection when the app syncs or an email is sent. Replit and Neon keep it until you delete it;
+          Resend keeps its record of the emails it sent under its own terms.
         </p>
         <p>
           Person responsible for personal information (개인정보 보호책임자): Min Sang Kim, {CONTACT}.
