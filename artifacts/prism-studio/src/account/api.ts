@@ -56,8 +56,10 @@ const setAccount = (next: AccountState) => {
 
 onAccountChange((a) => {
   setAccount(a ? { status: "signed-in", email: a.email } : { status: "signed-out" });
+  if (!a) return;
+  setSignInAsked(null);
   // Signing in on this device: bring the family over.
-  if (a) scheduleSync(0);
+  scheduleSync(0);
 });
 
 /** The token of a sign-in link this page was opened with (/parent#signin=...), taken out of the address. */
@@ -73,7 +75,7 @@ function signInFromLink(): boolean {
   const token = takeSignInToken();
   if (!token) return false;
   setAccount({ status: "loading" });
-  completeSignIn(token).catch((err: unknown) => {
+  completeSignIn({ token }).catch((err: unknown) => {
     setAccount({ ...fromDevice(), error: err instanceof Error ? err.message : "That sign-in link didn't work." });
   });
   return true;
@@ -104,16 +106,51 @@ export function useAccount(): AccountState {
   return state;
 }
 
-/** Emails a sign-in link that opens /parent. No password. */
-export async function sendSignInLink(email: string): Promise<void> {
-  const clean = email.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new Error("That email address doesn't look right.");
+/** The address a sign-in email just went to: an iPad may restart the app while the parent reads it in Mail. */
+const ASKED_KEY = "dotbit:signin-asked:v1";
+/** As long as the emailed code works (api-server lib/auth.ts LINK_MINUTES). */
+const ASKED_MS = 20 * 60_000;
+
+/** The address waiting for its emailed code to be typed here, if one was asked for in the last 20 minutes. */
+export function signInAsked(now = Date.now()): string | null {
   try {
-    await requestSignInLink(clean);
+    const v = JSON.parse(globalThis.localStorage?.getItem(ASKED_KEY) ?? "null");
+    return v && typeof v.email === "string" && now - v.at >= 0 && now - v.at < ASKED_MS ? v.email : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Remembers the address a sign-in email went to, or forgets it (null). */
+export function setSignInAsked(email: string | null): void {
+  try {
+    if (email) globalThis.localStorage?.setItem(ASKED_KEY, JSON.stringify({ email, at: Date.now() }));
+    else globalThis.localStorage?.removeItem(ASKED_KEY);
+  } catch {
+    // Storage blocked: the page still remembers it while it is open.
+  }
+}
+
+async function reachable<T>(request: Promise<T>): Promise<T> {
+  try {
+    return await request;
   } catch (err) {
     if (err instanceof TypeError) throw new Error("Couldn't reach FiveStudy Kids. Check the internet connection and try again.");
     throw err;
   }
+}
+
+/** Emails a sign-in link that opens /parent, with a six-digit code to type instead. No password. */
+export async function sendSignInLink(email: string): Promise<void> {
+  const clean = email.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new Error("That email address doesn't look right.");
+  await reachable(requestSignInLink(clean));
+  setSignInAsked(clean);
+}
+
+/** Signs in with the code from the email. The way in for an app on the home screen, where links open in the browser. */
+export async function signInWithCode(email: string, code: string): Promise<void> {
+  await reachable(completeSignIn({ email, code }));
 }
 
 /**

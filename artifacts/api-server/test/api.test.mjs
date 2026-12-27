@@ -1,4 +1,4 @@
-// The API server end to end, against a real Postgres: sign-in by link, sessions, and the family routes
+// The API server end to end, against a real Postgres: sign-in by link or code, sessions, and the family routes
 // the app's sync uses. Runs the built server (pnpm run build first) on a throwaway database:
 //
 //   createdb fsk_test && DATABASE_URL=postgres:///fsk_test pnpm --filter db push-force
@@ -17,6 +17,7 @@ const BASE = `http://localhost:${PORT}/api`;
 let server;
 let db;
 const links = [];
+const codes = [];
 
 before(async () => {
   if (!DB) return;
@@ -33,10 +34,12 @@ before(async () => {
     buf += d;
     let i;
     while ((i = buf.indexOf("\n")) >= 0) {
-      const line = buf.slice(0, i);
+      const line = buf.slice(0, i).replace(/\x1b\[[0-9;]*m/g, "");
       buf = buf.slice(i + 1);
       const m = line.match(/(https?:\/\/[^"\s]+#signin=[A-Za-z0-9_-]+)/);
       if (m) links.push(m[1]);
+      const c = line.match(/\bcode: "(\d{6})"/);
+      if (c) codes.push(c[1]);
     }
   });
   for (let i = 0; i < 100; i++) {
@@ -82,6 +85,14 @@ async function signedIn(email) {
   return { b, id: v.body.id, link, token };
 }
 
+/** Asks for a sign-in email and returns the link's token and the code it carried (from the development log). */
+async function emailed(b, email) {
+  const before = codes.length;
+  assert.equal((await b("POST", "/auth/link", { email })).status, 200);
+  for (let i = 0; i < 50 && codes.length === before; i++) await new Promise((r) => setTimeout(r, 20));
+  return { token: new URL(links.at(-1)).hash.replace("#signin=", ""), code: codes.at(-1) };
+}
+
 const ids = {
   mina: "11111111-1111-4111-8111-111111111111",
   leo: "22222222-2222-4222-8222-222222222222",
@@ -98,6 +109,41 @@ test("a sign-in link opens /parent on this host, works once, and the cookie is H
   assert.equal(again.body.error.code, "link-expired");
   const { rows } = await db.query(`select token_hash from sign_in_links`);
   assert.equal(rows.some((r) => r.token_hash === token), false, "only hashes are stored");
+});
+
+test("the code in the same email signs in where the link can't reach: once, and only for its own address", { skip }, async () => {
+  const app = browser();
+  const { token, code } = await emailed(app, "Ipad@Example.test");
+  // Tapping the link opens the browser and signs in there. The app on the home screen still needs its code.
+  assert.equal((await browser()("POST", "/auth/verify", { token })).status, 200);
+  assert.equal((await app("POST", "/auth/verify", { email: "someone@example.test", code })).status, 400);
+  const v = await app("POST", "/auth/verify", { email: " ipad@example.test", code: `${code.slice(0, 3)} ${code.slice(3)}` });
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  assert.equal((await app("GET", "/auth/me")).body.email, "ipad@example.test");
+  const again = await browser()("POST", "/auth/verify", { email: "ipad@example.test", code });
+  assert.equal(again.status, 400);
+  assert.equal(again.body.error.code, "code-refused");
+  const { rows } = await db.query(`select code_hash from sign_in_links where email = 'ipad@example.test'`);
+  assert.equal(rows.every((r) => /^[0-9a-f]{64}$/.test(r.code_hash)), true, "only hashes are stored");
+
+  const late = await emailed(app, "late@example.test");
+  await db.query(`update sign_in_links set expires_at = now() - interval '1 second' where email = 'late@example.test'`);
+  assert.equal((await browser()("POST", "/auth/verify", { email: "late@example.test", code: late.code })).status, 400, "an old code");
+});
+
+test("guessing a code: five tries close it, even all at once, and the link still works", { skip }, async () => {
+  const email = "guess@example.test";
+  const b = browser();
+  const { token, code } = await emailed(b, email);
+  for (const odd of ["", "12345", "1234567", "abcdef", 123456, null, [code], { code }]) {
+    assert.equal((await b("POST", "/auth/verify", { email, code: odd })).status, 400);
+  }
+  const wrong = (n) => String((Number(code) + n) % 1_000_000).padStart(6, "0");
+  const tries = await Promise.all(Array.from({ length: 8 }, (_, i) => b("POST", "/auth/verify", { email, code: wrong(i + 1) })));
+  assert.equal(tries.every((t) => t.status === 400), true);
+  assert.deepEqual((await db.query(`select code_tries from sign_in_links where email = $1`, [email])).rows, [{ code_tries: 5 }]);
+  assert.equal((await b("POST", "/auth/verify", { email, code })).status, 400, "the right code, too late");
+  assert.equal((await b("POST", "/auth/verify", { token })).status, 200);
 });
 
 test("set-cookie flags", { skip }, async () => {
@@ -223,4 +269,28 @@ test("delete children, wipe, sign out, delete the account", { skip }, async () =
   assert.equal((await b("GET", "/auth/me")).status, 401);
   assert.equal((await db.query(`select 1 from parents where id = $1`, [id])).rowCount, 0);
   assert.equal((await db.query(`select 1 from parent_sessions where parent_id = $1`, [id])).rowCount, 0);
+});
+
+test("the database closes its connections, as it does while the published app sleeps: the server stays up and the next visit works", { skip }, async () => {
+  const { b, id } = await signedIn("sleepy@example.test");
+  const drop = async () =>
+    (await db.query(`select pg_terminate_backend(pid) from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid()`)).rowCount;
+  const leo = { id: "44444444-4444-4444-8444-444444444444", name: "Leo", buddy: "pip", profile_rev: 1 };
+  for (let round = 0; round < 3; round++) {
+    await Promise.all(Array.from({ length: 8 }, () => b("GET", "/family")));
+    assert.ok((await drop()) >= 4, "several idle connections were open");
+    // At once, while dead connections may still be in the pool: two reads and a transaction.
+    const next = await Promise.all([b("GET", "/auth/me"), b("GET", "/family"), b("POST", "/family/children", { rows: [leo] })]);
+    assert.deepEqual(next.map((r) => r.status), [200, 200, 200], `round ${round}`);
+  }
+  // In the middle of a transaction: hold the parent's row so the write waits inside its own, then cut it off.
+  await db.query("begin");
+  await db.query(`select id from parents where id = $1 for update`, [id]);
+  const waiting = b("POST", "/family/children", { rows: [{ ...leo, name: "Leo B", profile_rev: 2 }] });
+  await new Promise((r) => setTimeout(r, 250));
+  await drop();
+  await db.query("commit");
+  assert.equal((await waiting).status, 200);
+  assert.deepEqual((await b("GET", "/family")).body.children, [{ ...leo, name: "Leo B", profile_rev: 2 }]);
+  assert.equal(server.exitCode, null);
 });

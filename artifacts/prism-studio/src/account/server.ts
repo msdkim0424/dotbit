@@ -132,16 +132,16 @@ export async function refreshAccount(): Promise<Account | null> {
   return currentAccount();
 }
 
-/** Emails a sign-in link that opens /parent. Throws an Error with a message for the parent. */
+/** Emails a sign-in link that opens /parent, with a code to type instead. Throws an Error with a message for the parent. */
 export async function requestSignInLink(email: string): Promise<void> {
   const r = await call("POST", "/auth/link", { email });
   if (r.error) throw new Error(r.error.message || "Couldn't send the link. Please try again.");
 }
 
-/** Uses the token from a sign-in link. Throws an Error with a message for the parent. */
-export async function completeSignIn(token: string): Promise<Account> {
-  const r = await call<Account>("POST", "/auth/verify", { token });
-  if (r.error) throw new Error(r.error.message || "That sign-in link didn't work. Please ask for a new one.");
+/** Uses what came in the email: the link's token, or the address and the code typed. Throws an Error with a message for the parent. */
+export async function completeSignIn(proof: { token: string } | { email: string; code: string }): Promise<Account> {
+  const r = await call<Account>("POST", "/auth/verify", proof);
+  if (r.error) throw new Error(r.error.message || "That didn't sign you in. Please ask for a new link.");
   const account = { id: r.data.id, email: r.data.email };
   setAccount(account);
   return account;

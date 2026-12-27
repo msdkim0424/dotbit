@@ -1,8 +1,8 @@
 // Sign-in emails, sent through Resend using the Replit connector (as FiveStudy does). Connect Resend to
 // this Repl under Integrations; the connector's from address is used.
 //
-// Outside production, if Resend isn't connected, the link is written to the server log instead so
-// sign-in can be tried in development.
+// Outside production, if Resend isn't connected, the link and code are written to the server log instead
+// so sign-in can be tried in development.
 import { Resend } from "resend";
 import { logger } from "./logger";
 
@@ -27,27 +27,32 @@ async function credentials(): Promise<{ apiKey: string; from: string } | null> {
 
 export class EmailNotSetUp extends Error {}
 
-export async function sendSignInEmail(to: string, link: string, minutes: number): Promise<void> {
+export async function sendSignInEmail(to: string, { link, code, minutes }: { link: string; code: string; minutes: number }): Promise<void> {
   const creds = await credentials();
   if (!creds) {
     if (process.env.NODE_ENV !== "production") {
-      logger.warn({ link }, "Resend isn't connected: sign-in link written here instead of emailed (development only)");
+      logger.warn({ link, code }, "Resend isn't connected: sign-in link written here instead of emailed (development only)");
       return;
     }
     throw new EmailNotSetUp("Resend isn't connected to this app.");
   }
+  const typed = `${code.slice(0, 3)} ${code.slice(3)}`;
   const text = [
     "Here is your link to sign in to FiveStudy Kids:",
     "",
     link,
     "",
-    `It works once, for the next ${minutes} minutes.`,
-    "If you didn't ask for it, you can ignore this email.",
+    `Or type this code in the app: ${typed}`,
+    "",
+    `Each works once, for the next ${minutes} minutes.`,
+    "If you didn't ask for this, you can ignore this email.",
   ].join("\n");
   const html = `<div style="font-family:system-ui,sans-serif;font-size:17px;line-height:1.5;color:#0f172a">
 <p>Here is your link to sign in to FiveStudy Kids.</p>
 <p><a href="${link}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700">Sign in to FiveStudy Kids</a></p>
-<p style="color:#475569;font-size:15px">It works once, for the next ${minutes} minutes. If you didn't ask for it, you can ignore this email.</p>
+<p>Or type this code in the app:</p>
+<p style="font-size:30px;font-weight:800;letter-spacing:3px;margin:0">${typed}</p>
+<p style="color:#475569;font-size:15px">Each works once, for the next ${minutes} minutes. If you didn't ask for this, you can ignore this email.</p>
 </div>`;
   const { error } = await new Resend(creds.apiKey).emails.send({
     from: creds.from,

@@ -14,7 +14,7 @@
 import { Router, type IRouter } from "express";
 import type { PoolClient } from "pg";
 import { z } from "zod";
-import { pool } from "@workspace/db";
+import { pool, query, reconnecting } from "@workspace/db";
 import { requireParent } from "../lib/auth";
 
 const router: IRouter = Router();
@@ -58,20 +58,22 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   return r.data;
 }
 
-async function inTransaction<T>(fn: (c: PoolClient) => Promise<T>): Promise<T> {
-  const c = await pool.connect();
-  try {
-    await c.query("begin");
-    const out = await fn(c);
-    await c.query("commit");
-    return out;
-  } catch (err) {
-    await c.query("rollback").catch(() => {});
-    throw err;
-  } finally {
-    c.release();
-  }
-}
+/** Every write below is safe to repeat (stamps, "do nothing" on what is known), so a lost connection starts it over. */
+const inTransaction = <T>(fn: (c: PoolClient) => Promise<T>): Promise<T> =>
+  reconnecting(async () => {
+    const c = await pool.connect();
+    try {
+      await c.query("begin");
+      const out = await fn(c);
+      await c.query("commit");
+      return out;
+    } catch (err) {
+      await c.query("rollback").catch(() => {});
+      throw err;
+    } finally {
+      c.release();
+    }
+  });
 
 /** Every child id must be one of this parent's children. */
 async function ownChildren(c: PoolClient, parentId: string, ids: string[]): Promise<void> {
@@ -90,10 +92,10 @@ router.get("/family", async (req, res, next) => {
     const since = Math.max(0, Math.min(99_999, Number(req.query.since) || 0));
     const notes = Math.max(1, Math.min(2000, Number(req.query.notes) || 1000));
     const [kids, progress, nights, noteRows] = await Promise.all([
-      pool.query(`select id, name, buddy, profile_rev from children where parent_id = $1`, [parentId]),
-      pool.query(`select child_id, progress, revs from child_progress where parent_id = $1`, [parentId]),
-      pool.query(`select child_id, day from child_nights where parent_id = $1 and day >= $2`, [parentId, since]),
-      pool.query(
+      query(`select id, name, buddy, profile_rev from children where parent_id = $1`, [parentId]),
+      query(`select child_id, progress, revs from child_progress where parent_id = $1`, [parentId]),
+      query(`select child_id, day from child_nights where parent_id = $1 and day >= $2`, [parentId, since]),
+      query(
         `select child_id, day, ended_at, headline, points from child_notes where parent_id = $1
           order by ended_at desc limit $2`,
         [parentId, notes],
@@ -149,7 +151,7 @@ router.post("/family/children", async (req, res, next) => {
 router.post("/family/children/delete", async (req, res, next) => {
   try {
     const ids = parse(z.array(uuid).max(500), req.body?.ids);
-    if (ids.length) await pool.query(`delete from children where parent_id = $1 and id = any($2::uuid[])`, [req.parent!.id, ids]);
+    if (ids.length) await query(`delete from children where parent_id = $1 and id = any($2::uuid[])`, [req.parent!.id, ids]);
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -236,7 +238,7 @@ router.post("/family/notes", async (req, res, next) => {
 
 router.post("/family/wipe", async (req, res, next) => {
   try {
-    await pool.query(`delete from children where parent_id = $1`, [req.parent!.id]);
+    await query(`delete from children where parent_id = $1`, [req.parent!.id]);
     res.json({ ok: true });
   } catch (err) {
     next(err);

@@ -1,14 +1,17 @@
-// Parent sign-in: an emailed single-use link, then a session cookie.
+// Parent sign-in: an emailed single-use link or code, then a session cookie.
 //
 // The link carries a random token in the URL fragment (/parent#signin=...), so it never reaches a
 // server log, and the page sends it here by POST, so a mail scanner that opens links can't use it up.
-// Only SHA-256 hashes of tokens are stored. The cookie is HttpOnly, SameSite=Lax and scoped to /api.
-import { createHash, randomBytes } from "node:crypto";
+// The same email carries a six-digit code, for the app on a home screen and for reading the email on
+// another device. Only SHA-256 hashes are stored. The cookie is HttpOnly, SameSite=Lax and scoped to /api.
+import { createHash, randomBytes, randomInt } from "node:crypto";
 import type { NextFunction, Request, Response } from "express";
-import { pool } from "@workspace/db";
+import { query } from "@workspace/db";
 
 export const COOKIE = "fsk_session";
 export const LINK_MINUTES = 20;
+/** Codes that may be typed against one email before it closes. At 5 emails an hour, a guesser gets 25 tries in a million. */
+export const CODE_TRIES = 5;
 export const SESSION_DAYS = 60;
 /** A session with less than this left is extended on use. */
 const RENEW_DAYS = 30;
@@ -16,6 +19,8 @@ const DAY_MS = 86_400_000;
 
 export const newToken = () => randomBytes(32).toString("base64url");
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+export const newCode = () => String(randomInt(1_000_000)).padStart(6, "0");
+export const hashCode = (email: string, code: string) => hashToken(`${email} ${code}`);
 
 export interface Parent {
   id: string;
@@ -53,8 +58,9 @@ export function clearSessionCookie(res: Response): void {
 /** Starts a session for this parent and sets its cookie. */
 export async function startSession(res: Response, parentId: string): Promise<void> {
   const token = newToken();
-  await pool.query(
-    `insert into parent_sessions (token_hash, parent_id, expires_at) values ($1, $2, now() + make_interval(days => $3))`,
+  await query(
+    `insert into parent_sessions (token_hash, parent_id, expires_at) values ($1, $2, now() + make_interval(days => $3))
+     on conflict (token_hash) do nothing`,
     [hashToken(token), parentId, SESSION_DAYS],
   );
   setSessionCookie(res, token);
@@ -65,7 +71,7 @@ export async function sessionParent(req: Request, res: Response): Promise<Parent
   const token = req.cookies?.[COOKIE];
   if (typeof token !== "string" || !token || token.length > 200) return null;
   const hash = hashToken(token);
-  const { rows } = await pool.query<{ id: string; email: string; expires_at: Date }>(
+  const { rows } = await query<{ id: string; email: string; expires_at: Date }>(
     `select p.id, p.email, s.expires_at
        from parent_sessions s join parents p on p.id = s.parent_id
       where s.token_hash = $1 and s.expires_at > now()`,
@@ -74,7 +80,7 @@ export async function sessionParent(req: Request, res: Response): Promise<Parent
   const row = rows[0];
   if (!row) return null;
   if (row.expires_at.getTime() - Date.now() < RENEW_DAYS * DAY_MS) {
-    await pool.query(`update parent_sessions set expires_at = now() + make_interval(days => $2) where token_hash = $1`, [hash, SESSION_DAYS]);
+    await query(`update parent_sessions set expires_at = now() + make_interval(days => $2) where token_hash = $1`, [hash, SESSION_DAYS]);
     setSessionCookie(res, token);
   }
   return { id: row.id, email: row.email };

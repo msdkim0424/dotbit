@@ -38,7 +38,11 @@ export const parentSessionsTable = pgTable(
   (t) => [index("parent_sessions_parent_idx").on(t.parentId)],
 );
 
-/** An emailed sign-in link: single use, short-lived. Only the token's SHA-256 is kept. */
+/**
+ * An emailed sign-in: a link, and a six-digit code to type where the link can't reach (an app on an iPad's
+ * home screen has its own sign-in, and links open in Safari). Each works once, for a few minutes. Only
+ * hashes are kept.
+ */
 export const signInLinksTable = pgTable(
   "sign_in_links",
   {
@@ -47,6 +51,10 @@ export const signInLinksTable = pgTable(
     createdAt: createdAt(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     usedAt: timestamp("used_at", { withTimezone: true }),
+    codeHash: text("code_hash"),
+    // Codes typed for this address while this one was open. A few wrong ones close it.
+    codeTries: integer("code_tries").notNull().default(0),
+    codeUsedAt: timestamp("code_used_at", { withTimezone: true }),
   },
   (t) => [index("sign_in_links_email_idx").on(t.email, t.createdAt)],
 );

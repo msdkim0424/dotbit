@@ -76,6 +76,46 @@ test.describe("signed out", () => {
     expect(account.linkEmails).toEqual(["parent@example.test"]);
   });
 
+  test("the emailed code signs in on this device, even if the app was closed while the parent read the email", async ({ page, account }, info) => {
+    const errors = watchErrors(page);
+    await page.goto("/parent");
+    await addChild(page, "Juno");
+    await page.getByLabel("Keep progress on every device").fill("parent@example.test");
+    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(page.getByText("Check your email at parent@example.test")).toBeVisible();
+    await page.reload();
+    const code = page.getByLabel("Six-digit code");
+    const signIn = page.getByRole("button", { name: "Sign in", exact: true });
+    await expect(signIn).toBeDisabled();
+    await snap(page, info, "56-parent-code");
+    await code.fill("000 000");
+    await signIn.click();
+    await expect(page.getByRole("alert")).toContainText("That code didn't work");
+    const right = account.codes.get("parent@example.test")!;
+    await code.fill(`${right.slice(0, 3)} ${right.slice(3)}`);
+    await signIn.click();
+    await expect(page.getByText("Signed in as parent@example.test")).toBeVisible();
+    await synced(page);
+    const parent = account.parent("parent@example.test");
+    await expect.poll(() => account.family(parent.id).children.map((c) => c.name)).toEqual(["Juno"]);
+
+    // Signed out again, it asks for an address, not for the code of an email already used.
+    await page.getByRole("button", { name: "Sign out", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    expect(errors.filter((e) => !e.includes("400"))).toEqual([]);
+  });
+
+  test("waiting for the code: a new email can be asked for", async ({ page, account }) => {
+    await page.goto("/parent");
+    await page.getByLabel("Keep progress on every device").fill("typo@example.test");
+    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await page.getByRole("button", { name: "Send a new email" }).click();
+    await page.getByLabel("Keep progress on every device").fill("parent@example.test");
+    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await expect(page.getByText("Check your email at parent@example.test")).toBeVisible();
+    expect(account.linkEmails).toEqual(["typo@example.test", "parent@example.test"]);
+  });
+
   test("opening the emailed link signs in, takes the token out of the address, and works only once", async ({ page, context, account }) => {
     const errors = watchErrors(page);
     await page.goto("/parent");

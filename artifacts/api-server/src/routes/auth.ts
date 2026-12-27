@@ -1,13 +1,13 @@
-// POST /api/auth/link     { email }  emails a single-use sign-in link to /parent
-// POST /api/auth/verify   { token }  uses the link: creates the parent if new, starts a session
+// POST /api/auth/link     { email }  emails a single-use sign-in link to /parent, and a code to type instead
+// POST /api/auth/verify   { token } or { email, code }  uses it: creates the parent if new, starts a session
 // GET  /api/auth/me                  who is signed in (401 if nobody)
 // POST /api/auth/signout             ends this browser's session
 // POST /api/account/delete           deletes the parent, their sign-in and everything about their family
 import { Router, type IRouter } from "express";
-import { pool } from "@workspace/db";
+import { query } from "@workspace/db";
 import {
-  clearSessionCookie, COOKIE, hashToken, LINK_MINUTES, linkOrigin, looksLikeEmail, newToken, normalEmail,
-  requireParent, sessionParent, startSession,
+  clearSessionCookie, CODE_TRIES, COOKIE, hashCode, hashToken, LINK_MINUTES, linkOrigin, looksLikeEmail, newCode,
+  newToken, normalEmail, requireParent, sessionParent, startSession,
 } from "../lib/auth";
 import { EmailNotSetUp, sendSignInEmail } from "../lib/email";
 import { logger } from "../lib/logger";
@@ -45,7 +45,7 @@ router.post("/auth/link", async (req, res, next) => {
       res.status(429).json(fail("too-many", "Too many sign-in links asked for. Please try again in an hour."));
       return;
     }
-    const { rows } = await pool.query<{ n: string }>(
+    const { rows } = await query<{ n: string }>(
       `select count(*) as n from sign_in_links where email = $1 and created_at > now() - interval '1 hour'`,
       [email],
     );
@@ -54,13 +54,15 @@ router.post("/auth/link", async (req, res, next) => {
       return;
     }
     // Old links are no use to anyone.
-    await pool.query(`delete from sign_in_links where expires_at < now() - interval '1 day'`);
+    await query(`delete from sign_in_links where expires_at < now() - interval '1 day'`);
     const token = newToken();
-    await pool.query(
-      `insert into sign_in_links (token_hash, email, expires_at) values ($1, $2, now() + make_interval(mins => $3))`,
-      [hashToken(token), email, LINK_MINUTES],
+    const code = newCode();
+    await query(
+      `insert into sign_in_links (token_hash, email, code_hash, expires_at) values ($1, $2, $3, now() + make_interval(mins => $4))
+       on conflict (token_hash) do nothing`,
+      [hashToken(token), email, hashCode(email, code), LINK_MINUTES],
     );
-    await sendSignInEmail(email, `${linkOrigin(req)}/parent#signin=${token}`, LINK_MINUTES);
+    await sendSignInEmail(email, { link: `${linkOrigin(req)}/parent#signin=${token}`, code, minutes: LINK_MINUTES });
     res.json({ ok: true });
   } catch (err) {
     if (err instanceof EmailNotSetUp) {
@@ -72,25 +74,53 @@ router.post("/auth/link", async (req, res, next) => {
   }
 });
 
+/** Uses a link's token up. The address it was sent to, or null if it is wrong, old or already used. */
+async function useLink(token: string): Promise<string | null> {
+  if (!token || token.length > 200) return null;
+  const { rows } = await query<{ email: string }>(
+    `update sign_in_links set used_at = now()
+      where token_hash = $1 and used_at is null and expires_at > now()
+      returning email`,
+    [hashToken(token)],
+  );
+  return rows[0]?.email ?? null;
+}
+
+/** Uses a typed code up. The address, or null if the code is wrong, old, already used or guessed at too often. */
+async function useCode(typedEmail: string, typed: string): Promise<string | null> {
+  const email = normalEmail(typedEmail);
+  const code = typed.replace(/\s/g, "");
+  if (!looksLikeEmail(email) || !/^\d{6}$/.test(code)) return null;
+  // The try is counted before the code is checked, so guesses sent at the same moment can't share one.
+  const open = await query<{ token_hash: string; code_hash: string }>(
+    `update sign_in_links set code_tries = code_tries + 1
+      where email = $1 and code_used_at is null and expires_at > now() and code_tries < $2
+      returning token_hash, code_hash`,
+    [email, CODE_TRIES],
+  );
+  const hash = hashCode(email, code);
+  const match = open.rows.find((r) => r.code_hash === hash);
+  if (!match) return null;
+  const { rowCount } = await query(
+    `update sign_in_links set code_used_at = now() where token_hash = $1 and code_used_at is null`,
+    [match.token_hash],
+  );
+  return rowCount ? email : null;
+}
+
+const text = (v: unknown) => (typeof v === "string" ? v : "");
+
 router.post("/auth/verify", async (req, res, next) => {
   try {
-    const token = typeof req.body?.token === "string" ? req.body.token : "";
-    if (!token || token.length > 200) {
-      res.status(400).json(fail("link-expired", "That sign-in link has expired or was already used."));
-      return;
-    }
-    const used = await pool.query<{ email: string }>(
-      `update sign_in_links set used_at = now()
-        where token_hash = $1 and used_at is null and expires_at > now()
-        returning email`,
-      [hashToken(token)],
-    );
-    const email = used.rows[0]?.email;
+    const byCode = req.body?.code !== undefined;
+    const email = byCode ? await useCode(text(req.body.email), text(req.body.code)) : await useLink(text(req.body?.token));
     if (!email) {
-      res.status(400).json(fail("link-expired", "That sign-in link has expired or was already used."));
+      res.status(400).json(byCode
+        ? fail("code-refused", "That code didn't work. Check the newest email, or ask for a new one.")
+        : fail("link-expired", "That sign-in link has expired or was already used."));
       return;
     }
-    const parent = await pool.query<{ id: string; email: string }>(
+    const parent = await query<{ id: string; email: string }>(
       `insert into parents (email) values ($1)
          on conflict (email) do update set email = excluded.email
        returning id, email`,
@@ -99,8 +129,8 @@ router.post("/auth/verify", async (req, res, next) => {
     const p = parent.rows[0]!;
     // Signing in again on this browser replaces its old session.
     const old = req.cookies?.[COOKIE];
-    if (typeof old === "string" && old) await pool.query(`delete from parent_sessions where token_hash = $1`, [hashToken(old)]);
-    await pool.query(`delete from parent_sessions where parent_id = $1 and expires_at < now()`, [p.id]);
+    if (typeof old === "string" && old) await query(`delete from parent_sessions where token_hash = $1`, [hashToken(old)]);
+    await query(`delete from parent_sessions where parent_id = $1 and expires_at < now()`, [p.id]);
     await startSession(res, p.id);
     res.json({ id: p.id, email: p.email });
   } catch (err) {
@@ -124,7 +154,7 @@ router.get("/auth/me", async (req, res, next) => {
 router.post("/auth/signout", async (req, res, next) => {
   try {
     const token = req.cookies?.[COOKIE];
-    if (typeof token === "string" && token) await pool.query(`delete from parent_sessions where token_hash = $1`, [hashToken(token)]);
+    if (typeof token === "string" && token) await query(`delete from parent_sessions where token_hash = $1`, [hashToken(token)]);
     clearSessionCookie(res);
     res.json({ ok: true });
   } catch (err) {
@@ -135,8 +165,8 @@ router.post("/auth/signout", async (req, res, next) => {
 router.post("/account/delete", requireParent, async (req, res, next) => {
   try {
     // Cascades to sessions, children and every child row.
-    await pool.query(`delete from parents where id = $1`, [req.parent!.id]);
-    await pool.query(`delete from sign_in_links where email = $1`, [req.parent!.email]);
+    await query(`delete from parents where id = $1`, [req.parent!.id]);
+    await query(`delete from sign_in_links where email = $1`, [req.parent!.email]);
     clearSessionCookie(res);
     res.json({ ok: true });
   } catch (err) {

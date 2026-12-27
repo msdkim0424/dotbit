@@ -1,6 +1,6 @@
 // The grown-ups' page: who plays, how the week went, what last night's note said, what each child knows.
 import React, { useCallback, useEffect, useState } from "react";
-import { ArrowRight, ChevronDown, Mail, Plus } from "lucide-react";
+import { ArrowRight, ChevronDown, Plus } from "lucide-react";
 import { BuddyAvatar } from "../components/DotBitCreature";
 import { HopDots, Wordmark } from "../components/Wordmark";
 import type { Progress } from "../session/engine";
@@ -24,6 +24,9 @@ import {
   loadChildData,
   saveChild,
   sendSignInLink,
+  setSignInAsked,
+  signInAsked,
+  signInWithCode,
   signOut,
   syncNow,
   useAccount,
@@ -674,19 +677,65 @@ function useSyncState(): SyncState {
   return s;
 }
 
+/** Opened from the home screen. An emailed link opens in the browser instead, so only the code signs in here. */
+const onHomeScreen = () =>
+  window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+
+/** After the email is sent: type the code from it, or open its link on this device. */
+function TypeCode({ email, onStartOver }: { email: string; onStartOver: () => void }) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const digits = code.replace(/\D/g, "");
+  return (
+    <form className="flex flex-col gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (digits.length !== 6 || busy) return;
+        setBusy(true);
+        setError("");
+        try {
+          // The page changes by itself once signed in.
+          await signInWithCode(email, digits);
+        } catch (err) {
+          setError(err instanceof Error && err.message ? err.message : "That didn't work. Try again in a moment.");
+          setBusy(false);
+        }
+      }}>
+      <p role="status" className="text-[16px] font-bold leading-snug break-words">
+        Check your email at {email}. {onHomeScreen() ? "Type the code here." : "Type the code here, or open the link on this device."}
+      </p>
+      <label>
+        <span className="label">Six-digit code</span>
+        <input className="field" inputMode="numeric" autoComplete="one-time-code" maxLength={7}
+          value={code} onChange={(e) => setCode(e.target.value)} />
+      </label>
+      {error && <p role="alert" className="text-[15px] font-bold text-coral-edge">{error}</p>}
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" disabled={digits.length !== 6 || busy} className="key key-brand min-h-12 px-5 text-[16px]">
+          {busy ? "Signing in…" : "Sign in"}
+        </button>
+        <button type="button" onClick={onStartOver} className="key key-white min-h-12 px-5 text-[16px]">
+          Send a new email
+        </button>
+      </div>
+    </form>
+  );
+}
+
 function SignIn() {
   const linkError = useAccount().error;
-  const [email, setEmail] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  // Asked for a few minutes ago, before the app was closed: go on to the code. (Not after a link that failed.)
+  const [email, setEmail] = useState(() => signInAsked() ?? "");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">(() => (signInAsked() && !linkError ? "sent" : "idle"));
   const [error, setError] = useState("");
   if (state === "sent") {
     return (
-      <div className="flex items-start gap-3" role="status">
-        <Mail className="w-6 h-6 shrink-0 mt-0.5 text-ink-2" />
-        <p className="text-[16px] font-bold leading-snug">
-          Check your email. The link signs you in on this device and brings you back here.
-        </p>
-      </div>
+      <TypeCode email={email.trim()}
+        onStartOver={() => {
+          setSignInAsked(null);
+          setState("idle");
+        }} />
     );
   }
   return (

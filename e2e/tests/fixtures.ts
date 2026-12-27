@@ -36,6 +36,8 @@ export class StubAccount {
   private sessions = new Map<string, string>();
   /** Sign-in link token -> email. */
   private links = new Map<string, string>();
+  /** Email -> the code in the newest email sent there. */
+  codes = new Map<string, string>();
   private n = 0;
   /** true: every API request fails as if the network were gone. */
   offline = false;
@@ -71,6 +73,7 @@ export class StubAccount {
   issueLink(email = "parent@example.test"): string {
     const token = `link-${++this.n}-${"x".repeat(24)}`;
     this.links.set(token, email);
+    this.codes.set(email, String(246_000 + this.n));
     return token;
   }
 
@@ -150,9 +153,16 @@ export class StubAccount {
       return ok();
     }
     if (key === "POST /api/auth/verify") {
-      const email = this.links.get(String(body?.token ?? ""));
-      if (!email) return json(400, refusal("link-expired", "That sign-in link has expired or was already used."));
-      this.links.delete(String(body.token));
+      const typed = body?.code !== undefined;
+      const asked = String(body?.email ?? "").trim().toLowerCase();
+      const email = typed ? (this.codes.get(asked) === body.code ? asked : undefined) : this.links.get(String(body?.token ?? ""));
+      if (!email) {
+        return json(400, typed
+          ? refusal("code-refused", "That code didn't work. Check the newest email, or ask for a new one.")
+          : refusal("link-expired", "That sign-in link has expired or was already used."));
+      }
+      if (typed) this.codes.delete(email);
+      else this.links.delete(String(body.token));
       const p = this.parent(email);
       await this.setCookie(context, this.startSession(p));
       return json(200, p);
