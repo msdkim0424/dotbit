@@ -1,0 +1,431 @@
+/*
+  The parent page. The child stands on their buddy's ground; everything below is on white, with a title on the
+  left and what it says on the right.
+*/
+.parent {
+  background: #fff;
+  color: var(--color-ink);
+}
+.parent > .setup {
+  background: var(--ground);
+}
+
+/* ---------------------------------------------------------------- The child */
+
+.who {
+  --hill: clamp(44px, 8.4vw, 128px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--hill) * 0.62);
+  background: var(--ground);
+  transition: background-color 400ms ease;
+}
+.kids {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 var(--pad);
+}
+.kids .key {
+  min-height: 54px;
+  padding: 0 18px 0 12px;
+  background: none;
+  font-size: 19px;
+}
+.kids .key[aria-pressed="true"] {
+  background: #fff;
+}
+.kids canvas {
+  width: 42px;
+}
+.who-text {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(6px, 2vw, 26px) var(--pad) 0;
+}
+.who h1 {
+  font-size: clamp(34px, min(17vw, 88vw / (var(--len) * 0.58)), 128px);
+  line-height: 1.06;
+  overflow-wrap: anywhere;
+}
+.who p {
+  margin: 0.35em 0 0.8em;
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 600;
+}
+.who .week .well:not([data-lit]) {
+  background-color: rgb(27 28 33 / 0.13);
+}
+.who .go {
+  margin-top: clamp(20px, 2.6vw, 34px);
+  padding: 0 34px;
+  font-size: clamp(21px, 2vw, 26px);
+}
+.who > .buddy {
+  z-index: 1;
+  width: min(46vw, 26svh);
+  margin: 26px auto 0;
+}
+@media (min-width: 760px) {
+  .who {
+    padding-bottom: calc(var(--hill) + 34px);
+  }
+  .who h1 {
+    font-size: clamp(56px, min(10vw, 52vw / (var(--len) * 0.58)), 128px);
+  }
+  /* On top of the hill */
+  .who > .buddy {
+    position: absolute;
+    right: calc(26% - min(28vw, 400px) / 2);
+    bottom: calc(var(--hill) * 0.93);
+    width: min(28vw, 400px);
+    margin: 0;
+  }
+  .who .hill path:first-child {
+    display: none;
+  }
+  .who .hill path:last-child {
+    display: inline;
+  }
+}
+.notice {
+  padding: 28px var(--pad) 0;
+  max-width: calc(46em + 2 * var(--pad));
+  font-size: 18px;
+  font-weight: 600;
+}
+.setup > .notice {
+  width: min(100%, 560px);
+  padding: 14px 20px 0;
+}
+
+/* ---------------------------------------------------------------- Below: a title, and what it says */
+
+.part {
+  --side: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 18px 0;
+  padding: clamp(44px, 6.4vw, 92px) var(--pad) 0;
+}
+.part:last-child {
+  padding-bottom: clamp(52px, 7vw, 100px);
+}
+.part > h2 {
+  width: 100%;
+  font-size: clamp(32px, 3.4vw, 46px);
+}
+.part > :not(h2, .nights, dialog) {
+  width: 100%;
+}
+.part h3 {
+  font-size: clamp(25px, 2.4vw, 32px);
+  line-height: 1.12;
+}
+.part article .points {
+  margin-top: 22px;
+}
+
+/* A line of its own: the whole of it can be pressed. */
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 66px;
+  padding: 14px 0;
+  border-top: 2px solid var(--color-line);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.row small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-ink-2);
+  font-size: 17px;
+  font-weight: 500;
+}
+.row > svg {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.5;
+  transition: transform 200ms ease;
+}
+.row:disabled {
+  color: var(--color-ink-2);
+}
+/* Whose account it is, above what can be done with it */
+p.row {
+  margin-top: 34px;
+  border-top: 0;
+  color: var(--color-ink-2);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.row[data-deletes] {
+  color: var(--color-red);
+}
+.part > div:not(.nights) > .row:last-child {
+  border-bottom: 2px solid var(--color-line);
+}
+@media (hover: hover) {
+  button.row:not(:disabled):hover,
+  summary:hover {
+    opacity: 0.68;
+  }
+}
+summary {
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+details[open] > summary > svg {
+  transform: rotate(180deg);
+}
+
+/* Earlier nights */
+.nights {
+  width: 100%;
+  margin-top: 14px;
+  border-bottom: 2px solid var(--color-line);
+}
+.nights summary {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 2px 0;
+}
+.nights summary > :is(.gist, .whole) {
+  padding-right: 42px;
+}
+.nights summary > span:first-child {
+  width: 100%;
+  color: var(--color-ink-2);
+  font-size: 17px;
+}
+.nights summary > svg {
+  position: absolute;
+  top: 20px;
+  right: 0;
+}
+.nights [open] .gist,
+.nights details:not([open]) .whole {
+  display: none;
+}
+.nights .points {
+  padding: 8px 0 28px;
+}
+
+/* What the child knows: one block for each subject, in its own colours, that opens. */
+.strands {
+  display: grid;
+  gap: 14px;
+}
+.strands details {
+  container-type: inline-size;
+  border-radius: clamp(24px, 2.6vw, 34px);
+  background: var(--color-sky);
+}
+.strands [data-strand="read"] {
+  background: var(--color-pink);
+}
+.strands [data-strand="write"] {
+  background: var(--color-green);
+  color: #fff;
+}
+.strands summary {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0 12px;
+  align-items: center;
+  padding: clamp(20px, 2.4vw, 32px) clamp(22px, 2.8vw, 36px);
+  border-radius: inherit;
+  font-size: 20px;
+  font-weight: 700;
+}
+.strands summary h3 {
+  font-size: clamp(30px, 3vw, 42px);
+}
+.strands summary svg {
+  width: 26px;
+  height: 26px;
+  stroke-width: 2.5;
+  transition: transform 200ms ease;
+}
+/* A peg for each thing to learn, in the order it is taught. White is what they are learning now. */
+.pegs {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(14, 1fr);
+  gap: 6px 0;
+  margin-top: 18px;
+  font-size: min(18px, 5.2cqw);
+}
+.pegs [data-new] {
+  --lit: #fff;
+}
+@container (min-width: 480px) {
+  .pegs {
+    grid-template-columns: repeat(27, 1fr);
+    margin-top: 22px;
+    font-size: min(26px, 3.3cqw);
+  }
+}
+.skills {
+  padding: 4px clamp(22px, 2.8vw, 36px) 28px;
+}
+.skills h4 {
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 700;
+  opacity: 0.72;
+}
+.skills ul {
+  display: grid;
+  gap: 8px 32px;
+}
+.skills li {
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.skills li p + p {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+@media (min-width: 900px) {
+  .part {
+    --side: 33%;
+  }
+  .part > h2 {
+    width: calc(var(--side) - 32px);
+  }
+  .part > :not(h2, .nights, dialog) {
+    width: calc(100% - var(--side));
+  }
+  .part > div > .row:first-child {
+    border-top: 0;
+    padding-top: 6px;
+  }
+  .nights {
+    margin-top: 30px;
+  }
+  .nights summary {
+    flex-wrap: nowrap;
+  }
+  .nights summary > span:first-child {
+    flex: none;
+    width: var(--side);
+    font-size: 20px;
+  }
+  .nights .points {
+    margin-left: var(--side);
+  }
+  .skills ul {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------------------------------------------------------------- Asking first, and signing in */
+
+.ask {
+  width: min(100% - 40px, 470px);
+  margin: auto;
+  padding: 32px 28px 28px;
+  border-radius: 32px;
+  background: #fff;
+  color: var(--color-ink);
+}
+.ask[open] {
+  animation: pop 220ms cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+.ask::backdrop {
+  background: rgb(27 28 33 / 0.55);
+}
+.ask h2 {
+  font-size: 32px;
+}
+.ask p {
+  margin: 14px 0 26px;
+  color: var(--color-ink-2);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.ask div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ask .key {
+  flex: 1 1 auto;
+  min-height: 60px;
+  padding: 0 24px;
+  background: var(--color-line);
+  font-size: 19px;
+}
+.ask .key:last-child {
+  background: var(--color-red);
+  color: #fff;
+}
+
+.sign-in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 460px);
+}
+.sign-in h1 {
+  font-size: clamp(30px, min(10vw, 6.4dvh), 58px);
+}
+.sign-in h1 + p {
+  margin-top: 14px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.sign-in label {
+  width: 100%;
+  margin-top: clamp(14px, 3.6dvh, 36px);
+  text-align: left;
+}
+/* Always there, so nothing moves when something is wrong. */
+.sign-in [role="alert"] {
+  display: grid;
+  place-items: center;
+  min-height: 2.9em;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.sign-in .go {
+  width: 100%;
+  padding: 0 20px;
+  font-size: 23px;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .sign-in h1 + p {
+    margin-top: 8px;
+  }
+  .sign-in label {
+    margin-top: 10px;
+  }
+  .sign-in [role="alert"] {
+    min-height: 1.9em;
+  }
+  .sign-in .go {
+    min-height: 56px;
+  }
+}

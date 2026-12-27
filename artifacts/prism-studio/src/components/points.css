@@ -1,0 +1,16 @@
+/* What a night's note says (Points.tsx) */
+.points {
+  display: grid;
+  gap: 20px;
+}
+.points dt {
+  color: var(--color-ink-2);
+  font-size: 17px;
+  font-weight: 700;
+}
+.points dd {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}

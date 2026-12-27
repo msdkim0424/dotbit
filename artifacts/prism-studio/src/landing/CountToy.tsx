@@ -65,8 +65,8 @@ export function CountToy() {
       </div>
       <div className="k-keys">
         {[from, from + 1, from + 2].map((k) => (
-          <button key={k} type="button" className="k-key" onClick={() => choose(k)} disabled={wrong.includes(k)}
-            data-right={(right && k === n) || undefined}>
+          <button key={k} type="button" className="key" onClick={() => choose(k)} disabled={wrong.includes(k)}
+            data-out={wrong.includes(k) || undefined} data-right={(right && k === n) || undefined}>
             {k}
           </button>
         ))}

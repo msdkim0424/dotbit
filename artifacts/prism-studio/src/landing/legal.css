@@ -1,0 +1,33 @@
+/* The privacy policy and the terms */
+.legal {
+  max-width: calc(44rem + 2 * var(--pad));
+  padding: clamp(16px, 3vw, 44px) var(--pad) clamp(56px, 7vw, 100px);
+  font-size: 19px;
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+.legal h1 {
+  font-size: clamp(44px, 8vw, 88px);
+}
+.legal h1 + p {
+  margin: 14px 0 34px;
+  color: var(--color-ink-2);
+}
+.legal section {
+  margin-top: 44px;
+}
+.legal h2 {
+  font-size: clamp(26px, 3vw, 32px);
+}
+.legal section > * + * {
+  margin-top: 12px;
+}
+.legal ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.15em;
+  list-style: disc;
+}
+.legal strong {
+  font-weight: 800;
+}

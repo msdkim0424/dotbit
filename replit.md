@@ -1,7 +1,8 @@
 # FiveStudy Kids
 
 A ten-minute nightly learning session for children 4 to 8 (math, reading, writing), from the makers of FiveStudy.
-Its own website and app, under the FiveStudy brand. Plan and status: `docs/LAUNCH_PLAN.md`.
+Its own website and app, under the FiveStudy brand. Plan and status: `docs/LAUNCH_PLAN.md`. How every screen looks
+and reads, with the owner's ten rules: `docs/DESIGN.md`. Read it before changing a screen.
 
 ## Working on it
 
@@ -27,7 +28,7 @@ Its own website and app, under the FiveStudy brand. Plan and status: `docs/LAUNC
 ## Where things live
 
 - `artifacts/prism-studio/src/session/` — the ten-minute session: engine, content, tasks, voice
-- `artifacts/prism-studio/src/parent/` — the parent dashboard (`/parent`)
+- `artifacts/prism-studio/src/parent/` — the parent page (`/parent`)
 - `artifacts/prism-studio/src/account/` — offline-first sync between a device and the parent's account
 - `artifacts/api-server/src/routes/auth.ts`, `family.ts` — sign-in links and codes, sessions, the family's data
 - `lib/db/src/schema/families.ts` — the tables

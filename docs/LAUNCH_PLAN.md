@@ -4,13 +4,14 @@ Started 2026-12-24 as DOTBIT; renamed 2026-12-26. Last checked against the code:
 
 **Brand:** FiveStudy Kids (short name "FS Kids" on home screens), part of FiveStudy but its own website and its own
 app (installable web app now, a native App Store wrapper maybe later). Canonical URL: `https://kids.fivestudy.com/`.
-Internal names (`dotbit:` storage keys, `DotBitCreature.tsx`, `dotbit-` cache names) stay as they are,
-so saved progress on devices is kept.
+Internal names (`dotbit:` storage keys, `dotbit-` cache names) stay as they are, so saved progress on devices is kept.
 
 **Product:** the ten-minute nightly session at `/play` is the product. A child (4 to 8) plays ten
-minutes a night with a pixel buddy: math, sounds and reading, writing. 63 skills with 3 levels each, from counting to
+minutes a night with a buddy made of beads: math, reading, writing. 63 skills with 3 levels each, from counting to
 the end of 2nd grade. The tutor watches *how* the child answers (`session/engine.ts`), and the parent gets a short
 note at the end of each night.
+
+**Look:** `docs/DESIGN.md`. The ten rules in it hold for every screen.
 
 **Platform:** a web app tuned for iPad first, then phones, that can be added to the home screen. It works with no
 account and no network (offline first: local save, sync when signed in).
@@ -26,7 +27,7 @@ database (`lib/db/src/schema/families.ts`), and sign-in emails through Resend.
 | --- | --- |
 | `/` | Landing page for parents |
 | `/play` | Ten-minute session |
-| `/parent` | Parent dashboard |
+| `/parent` | Parent page: the week, the notes, what the child knows, settings (`#add`, `#change` and `#sign-in` are its screens) |
 | `/privacy`, `/terms` | Legal pages |
 
 ## How it is hosted
@@ -47,7 +48,7 @@ database (`lib/db/src/schema/families.ts`), and sign-in emails through Resend.
 - Kids' privacy comes first (COPPA): collect the least we can, no third-party trackers, no ads, ever. The buddy only
   uses voices that work on the device (`session/pickVoice.ts`): its lines can hold the child's name.
 - The landing and legal pages say only what is true of the app today. Change them with the app.
-- iPad portrait and landscape, phone portrait. Touch targets at least 48px. Works with sound off.
+- iPad and phone, both ways up. Touch targets at least 48px. Works with sound off.
 - `Progress` (`session/store.ts`) stays backward compatible with saves already on devices.
 - When signed out, every function in `src/account/api.ts` works on the local save, so screens never need two code paths.
 - A new item kind gets its component in `session/tasks/index.tsx` (`TaskFor`) and nowhere else.

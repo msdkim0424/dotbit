@@ -125,6 +125,16 @@ export async function audit(
         issues.push({ kind: "clipped-text", detail: `"${label(h)}" needs ${h.scrollWidth}x${h.scrollHeight}, has ${h.clientWidth}x${h.clientHeight}` });
       }
     }
+    // Text keeps a margin from the sides of the window.
+    const words = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = words.nextNode(); node; node = words.nextNode()) {
+      const el = node.parentElement;
+      if (!el || !node.textContent?.trim() || el.closest(".sr-only, script, style") || !el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      range.selectNodeContents(node);
+      const near = [...range.getClientRects()].find((r) => r.width > 1 && (r.left < 11 || r.right > document.documentElement.clientWidth - 11));
+      if (near) issues.push({ kind: "edge-text", detail: `"${node.textContent.trim().slice(0, 40)}" runs from ${Math.round(near.left)} to ${Math.round(near.right)} in a ${innerWidth}px window` });
+    }
     return issues;
   }, [allowScrollY, root] as const) as Promise<AuditIssue[]>;
 }
@@ -163,11 +173,21 @@ export async function readActive(page: Page): Promise<any> {
   }, DEVICE_KEY);
 }
 
+/** Where a thing is once it has stopped moving: a popup grows for a moment, and a finger would land beside the button. */
+export async function whenStill(target: Locator) {
+  await expect(target).toBeVisible();
+  let before = await target.boundingBox();
+  for (;;) {
+    await target.page().waitForTimeout(80);
+    const now = await target.boundingBox();
+    if (before && now && before.x === now.x && before.y === now.y && before.width === now.width) return now;
+    before = now;
+  }
+}
+
 /** Press and hold with a mouse (or Enter for keyboard users), long enough for the grown-ups' gate. */
 export async function hold(page: Page, name: RegExp | string, ms = 1700) {
-  const button = page.getByRole("button", { name });
-  await expect(button).toBeVisible();
-  const box = (await button.boundingBox())!;
+  const box = await whenStill(page.getByRole("button", { name }));
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.waitForTimeout(ms);
@@ -366,7 +386,7 @@ export async function answer(page: Page, item: Item, right: boolean, root: Locat
       const ones = (item.n % 10) + (right ? 0 : 1);
       for (let i = 0; i < tens; i++) await m.locator('[data-add="ten"]').click({ timeout: 3000 });
       for (let i = 0; i < ones; i++) await m.locator('[data-add="one"]').click({ timeout: 3000 });
-      await m.locator('[data-answer="done"]:not([disabled])').click({ timeout: 3000 });
+      await m.locator('[data-done]:not([disabled])').click({ timeout: 3000 });
       return;
     }
     case "clock": {
@@ -374,7 +394,7 @@ export async function answer(page: Page, item: Item, right: boolean, root: Locat
       // The knob starts at 12:00 and turns half an hour a tap. Wrong: one hour too far.
       const steps = ((item.hour % 12) * 60 + (item.half ? 30 : 0)) / 30 + (right ? 0 : 2);
       for (let i = 0; i < steps; i++) await m.locator('[data-turn="forward"]').click({ timeout: 3000 });
-      await m.locator('[data-answer="done"]:not([disabled])').click({ timeout: 3000 });
+      await m.locator('[data-done]:not([disabled])').click({ timeout: 3000 });
       return;
     }
   }

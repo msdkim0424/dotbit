@@ -33,13 +33,3 @@ export function Wordmark({ className = "" }: { className?: string }) {
     </span>
   );
 }
-
-export function HopDots({ className = "" }: { className?: string }) {
-  return (
-    <span className={`hop-dots ${className}`} aria-hidden="true">
-      <i />
-      <i />
-      <i />
-    </span>
-  );
-}

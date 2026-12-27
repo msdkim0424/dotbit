@@ -1,0 +1,45 @@
+/* The header and footer of every page but the session. --pad is the space at the sides of a page (index.css). */
+.site-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(10px, 1.8vw, 26px) var(--pad);
+}
+.site-header > :not(:first-child),
+.site-header a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 18px;
+  font-weight: 700;
+}
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 32px;
+  padding: 20px var(--pad) max(28px, env(safe-area-inset-bottom));
+  background: var(--color-green);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+}
+.site-footer nav {
+  display: flex;
+  gap: 28px;
+}
+@media (hover: hover) {
+  .site-header a:last-child:hover,
+  .site-footer a:hover {
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+}

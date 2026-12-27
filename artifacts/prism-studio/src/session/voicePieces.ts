@@ -7,6 +7,8 @@
 // time, and recording every combination would take tens of thousands of clips. "dog, dig." (the buddy showing
 // two words that start alike) is played the same way, from the stretched-out word clips.
 
+import { sentencesOf } from "../lib/sentences.ts";
+
 export type Speed = "normal" | "slow";
 
 /** The screens ask for a slow rate only when a word is stretched out for sounding out. */
@@ -15,10 +17,7 @@ export const speedOf = (rate: number): Speed => (rate < 0.7 ? "slow" : "normal")
 /** The manifest key of one clip. */
 export const clipKey = (text: string, speed: Speed): string => `${speed}|${text}`;
 
-/** A line's sentences: "Ten. How many?" → ["Ten.", "How many?"]. */
-export function sentencesOf(text: string): string[] {
-  return text.split(/(?<=[.?!])\s+/).map((s) => s.trim()).filter(Boolean);
-}
+export { sentencesOf };
 
 /**
  * A sentence that is only a list of words, played one word at a time:

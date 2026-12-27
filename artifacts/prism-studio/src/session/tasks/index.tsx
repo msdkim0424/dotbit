@@ -1,27 +1,26 @@
 // The one place that maps an item to the screen that asks it.
 // A new item kind gets its component here and nowhere else.
 import type { Item } from "../engine";
-import type { TaskProps } from "./shared";
-import { MathTask } from "./MathTask";
-import { LetterTask, ReadTask } from "./PickTasks";
-import { SoundsTask } from "./SoundsTask";
-import { WriteTask } from "./WriteTask";
-import { BondTask, CompareTask, FlashTask, MakeTenTask, StepTask, TakeTask, TeenTask } from "./NumberTasks";
-import { MatchTask, SightTask } from "./ListenTasks";
-import { CapitalTask, ClozeTask, FixSentenceTask, PickSpellingTask, SentenceTask, SoundLetterTask, SpellTask } from "./WriteTasks2";
-// Grade 1-2 math
+import { MatchTask, SightTask, SoundsTask } from "./ListenTasks";
 import {
   Add20Task, Add2dTask, ClockTask, CoinsTask, Compare2dTask, DoubleTask, MissingTask, PlaceTask, ShapeTask, SkipTask,
   StoryTask, Take20Task, Take2dTask, TenMoreTask,
 } from "./MathTasks2";
-// Grade 1-2 reading
+import {
+  AddTask, BondTask, CompareTask, CountTask, FlashTask, MakeTenTask, StepTask, TakeTask, TeenTask,
+} from "./NumberTasks";
+import { LetterTask, ReadTask } from "./PickTasks";
 import { DecodeTask, FitTask, OrderTask, PhraseTask, QuestionTask, RhymeTask } from "./ReadTasks2";
+import type { TaskProps } from "./shared";
+import { ClozeTask, FixSentenceTask, PickSpellingTask, SentenceTask, SpellTask } from "./SpellTasks";
+import { CapitalTask, SoundLetterTask, WriteTask } from "./TraceTasks";
 
 export function TaskFor({ item, ...props }: TaskProps<Item>) {
   switch (item.kind) {
     case "count":
+      return <CountTask item={item} {...props} />;
     case "add":
-      return <MathTask item={item} {...props} />;
+      return <AddTask item={item} {...props} />;
     case "flash":
       return <FlashTask item={item} {...props} />;
     case "compare":

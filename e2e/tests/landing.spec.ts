@@ -1,19 +1,9 @@
-// The landing page: what a parent reads and tries, and the design rules every FiveStudy screen follows
-// (few words, nothing that jumps, no coloured strips down the side of a card).
+// The landing page: what a parent reads and tries. The design rules for every page are in rules.spec.ts.
 import { fakeSpeech } from "./helpers";
 import { expect, test } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);
-  await page.addInitScript(() => {
-    const moved: string[] = [];
-    (window as unknown as { __moved: string[] }).__moved = moved;
-    new PerformanceObserver((list) => {
-      for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
-        if (!e.hadRecentInput && e.value > 0.001) moved.push(e.value.toFixed(3));
-      }
-    }).observe({ type: "layout-shift", buffered: true });
-  });
   await page.goto("/");
 });
 
@@ -24,25 +14,6 @@ test("says what it is in few words, and Play opens the app", async ({ page }) =>
   expect(words, "words on the page").toBeLessThan(160);
   await page.getByRole("link", { name: "Play" }).first().click();
   await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
-});
-
-test("nothing moves while it loads or scrolls, and no card has a coloured side", async ({ page }) => {
-  await page.waitForLoadState("networkidle");
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
-  for (let y = 0; y < height; y += 500) {
-    await page.evaluate((to) => window.scrollTo({ top: to, behavior: "instant" }), y);
-    await page.waitForTimeout(120);
-  }
-  await page.waitForTimeout(600);
-  expect(await page.evaluate(() => (window as unknown as { __moved: string[] }).__moved), "layout shifts").toEqual([]);
-  const strips = await page.evaluate(() =>
-    [...document.querySelectorAll("body *")].filter((el) => {
-      const s = getComputedStyle(el);
-      const [left, right, top] = [s.borderLeftWidth, s.borderRightWidth, s.borderTopWidth].map(parseFloat);
-      return Math.max(left, right) > 1 && top === 0;
-    }).length,
-  );
-  expect(strips, "borders on one side only").toBe(0);
 });
 
 test("the three puzzles can be played", async ({ page }) => {
@@ -71,7 +42,7 @@ test("the three puzzles can be played", async ({ page }) => {
   const dots = await write.evaluate((svg: SVGSVGElement) => {
     const m = svg.getScreenCTM()!;
     const at = (c: SVGCircleElement) => ({ x: c.cx.baseVal.value * m.a + m.e, y: c.cy.baseVal.value * m.d + m.f });
-    return [at(svg.querySelector(".k-next")!), ...[...svg.querySelectorAll<SVGCircleElement>(".k-peg")].map(at)];
+    return [at(svg.querySelector(".trace-next")!), ...[...svg.querySelectorAll<SVGCircleElement>(".trace-peg")].map(at)];
   });
   await page.mouse.move(dots[0].x, dots[0].y);
   await page.mouse.down();

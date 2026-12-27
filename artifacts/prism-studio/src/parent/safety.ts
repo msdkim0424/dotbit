@@ -1,33 +1,5 @@
-// Words for the account settings: is it safe to remove the family from this device, and what a deletion takes with it.
+// Words for the account settings: what a deletion takes with it, and what is still waiting to happen.
 // No screen code, so it can be tested.
-
-export type SyncLight = "idle" | "syncing" | "offline" | "error";
-
-export interface UnsentInput {
-  sync: SyncLight;
-  /** When the last sync finished cleanly; 0 if it hasn't on this page yet. */
-  lastSynced: number;
-  /** From the device save. */
-  deletedIds: string[];
-  wipePending: boolean;
-  accountDeletePending?: boolean;
-  children: { synced?: boolean }[];
-}
-
-/**
- * Why the family can't be removed from this device yet, or null when everything is in the account.
- * The account API refuses anyway in that case; this lets the screen say why before anyone presses.
- */
-export function unsentReason(s: UnsentInput): string | null {
-  if (s.sync === "syncing") return "Still syncing. This is ready once it finishes.";
-  if (s.sync === "offline") return "You're offline, so some of it is only on this device for now.";
-  if (s.sync === "error") return "The last sync didn't finish, so some of it is only on this device for now.";
-  if (s.lastSynced === 0) return "Waiting for the first sync on this page.";
-  if (s.accountDeletePending) return "Your account is still being deleted.";
-  if (s.wipePending || s.deletedIds.length > 0) return "A deletion hasn't reached your account yet.";
-  if (s.children.some((c) => !c.synced)) return "A child added here hasn't reached your account yet.";
-  return null;
-}
 
 /** "Mina", "Mina and Theo", "Mina, Theo and Ada". */
 export function listNames(names: string[]): string {

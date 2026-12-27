@@ -16,9 +16,18 @@ async function addChild(page: Page, name: string, buddy = "Mochi") {
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
 }
 
-/** Waits until the sync has finished and the page says it is in step (no "Syncing…" chip, no problem). */
+/** The page says nothing about syncing unless there is a problem. */
 async function synced(page: Page) {
-  await expect(page.getByRole("status").filter({ hasText: /Syncing|Not synced yet|Offline/ })).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByRole("status").filter({ hasText: /Not synced yet|Offline/ })).toHaveCount(0, { timeout: 15_000 });
+}
+
+/** Opens the sign-in screen from the header. */
+const openSignIn = (page: Page) => page.locator(".site-header").getByRole("button", { name: "Sign in" }).click();
+const signInLink = (page: Page) => page.getByRole("button", { name: "Email me a sign-in link" });
+
+async function askForLink(page: Page, email: string) {
+  await page.getByLabel("Your email").fill(email);
+  await signInLink(page).click();
 }
 
 const goOffline = (page: Page, account: StubAccount) => account.setOffline(page.context(), true);
@@ -44,7 +53,7 @@ test.describe("signed out", () => {
     const errors = watchErrors(page);
     await page.goto("/parent");
     await expect(page.getByRole("heading", { name: "Add your child" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Keep progress on every device/ })).toBeVisible();
     await snap(page, info, "50-parent-empty");
     await addChild(page, "Mina");
     await expect(page.getByText("Without an account, everything stays on this device.", { exact: false })).toBeVisible();
@@ -65,24 +74,48 @@ test.describe("signed out", () => {
 
   test("sign-in link: a bad address is refused, a good one is asked for", async ({ page, account }) => {
     await page.goto("/parent");
-    const email = page.getByLabel("Keep progress on every device");
-    await email.fill("mina@nowhere");
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await page.getByRole("button", { name: /^Keep progress on every device/ }).click();
+    await expect(signInLink(page)).toBeDisabled();
+    await askForLink(page, "mina@nowhere");
     await expect(page.getByRole("alert")).toContainText("doesn't look right");
     expect(account.linkEmails).toEqual([]);
-    await email.fill("parent@example.test");
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-    await expect(page.getByText("Check your email")).toBeVisible();
+    await askForLink(page, "parent@example.test");
+    await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     expect(account.linkEmails).toEqual(["parent@example.test"]);
+  });
+
+  test("adding, changing and signing in are closed by the browser's back button, and the page is where it was", async ({ page }) => {
+    await page.goto("/parent");
+    await addChild(page, "Mina");
+    const change = page.getByRole("button", { name: "Change Mina's name or buddy" });
+    await change.scrollIntoViewIfNeeded();
+    const down = await page.evaluate(() => window.scrollY);
+    expect(down).toBeGreaterThan(0);
+    for (const [row, heading] of [
+      ["Change Mina's name or buddy", "Name and buddy"],
+      ["Add a child", "Add a child"],
+      ["Keep progress on every device", "Sign in or create an account"],
+    ]) {
+      const at = await page.evaluate(() => window.scrollY);
+      await page.getByRole("button", { name: new RegExp(`^${row}`) }).click();
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      // The Back button on the screen does the same as the browser's.
+      if (row === "Add a child") await page.getByRole("button", { name: "Back" }).click();
+      else await page.goBack();
+      await expect(page.getByRole("heading", { name: "Mina", level: 1 })).toBeVisible();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(at - 200);
+    }
+    expect(new URL(page.url()).hash).toBe("");
   });
 
   test("the emailed code signs in on this device, even if the app was closed while the parent read the email", async ({ page, account }, info) => {
     const errors = watchErrors(page);
     await page.goto("/parent");
     await addChild(page, "Juno");
-    await page.getByLabel("Keep progress on every device").fill("parent@example.test");
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-    await expect(page.getByText("Check your email at parent@example.test")).toBeVisible();
+    await openSignIn(page);
+    await askForLink(page, "parent@example.test");
+    await expect(page.getByText("We sent a code to parent@example.test")).toBeVisible();
     await page.reload();
     const code = page.getByLabel("Six-digit code");
     const signIn = page.getByRole("button", { name: "Sign in", exact: true });
@@ -101,18 +134,18 @@ test.describe("signed out", () => {
 
     // Signed out again, it asks for an address, not for the code of an email already used.
     await page.getByRole("button", { name: "Sign out", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await openSignIn(page);
+    await expect(signInLink(page)).toBeVisible();
     expect(errors.filter((e) => !e.includes("400"))).toEqual([]);
   });
 
   test("waiting for the code: a new email can be asked for", async ({ page, account }) => {
     await page.goto("/parent");
-    await page.getByLabel("Keep progress on every device").fill("typo@example.test");
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
+    await openSignIn(page);
+    await askForLink(page, "typo@example.test");
     await page.getByRole("button", { name: "Send a new email" }).click();
-    await page.getByLabel("Keep progress on every device").fill("parent@example.test");
-    await page.getByRole("button", { name: "Email me a sign-in link" }).click();
-    await expect(page.getByText("Check your email at parent@example.test")).toBeVisible();
+    await askForLink(page, "parent@example.test");
+    await expect(page.getByText("We sent a code to parent@example.test")).toBeVisible();
     expect(account.linkEmails).toEqual(["typo@example.test", "parent@example.test"]);
   });
 
@@ -134,7 +167,7 @@ test.describe("signed out", () => {
     const page2 = await other.newPage();
     await page2.goto(`/parent#signin=${token}`);
     await expect(page2.getByRole("alert")).toContainText("expired or was already used");
-    await expect(page2.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible();
+    await expect(signInLink(page2)).toBeVisible();
     await other.close();
     expect(errors).toEqual([]);
   });
@@ -155,7 +188,7 @@ test.describe("signed out", () => {
     await page.goto("/parent");
     await addChild(page, "Ada", "Pip");
     await page.getByRole("button", { name: "Add a child" }).click();
-    await expect(page.getByRole("heading", { name: "Add another child" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
     await addChild(page, "Noor", "Lumi");
     await page.getByRole("navigation", { name: "Children" }).getByRole("button", { name: /Ada/ }).click();
     await expect(page.getByRole("heading", { name: "Ada", level: 1 })).toBeVisible();
@@ -168,7 +201,7 @@ test.describe("signed out", () => {
 });
 
 test.describe("signed in (stubbed account)", () => {
-  test("signing in sends this device's child to the account; the header shows who is signed in", async ({ page, context, account }, info) => {
+  test("signing in sends this device's child to the account; the page shows who is signed in", async ({ page, context, account }, info) => {
     const errors = watchErrors(page);
     await page.goto("/parent");
     await addChild(page, "Mina");
@@ -257,7 +290,8 @@ test.describe("signed in (stubbed account)", () => {
     await goOnline(page, account);
     await finishesAfterReconnect(page, () => account.deletedAccounts.includes(parent.email), "an offline 'Delete my account'");
     // Signed out, with no children left: the page offers to add a child and to sign in.
-    await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("heading", { name: "Add your child" })).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".site-header").getByRole("button", { name: "Sign in" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Sami", level: 1 })).toHaveCount(0);
     await snap(page, info, "57-parent-after-delete");
   });
@@ -266,13 +300,17 @@ test.describe("signed in (stubbed account)", () => {
     const parent = await account.signIn(context);
     await page.goto("/parent");
     await addChild(page, "Ivo");
+    // With one child, "Delete Ivo's data" is the same thing.
+    await expect(page.getByRole("button", { name: /^Delete every child's data/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "Add a child" }).click();
+    await addChild(page, "Una", "Pip");
     await synced(page);
-    await expect.poll(() => account.family(parent.id).children.length).toBe(1);
+    await expect.poll(() => account.family(parent.id).children.length).toBe(2);
     await goOffline(page, account);
     await page.getByRole("button", { name: "Delete every child's data, keep the account" }).click();
     await page.getByRole("button", { name: "Delete every child's data", exact: true }).click();
     await expect(page.getByText("already gone from this device")).toBeVisible();
-    expect(account.family(parent.id).children.length).toBe(1);
+    expect(account.family(parent.id).children.length).toBe(2);
     await goOnline(page, account);
     await finishesAfterReconnect(page, () => account.family(parent.id).children.length === 0, "an offline 'Delete every child's data'");
     expect(account.parents.has(parent.id)).toBe(true);
@@ -289,7 +327,7 @@ test("a child added while the first sync after sign-in is still running reaches 
     .toEqual(["Juno"]);
 });
 
-test("round 2 recheck: every skill has plain words, a name's tails aren't cut, the Privacy link is 48px", async ({ page }) => {
+test("every skill has plain words, a name's tails aren't cut, the Privacy link is 48px", async ({ page }) => {
   await page.goto("/parent");
   await addChild(page, "Peggy", "Lumi");
   const all: string[] = await page.evaluate(async () => (await import(/* @vite-ignore */ "/src/session/engine.ts")).ALL_SKILLS);
@@ -297,7 +335,7 @@ test("round 2 recheck: every skill has plain words, a name's tails aren't cut, t
   const fallback = new Set(all.map((id) => { const p = id.replace(/[-_]+/g, " ").trim(); return p.charAt(0).toUpperCase() + p.slice(1); }));
   const knows = page.getByRole("region", { name: "What Peggy knows" });
   await expect(knows).toBeVisible();
-  // Skills not started yet sit in closed "Not started yet: N skills" sections: open them all, as a parent would.
+  // Math, Reading and Writing are closed at first: open them all, as a parent would.
   const summaries = knows.locator("summary");
   for (let i = 0; i < (await summaries.count()); i++) await summaries.nth(i).click();
   const issues = (await audit(page, { root: "section[aria-labelledby=knows]" })).filter((i) => i.kind !== "page-overflow-y");
@@ -306,8 +344,14 @@ test("round 2 recheck: every skill has plain words, a name's tails aren't cut, t
   expect(rows.length, "one row per skill").toBe(all.length);
   expect(rows.filter((r) => fallback.has(r)), "skills shown by their code names").toEqual([]);
 
-  const h1 = await page.getByRole("heading", { name: "Peggy", level: 1 }).evaluate((h) => ({ need: h.scrollHeight, have: h.clientHeight }));
-  expect(h1.need, `name heading needs ${h1.need}px, has ${h1.have}px`).toBeLessThanOrEqual(h1.have + 1);
+  // The tails of "Peggy" hang below the line: nothing cuts them off, and they end above the next line.
+  const tails = await page.getByRole("heading", { name: "Peggy", level: 1 }).evaluate((h) => ({
+    overflow: getComputedStyle(h).overflow,
+    end: h.getBoundingClientRect().top + h.scrollHeight,
+    next: h.nextElementSibling!.getBoundingClientRect().top,
+  }));
+  expect(tails.overflow).toBe("visible");
+  expect(tails.end, "the name runs into the line below").toBeLessThanOrEqual(tails.next + 1);
 
   const privacy = await page.getByRole("link", { name: "Privacy" }).last().boundingBox();
   expect(privacy!.height, "Privacy link height").toBeGreaterThanOrEqual(47.5);

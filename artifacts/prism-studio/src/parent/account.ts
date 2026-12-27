@@ -1,2 +1,2 @@
-// The dashboard reaches accounts only through this file.
+// The parent page reaches accounts only through this file.
 export * from "../account/api";

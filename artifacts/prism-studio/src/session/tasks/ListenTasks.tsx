@@ -1,139 +1,132 @@
-// Listening and little-word tasks: which picture starts (or ends) like this one, and find the word you hear.
-import React, { useEffect, useState } from "react";
-import { Volume2 } from "lucide-react";
+// Listening puzzles: which picture starts (or ends) like this one, how many sounds are in a word, and finding a
+// word you hear.
+import React, { useState } from "react";
+import { Snail } from "lucide-react";
 import { playTapSound } from "../../lib/sfx";
 import { DotPicture } from "../DotPicture";
-import { answerOf, diagnoseMatch, diagnoseSight, type Item } from "../engine";
-import { pause, say } from "../voice";
-import { canAnswer, type TaskProps } from "./shared";
+import { answerOf, diagnoseMatch, diagnoseSight, diagnoseSounds } from "../engine";
+import { pause, say, saySound } from "../voice";
+import { Answers, Board, Choice, Done, PictureKey, Speaker, Spelling } from "./parts";
+import { canAnswer, useFresh, useTogether, type Of, type TaskProps } from "./shared";
 
-/** Three dots under the picture, with the first or last one lit: where in the word to listen. */
-function Where({ first }: { first: boolean }) {
-  return (
-    <span className="flex gap-2" aria-hidden="true">
-      {[0, 1, 2].map((i) => (
-        <i key={i} className={`block w-4 h-4 rounded-full ${(first ? i === 0 : i === 2) ? "bg-buddy" : "bg-white shadow-[inset_0_0_0_2px_var(--color-key-edge)]"}`} />
-      ))}
-    </span>
-  );
-}
-
-export function MatchTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<Item, { kind: "match" }>>) {
+/** Which picture starts, or ends, with the same sound? */
+export function MatchTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"match">>) {
   const { word, options } = item;
-  const first = item.skill === "first-sound";
-  const right = answerOf(item);
-  const [tried, setTried] = useState<string[]>([]);
-  const [lit, setLit] = useState<string | null>(null);
+  const right = String(answerOf(item));
+  const [saying, setSaying] = useState<string | null>(null);
+  // Three beads for a word, with the first or the last one lit: where in it to listen.
+  const listen = item.skill === "first-sound" ? 0 : 2;
 
-  useEffect(() => {
-    if (phase !== "together") setLit(null);
-    if (phase !== "together") return;
-    let live = true;
-    void (async () => {
-      setLit(word.text);
-      await say(word.text, { rate: 0.55 });
-      for (const o of options) {
-        if (!live) return;
-        setLit(o.text);
-        await say(o.text, { rate: 0.6 });
-        await pause(150);
-      }
-      if (!live) return;
-      setLit(String(right));
-      await say(`${word.text}, ${right}.`, { rate: 0.6 });
-      await pause(400);
-      if (live) onShown();
-    })();
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+  useTogether(phase, async (live) => {
+    setSaying(word.text);
+    await say(word.text, { rate: 0.55 });
+    for (const o of options) {
+      if (!live()) return;
+      setSaying(o.text);
+      await say(o.text, { rate: 0.6 });
+      await pause(150);
+    }
+    if (!live()) return;
+    setSaying(right);
+    await say(`${word.text}, ${right}.`, { rate: 0.6 });
+  }, () => {
+    setSaying(null);
+    onShown();
+  });
 
   return (
     <>
-      <div className="tray flex-1 min-h-[200px] p-4 flex flex-col items-center justify-center gap-3">
-        <button type="button" onClick={() => void say(word.text)} disabled={phase === "together"} aria-label={`Hear ${word.text} again`}
-          className={`key ${lit === word.text ? "key-buddy" : "key-white"} session-still p-4 rounded-[1.75rem]`}>
-          <DotPicture picture={word.picture} className="session-picture" />
+      <Board wide={[1, 1.2]} most={280} least={96}>
+        <PictureKey picture={word.picture} label={`Hear ${word.text} again`} phase={phase} lit={saying === word.text} onTap={() => void say(word.text)}>
+          <span className="where" aria-hidden="true">
+            {[0, 1, 2].map((i) => <i key={i} className="well" data-lit={i === listen || undefined} />)}
+          </span>
+        </PictureKey>
+      </Board>
+      <Answers count={options.length} pictures>
+        {options.map((o) => (
+          <Choice key={o.text} value={o.text} phase={phase} lit={saying === o.text} judge={() => diagnoseMatch(item, o)} onAnswer={onAnswer}>
+            <DotPicture picture={o.picture} className="picture" />
+          </Choice>
+        ))}
+      </Answers>
+    </>
+  );
+}
+
+/** One bead for each sound. Reading teachers do this with counters on a table. */
+export function SoundsTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"sounds">>) {
+  const { word } = item;
+  const [lit, setLit] = useState([false, false, false, false, false]);
+  const count = lit.filter(Boolean).length;
+  const clear = () => setLit(lit.map(() => false));
+
+  useFresh(phase, clear);
+  useTogether(phase, async (live) => {
+    clear();
+    await say(word.text, { rate: 0.5 });
+    for (let i = 0; i < word.sounds.length && live(); i++) {
+      setLit((row) => row.map((on, j) => on || j === i));
+      await saySound(word.sounds[i], i);
+    }
+    if (live()) await say(word.text, { rate: 0.8 });
+  }, onShown);
+
+  const open = canAnswer(phase);
+  return (
+    <>
+      <Board wide={[1.46, 1]} most={280} least={96} row>
+        <PictureKey picture={word.picture} label={`Hear ${word.text} again`} phase={phase} onTap={() => void say(word.text)} />
+        <button type="button" className="key key-act slowly" aria-label={`Hear ${word.text} slowly`} disabled={phase === "together"}
+          onClick={() => void say(word.text, { rate: 0.45 })}>
+          <Snail aria-hidden="true" />
         </button>
-        <Where first={first} />
-      </div>
-      <div className="grid grid-cols-3 gap-3 pb-1">
-        {options.map((o) => {
-          const out = tried.includes(o.text);
-          return (
-            <button key={o.text} type="button" data-answer={o.text} disabled={!canAnswer(phase) || out} aria-label={o.text}
-              onClick={() => {
-                const d = diagnoseMatch(item, o);
-                if (!d.correct) setTried([...tried, o.text]);
-                onAnswer(d);
-              }}
-              className={`key py-3 rounded-[1.5rem] session-still ${out ? "key-wrong anim-shake" : lit === o.text ? "key-buddy" : "key-white"}`}>
-              <DotPicture picture={o.picture} className="session-choice" />
-            </button>
-          );
-        })}
+      </Board>
+      <div className="sound-line">
+        {lit.map((on, i) => (
+          <button key={i} type="button" className="well" data-dot={i} data-lit={on || undefined} aria-pressed={on} aria-label={`Sound dot ${i + 1}`}
+            onClick={() => {
+              if (!open) return;
+              playTapSound(i);
+              setLit(lit.map((was, j) => (j === i ? !was : was)));
+            }} />
+        ))}
+        <Done label="That's all the sounds" disabled={!open || count === 0} onTap={() => onAnswer(diagnoseSounds(word, count))} />
       </div>
     </>
   );
 }
 
-/** Hear a little word ("the", "was"), find it written. These are learned by sight, so no pictures. */
-export function SightTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<Item, { kind: "sight" }>>) {
+/** Hear a little word ("the", "was") and find it written. These are learned by sight, so there is no picture. */
+export function SightTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"sight">>) {
   const { word, options } = item;
-  const [tried, setTried] = useState<string[]>([]);
-  const [at, setAt] = useState<number>(-1);
+  const [at, setAt] = useState(-1);
+  const showing = phase === "together" && at >= 0;
 
-  useEffect(() => {
-    if (phase !== "together") return;
-    let live = true;
-    void (async () => {
-      for (let i = 0; i < word.text.length && live; i++) {
-        setAt(i);
-        playTapSound(i);
-        await pause(420);
-      }
-      if (live) await say(word.text, { rate: 0.8 });
-      setAt(-1);
-      await pause(300);
-      if (live) onShown();
-    })();
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+  useTogether(phase, async (live) => {
+    for (let i = 0; i < word.text.length && live(); i++) {
+      setAt(i);
+      playTapSound(i);
+      await pause(420);
+    }
+    if (live()) await say(word.text, { rate: 0.8 });
+  }, () => {
+    setAt(-1);
+    onShown();
+  });
 
   return (
     <>
-      <div className="tray flex-1 min-h-[170px] p-4 flex items-center justify-center">
-        <button type="button" onClick={() => void say(`${word.text}. As in: ${word.phrase}.`)} disabled={phase === "together"}
-          aria-label={`Hear the word again`} className="key key-sun session-still w-32 h-32 sm:w-40 sm:h-40 rounded-full">
-          <Volume2 className="w-16 h-16 sm:w-20 sm:h-20" />
-        </button>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-1">
-        {options.map((o) => {
-          const out = tried.includes(o);
-          const showing = phase === "together" && o === word.text;
-          return (
-            <button key={o} type="button" data-answer={o} disabled={!canAnswer(phase) || out} aria-label={`The word ${o}`}
-              onClick={() => {
-                const d = diagnoseSight(word, o);
-                if (!d.correct) setTried([...tried, o]);
-                onAnswer(d);
-              }}
-              className={`key session-still h-24 sm:h-36 rounded-[1.5rem] text-[52px] sm:text-[68px] font-black pb-2 ${out ? "key-wrong anim-shake" : showing ? "key-buddy" : "key-white"}`}>
-              <span>
-                {[...o].map((ch, i) => (
-                  <span key={i} className={showing && i <= at ? "text-white" : ""}>{ch}</span>
-                ))}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      <Board wide={[1, 1]} most={190} least={96}>
+        <Speaker label="Hear the word again" disabled={phase === "together"} onTap={() => void say(`${word.text}. As in: ${word.phrase}.`)} />
+      </Board>
+      <Answers count={options.length} longest={Math.max(...options.map((o) => o.length))}>
+        {options.map((o) => (
+          <Choice key={o} value={o} label={`The word ${o}`} phase={phase} lit={showing && o === word.text} judge={() => diagnoseSight(word, o)} onAnswer={onAnswer}>
+            <Spelling letters={[...o]} pale={(i) => showing && o === word.text && i > at} />
+          </Choice>
+        ))}
+      </Answers>
     </>
   );
 }

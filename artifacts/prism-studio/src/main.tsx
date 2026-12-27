@@ -5,7 +5,7 @@ import "./index.css";
 // One small router: each page loads only its own code.
 //   /        landing page (parents)
 //   /play    the ten-minute nightly session (the product)
-//   /parent  parent dashboard: account, children, nightly notes
+//   /parent  parent page: the week, the notes, what the child knows, settings
 //   (the older tutor-chat app in App.tsx is not routed; see the note below)
 //   /privacy, /terms  legal pages
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");

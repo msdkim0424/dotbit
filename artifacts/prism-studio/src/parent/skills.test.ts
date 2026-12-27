@@ -1,26 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALL_SKILLS, applyResult, type SkillState } from "../session/engine.ts";
-import { nextCheck, nightsThisWeek, SKILL_WORDS, skillAbout, skillWords, standingOf, summarize } from "./skills.ts";
+import { nightsThisWeek, SKILL_WORDS, skillAbout, skillWords, standingOf, summarize } from "./skills.ts";
 
 const play = (oks: boolean[], startDay = 100): SkillState | undefined =>
   oks.reduce<SkillState | undefined>((s, ok, i) => applyResult(s, { day: startDay + i, ok, finding: ok ? "knew-it" : "guess" }), undefined);
 
 test("standing follows the engine", () => {
-  assert.equal(standingOf(undefined), "not-started");
+  assert.equal(standingOf(undefined), "later");
   assert.equal(standingOf(play([false])), "learning");
-  const solid = play([true, true]);
-  assert.equal(standingOf(solid), "solid");
-  // Right again on the day it was due: remembered.
-  const remembered = applyResult(solid, { day: solid!.due!, ok: true, finding: "knew-it" });
-  assert.equal(standingOf(remembered), "remembered");
-});
-
-test("next check reads in days", () => {
-  const solid = play([true, true], 100)!;
-  assert.match(nextCheck(solid, 101)!, /tonight|tomorrow/);
-  assert.match(nextCheck(play([true, false, false], 100), 103)!, /of the last 3 right/);
-  assert.equal(nextCheck(undefined, 100), null);
+  const known = play([true, true]);
+  assert.equal(standingOf(known), "known");
+  // Right again on the day it was due: still known.
+  assert.equal(standingOf(applyResult(known, { day: known!.due!, ok: true, finding: "knew-it" })), "known");
 });
 
 test("every skill the engine teaches has a parent's name and a one-line description", () => {
@@ -45,17 +37,18 @@ test("every skill the engine teaches has a parent's name and a one-line descript
   assert.equal(new Set(ALL_SKILLS.map((id) => SKILL_WORDS[id].name)).size, ALL_SKILLS.length);
 });
 
-test("a skill the dashboard doesn't know still reads like words", () => {
+test("a skill the parent page doesn't know still reads like words", () => {
   assert.equal(skillWords("take-away"), "Take away");
   assert.equal(skillWords("write-letter-9"), "Write letter");
   assert.equal(skillAbout("take-away"), null);
 });
 
 test("summary covers all three strands and counts what's known", () => {
-  const sum = summarize({ count: play([true, true]) }, 102);
-  assert.deepEqual(sum.map((s) => s.strand), ["math", "read", "write"]);
-  assert.equal(sum[0].known, 1);
-  assert.equal(sum[1].known, 0);
+  const sum = summarize({ count: play([true, true]), compare: play([false]) });
+  assert.deepEqual(sum.map((s) => s.label), ["Math", "Reading", "Writing"]);
+  assert.deepEqual(sum.map((s) => s.known), [1, 0, 0]);
+  assert.equal(sum[0].skills.filter((k) => k.standing === "learning").length, 1);
+  assert.equal(sum.flatMap((s) => s.skills).length, ALL_SKILLS.length);
 });
 
 test("nights this week ignores repeats and old nights", () => {

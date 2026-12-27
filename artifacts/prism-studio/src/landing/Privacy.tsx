@@ -28,8 +28,8 @@ export default function Privacy() {
           they answered, which nights they played, and the notes written for you after each session.
         </p>
         <p>
-          This stays on the device. It is not sent to us. To remove it, clear this site's data in your browser
-          settings, or delete the app from your home screen.
+          This stays on the device. It is not sent to us. To remove it, delete your child's data on the parent page,
+          or clear this site's data in your browser settings.
         </p>
       </Part>
 
@@ -55,7 +55,7 @@ export default function Privacy() {
         <p>
           FiveStudy Kids is meant for children under 13, used with a parent or guardian. Children can play without giving us
           anything. Information about a child reaches us only when a parent signs in and chooses to keep it in their
-          account. As a parent you can review your child's information in the parent dashboard, ask us to stop
+          account. As a parent you can review your child's information on the parent page, ask us to stop
           keeping it, or delete it, at any time.
         </p>
         <p>
@@ -92,7 +92,7 @@ export default function Privacy() {
 
       <Part title="Deleting your information">
         <p>
-          In the parent dashboard you can delete a child's progress or your whole account. Deleting removes it from
+          On the parent page you can delete a child's progress or your whole account. Deleting removes it from
           our database. You can also email {CONTACT} and we'll delete it for you and confirm when it's done.
         </p>
       </Part>
@@ -102,7 +102,7 @@ export default function Privacy() {
           FiveStudy Kids follows Korea's Personal Information Protection Act. A child under 14 never gives us information
           directly: their information is kept in an account only when a parent or legal guardian signs in and chooses
           to keep it, and doing so is the guardian's consent. A guardian can see, correct, stop or delete it at any
-          time in the parent dashboard or by email.
+          time on the parent page or by email.
         </p>
         <p>
           We keep information only while your account exists. When you delete a child or your account, it is removed

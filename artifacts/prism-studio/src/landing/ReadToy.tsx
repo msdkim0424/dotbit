@@ -40,8 +40,8 @@ export function ReadToy() {
       <div className="k-word">{word}</div>
       <div className="k-pictures">
         {choices.map((picture) => (
-          <button key={picture} type="button" className="k-key" onClick={() => choose(picture)} disabled={wrong.includes(picture)}
-            data-right={(right && picture === word) || undefined}>
+          <button key={picture} type="button" className="key" onClick={() => choose(picture)} disabled={wrong.includes(picture)}
+            data-out={wrong.includes(picture) || undefined} data-right={(right && picture === word) || undefined}>
             <DotPicture picture={PICTURES[picture]} label={picture} className="k-picture" />
           </button>
         ))}

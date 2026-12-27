@@ -1,20 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountDeletionWords, listNames, parkedNotice, pendingNotice, unsentReason, type UnsentInput } from "./safety.ts";
-
-const clean: UnsentInput = { sync: "idle", lastSynced: 1, deletedIds: [], wipePending: false, children: [{ synced: true }] };
-
-test("removing from this device waits until everything is in the account", () => {
-  assert.equal(unsentReason(clean), null);
-  assert.match(unsentReason({ ...clean, sync: "syncing" })!, /syncing/i);
-  assert.match(unsentReason({ ...clean, sync: "offline" })!, /offline/);
-  assert.match(unsentReason({ ...clean, sync: "error" })!, /didn't finish/);
-  assert.match(unsentReason({ ...clean, lastSynced: 0 })!, /first sync/);
-  assert.match(unsentReason({ ...clean, deletedIds: ["x"] })!, /deletion/);
-  assert.match(unsentReason({ ...clean, wipePending: true })!, /deletion/);
-  assert.match(unsentReason({ ...clean, accountDeletePending: true })!, /account is still being deleted/);
-  assert.match(unsentReason({ ...clean, children: [{ synced: true }, {}] })!, /added here/);
-});
+import { accountDeletionWords, listNames, parkedNotice, pendingNotice } from "./safety.ts";
 
 test("names read like a sentence", () => {
   assert.equal(listNames([]), "");

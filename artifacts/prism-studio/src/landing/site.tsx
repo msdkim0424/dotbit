@@ -1,39 +1,33 @@
-// Header, footer and links shared by the landing and legal pages.
+// Header, footer and links shared by the landing, parent and legal pages.
 import React from "react";
 import { Wordmark } from "../components/Wordmark";
+import "./site.css";
 
 const base = import.meta.env.BASE_URL;
 /** A link inside the app that respects the deploy's base path. */
 export const href = (path: "" | "play" | "parent" | "privacy" | "terms") => `${base}${path}`;
 
-export function SiteHeader() {
+/** The name on the left, one thing on the right. */
+export function SiteHeader({ children = <a href={href("parent")}>Parents</a> }: { children?: React.ReactNode }) {
   return (
-    <header className="k-header">
+    <header className="site-header">
       <a href={href("")} aria-label="FiveStudy Kids home">
         <Wordmark />
       </a>
-      <a href={href("parent")}>Parents</a>
+      {children}
     </header>
   );
 }
 
 export const PlayLink = () => (
-  <a href={href("play")} className="k-play">
+  <a href={href("play")} className="key key-act k-play">
     Play
   </a>
 );
 
-/** The next section's ground, rising into this one. `side` puts the top of the hill under the hero's buddy. */
-export const Hill = ({ side = false }: { side?: boolean }) => (
-  <svg className={`k-hill ${side ? "k-hill-side" : ""}`} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 100Q50 -100 100 100Z" />
-    {side && <path d="M0 100V84C24 104 44 0 74 0 87 0 95 16 100 34V100Z" />}
-  </svg>
-);
-
 export function SiteFooter() {
   return (
-    <footer className="k-footer">
+    <footer className="site-footer">
       <a href="https://fivestudy.com">Part of FiveStudy</a>
       <nav aria-label="More">
         <a href={href("parent")}>Parents</a>

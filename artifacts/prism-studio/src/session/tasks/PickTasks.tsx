@@ -1,120 +1,82 @@
-import React, { useEffect, useState } from "react";
+// The first letters and words: hear a word and choose its letter, or read a word and choose its picture.
+import React, { useState } from "react";
 import { playTapSound } from "../../lib/sfx";
-import { DotPicture } from "../DotPicture";
-import { diagnoseDigraph, diagnoseLetter, diagnoseRead, type Item } from "../engine";
 import { graphemesOf } from "../content";
+import { DotPicture } from "../DotPicture";
+import { diagnoseDigraph, diagnoseLetter, diagnoseRead } from "../engine";
 import { pause, say, saySound } from "../voice";
-import { canAnswer, type TaskProps } from "./shared";
+import { Answers, Board, Choice, PictureKey } from "./parts";
+import { useFresh, useTogether, type Of, type TaskProps } from "./shared";
 
-/** Hear a word, choose its first letter (or, for sh, ch and th, its first two letters). */
-export function LetterTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<Item, { kind: "letter" }>>) {
+/** Hear a word, choose its first letter (or, for sh, ch and th, its first two). */
+export function LetterTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"letter">>) {
   const { word, options } = item;
-  const [tried, setTried] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (phase !== "together") return;
-    let live = true;
-    void (async () => {
-      await say(word.text, { rate: 0.5 });
-      if (live) await saySound(word.sounds[0], 0);
-      if (live) await say(word.text, { rate: 0.8 });
-      if (live) onShown();
-    })();
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+  useTogether(phase, async (live) => {
+    await say(word.text, { rate: 0.5 });
+    if (live()) await saySound(word.sounds[0], 0);
+    if (live()) await say(word.text, { rate: 0.8 });
+  }, onShown);
 
   return (
     <>
-      <div className="tray flex-1 min-h-[210px] p-4 flex items-center justify-center">
-        <button type="button" onClick={() => void say(word.text)} disabled={phase === "together"} aria-label={`Hear ${word.text} again`}
-          className="key key-white session-still p-4 rounded-[1.75rem]">
-          <DotPicture picture={word.picture} className="session-picture" />
-        </button>
-      </div>
-      <div className="grid grid-cols-3 gap-3 pb-1">
-        {options.map((letter) => {
-          const out = tried.includes(letter);
-          return (
-            <button key={letter} type="button" data-answer={letter} disabled={!canAnswer(phase) || out}
-              onClick={() => {
-                const d = item.skill === "digraph" ? diagnoseDigraph(word, letter) : diagnoseLetter(word, letter);
-                if (!d.correct) setTried([...tried, letter]);
-                onAnswer(d);
-              }}
-              className={`key h-28 sm:h-36 ${letter.length > 1 ? "text-[54px] sm:text-[72px]" : "text-[64px] sm:text-[84px]"} font-black pb-3 ${out ? "key-wrong anim-shake" : "key-white"}`}>
-              {letter}
-            </button>
-          );
-        })}
-      </div>
+      <Board wide={[1, 1]} most={280} least={96}>
+        <PictureKey picture={word.picture} label={`Hear ${word.text} again`} phase={phase} onTap={() => void say(word.text)} />
+      </Board>
+      <Answers count={options.length} longest={Math.max(...options.map((o) => o.length))}>
+        {options.map((letter) => (
+          <Choice key={letter} value={letter} phase={phase} onAnswer={onAnswer}
+            judge={() => (item.skill === "digraph" ? diagnoseDigraph(word, letter) : diagnoseLetter(word, letter))}>
+            {letter}
+          </Choice>
+        ))}
+      </Answers>
     </>
   );
 }
 
-/** Read a word with nobody saying it, choose its picture. */
-export function ReadTask({ item, phase, onAnswer, onShown }: TaskProps<Extract<Item, { kind: "read" }>>) {
+/** Read a word with nobody saying it, then choose its picture. A bead goes under each letter as its sound is said. */
+export function ReadTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"read">>) {
   const { word, options } = item;
   const chunks = graphemesOf(word);
-  const [tried, setTried] = useState<string[]>([]);
   const [at, setAt] = useState(-1);
   const [touched, setTouched] = useState<number[]>([]);
 
-  useEffect(() => {
-    if (phase !== "together") return;
-    let live = true;
-    void (async () => {
-      // Sound by sound, but never the whole word: putting it together is the child's part.
-      for (let round = 0; round < 2 && live; round++) {
-        for (let i = 0; i < word.sounds.length && live; i++) {
-          setAt(i);
-          await saySound(word.sounds[i], i);
-        }
-        await pause(300);
+  useFresh(phase, () => setTouched([]));
+  useTogether(phase, async (live) => {
+    setTouched([]);
+    // Sound by sound, but never the whole word: putting it together is the child's part.
+    for (let round = 0; round < 2 && live(); round++) {
+      for (let i = 0; i < word.sounds.length && live(); i++) {
+        setAt(i);
+        await saySound(word.sounds[i], i);
       }
-      setAt(-1);
-      if (live) onShown();
-    })();
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase]);
+      await pause(300);
+    }
+    setAt(-1);
+  }, onShown);
 
   return (
     <>
-      <div className="tray flex-1 min-h-[190px] p-4 flex items-center justify-center gap-1.5 sm:gap-4">
-        {chunks.map((letter, i) => (
-          <button key={i} type="button" disabled={phase === "together"} aria-label={letter.length > 1 ? `Letters ${letter}` : `Letter ${letter}`}
+      <Board wide={[word.text.length * 0.62 + chunks.length * 0.16, 1.5]} most={200} least={60} row>
+        {chunks.map((letters, i) => (
+          <button key={i} type="button" className="chunk" disabled={phase === "together"} aria-label={letters.length > 1 ? `Letters ${letters}` : `Letter ${letters}`}
             onClick={() => {
               setTouched([...touched, i]);
               playTapSound(i);
-            }}
-            style={letter.length > 1 ? { width: "auto", paddingInline: "0.9rem" } : chunks.length > 3 ? { width: "clamp(3.9rem, 19vw, 8.5rem)" } : undefined}
-            className={`key session-still session-letter ${at === i ? "key-buddy" : "key-white"}`}>
-            <span className={`${chunks.length > 3 ? "text-[56px] sm:text-[96px]" : "text-[72px] sm:text-[112px]"} font-black leading-[1.25]`}>{letter}</span>
-            <span aria-hidden="true" className={`w-4 h-4 rounded-full ${at === i || touched.includes(i) ? "bg-ink" : "bg-line"}`} />
+            }}>
+            {letters}
+            <i className="well" data-lit={at === i || touched.includes(i) || undefined} />
           </button>
         ))}
-      </div>
-      <div className="grid grid-cols-3 gap-3 pb-1">
-        {options.map((o) => {
-          const out = tried.includes(o.text);
-          return (
-            <button key={o.text} type="button" data-answer={o.text} disabled={!canAnswer(phase) || out} aria-label={`Picture of ${o.text}`}
-              onClick={() => {
-                const d = diagnoseRead(word, o);
-                if (!d.correct) setTried([...tried, o.text]);
-                onAnswer(d);
-              }}
-              className={`key py-3 rounded-[1.5rem] ${out ? "key-wrong anim-shake" : "key-white"}`}>
-              <DotPicture picture={o.picture} className="session-choice" />
-            </button>
-          );
-        })}
-      </div>
+      </Board>
+      <Answers count={options.length} pictures>
+        {options.map((o) => (
+          <Choice key={o.text} value={o.text} label={`Picture of ${o.text}`} phase={phase} judge={() => diagnoseRead(word, o)} onAnswer={onAnswer}>
+            <DotPicture picture={o.picture} className="picture" />
+          </Choice>
+        ))}
+      </Answers>
     </>
   );
 }

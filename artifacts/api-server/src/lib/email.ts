@@ -38,7 +38,7 @@ export async function sendSignInEmail(to: string, { link, code, minutes }: { lin
   }
   const typed = `${code.slice(0, 3)} ${code.slice(3)}`;
   const text = [
-    "Here is your link to sign in to FiveStudy Kids:",
+    "Sign in to FiveStudy Kids:",
     "",
     link,
     "",
@@ -47,12 +47,12 @@ export async function sendSignInEmail(to: string, { link, code, minutes }: { lin
     `Each works once, for the next ${minutes} minutes.`,
     "If you didn't ask for this, you can ignore this email.",
   ].join("\n");
-  const html = `<div style="font-family:system-ui,sans-serif;font-size:17px;line-height:1.5;color:#0f172a">
-<p>Here is your link to sign in to FiveStudy Kids.</p>
-<p><a href="${link}" style="display:inline-block;background:#1d4ed8;color:#fff;padding:12px 22px;border-radius:12px;text-decoration:none;font-weight:700">Sign in to FiveStudy Kids</a></p>
-<p>Or type this code in the app:</p>
-<p style="font-size:30px;font-weight:800;letter-spacing:3px;margin:0">${typed}</p>
-<p style="color:#475569;font-size:15px">Each works once, for the next ${minutes} minutes. If you didn't ask for this, you can ignore this email.</p>
+  // The app's ink and round button (docs/DESIGN.md).
+  const html = `<div style="font-family:system-ui,sans-serif;font-size:17px;line-height:1.5;color:#1b1c21">
+<p style="margin:0 0 28px"><a href="${link}" style="display:inline-block;background:#1b1c21;color:#fff;padding:16px 28px;border-radius:18px;text-decoration:none;font-size:19px;font-weight:800">Sign in to FiveStudy Kids</a></p>
+<p style="margin:0">Or type this code in the app:</p>
+<p style="margin:0 0 28px;font-size:34px;font-weight:800;letter-spacing:3px">${typed}</p>
+<p style="margin:0;color:#5b5e68;font-size:15px">Each works once, for the next ${minutes} minutes. If you didn't ask for this, you can ignore this email.</p>
 </div>`;
   const { error } = await new Resend(creds.apiKey).emails.send({
     from: creds.from,

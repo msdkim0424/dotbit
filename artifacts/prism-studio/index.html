@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>FiveStudy Kids: ten minutes a night of math, reading and writing for ages 4 to 8</title>
-    <meta name="description" content="FiveStudy Kids, from the makers of FiveStudy: a ten-minute nightly session of math, reading and writing with a pixel buddy, for ages 4 to 8. No ads, no AI chat, works offline. You get a short note after every night." />
+    <meta name="description" content="FiveStudy Kids, from the makers of FiveStudy: a ten-minute nightly session of math, reading and writing for ages 4 to 8. No ads, no AI chat, works offline. You get a short note after every night." />
     <!-- Canonical home is kids.fivestudy.com (DNS still to be pointed at the deployment): change these URLs together. -->
     <link rel="canonical" href="https://kids.fivestudy.com/" />
     <meta property="og:type" content="website" />
@@ -41,8 +41,24 @@
       @font-face { font-family: "Gabarito"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("%BASE_URL%fonts/gabarito-latin.woff2") format("woff2"); }
     </style>
     <script>
-      // The first page's colour is there from the first paint, so nothing flashes before the app has loaded.
-      if (!/\/(play|parent|privacy|terms)\/?$/.test(location.pathname)) document.documentElement.style.setProperty("--ground", "#ffc233");
+      // Every page starts in its own colour, so nothing flashes before the app has loaded. A child's page is in their
+      // buddy's colour (BUDDY_GROUND in src/beads/buddy.ts), and the parent page opens on the child it showed last.
+      (function () {
+        var page = location.pathname.replace(/\/$/, "").split("/").pop();
+        var ground = page === "privacy" || page === "terms" ? "#ffffff" : "#ffc233";
+        try {
+          if (page === "play" || page === "parent") {
+            var kids = JSON.parse(localStorage.getItem("dotbit:device:v2")).children;
+            var id = new URLSearchParams(location.search).get("child") || (page === "parent" && localStorage.getItem("dotbit:parent:selected"));
+            var kid = kids.filter(function (k) { return k.id === id; })[0] || (page === "parent" || kids.length === 1 ? kids[0] : null);
+            if (kid) ground = { bibo: "#ffc233", lumi: "#f9a8b4", mochi: "#bfe1fb", pip: "#f9a8b4" }[kid.buddy] || ground;
+          }
+        } catch (e) {
+          // Nothing saved here yet.
+        }
+        document.documentElement.style.setProperty("--ground", ground);
+        document.querySelector('meta[name="theme-color"]').content = ground;
+      })();
     </script>
   </head>
   <body>

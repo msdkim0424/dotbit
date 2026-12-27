@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import beadUrl from "../beads/bead.svg";
+import { TraceBeads, TraceLines } from "../beads/Trace";
 import { LETTERS } from "../session/content";
 import { createPen, dotsAlong, fingerAlong, REACH, type Point } from "../session/trace";
 
@@ -51,10 +51,6 @@ export function WriteToy() {
   }, [strokes, pen]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const next = strokes[pen.stroke]?.[pen.next];
-  const dots = strokes.flatMap((stroke, s) =>
-    stroke.map((p, i) => ({ ...p, key: `${letter}${s}-${i}`, on: s < pen.stroke || (s === pen.stroke && i < pen.next) })),
-  );
   return (
     <article className="k-toy k-write">
       <h2>Writing</h2>
@@ -77,19 +73,8 @@ export function WriteToy() {
           pen.up();
           after();
         }}>
-        <path d="M17 50H83" strokeDasharray="3 4" />
-        <path d="M17 110H83" />
-        {/* Every peg and shadow first, so no bead's shadow falls on the bead beside it. */}
-        {dots.map(({ x, y, on, key }) =>
-          on ? <circle key={key} className="k-shade" cx={x + 1} cy={y + 1.5} r={4.2} /> : <circle key={key} className="k-peg" cx={x} cy={y} r={2} />,
-        )}
-        {dots.map(({ x, y, on, key }, i) => on && (
-          <g key={key} style={{ "--i": i } as React.CSSProperties}>
-            <circle cx={x} cy={y} r={4.2} fill="#ffc233" />
-            <image href={beadUrl} x={x - 4.2} y={y - 4.2} width={8.4} height={8.4} />
-          </g>
-        ))}
-        {next && <circle className="k-next" cx={next.x} cy={next.y} r={4.2} />}
+        <TraceLines />
+        <TraceBeads strokes={strokes} stroke={pen.stroke} next={pen.next} />
       </svg>
     </article>
   );

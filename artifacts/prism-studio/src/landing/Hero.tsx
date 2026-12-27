@@ -1,18 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { buddyBeads, type Face } from "../beads/buddy";
+import { blinking, BUDDY_GROUND, buddyBeads, isCalm, type Face } from "../beads/buddy";
 import { BeadField } from "../beads/field";
-import { SPECIES_META } from "../components/DotBitCreature";
+import { SPECIES_META } from "../beads/species";
+import { Hill } from "../components/Hill";
 import { setGround } from "../lib/ground";
 import type { SpeciesKey } from "../lib/types";
-import { Hill, PlayLink, SiteHeader } from "./site";
+import { PlayLink, SiteHeader } from "./site";
 
-/** Who comes next, and the colour behind them. The first ground is also in index.html, for the first paint. */
-const CAST: { species: SpeciesKey; ground: string }[] = [
-  { species: "bibo", ground: "#ffc233" },
-  { species: "lumi", ground: "#f9a8b4" },
-  { species: "mochi", ground: "#bfe1fb" },
-  { species: "pip", ground: "#f9a8b4" },
-];
+/** Who comes next. */
+const CAST: SpeciesKey[] = ["bibo", "lumi", "mochi", "pip"];
 
 export function Hero() {
   const hero = useRef<HTMLElement | null>(null);
@@ -21,7 +17,7 @@ export function Hero() {
   const field = useRef<BeadField | null>(null);
   const face = useRef<Face>({});
   const [turn, setTurn] = useState(0);
-  const { species, ground } = CAST[turn % CAST.length];
+  const species = CAST[turn % CAST.length];
   const who = useRef(species);
 
   function spots() {
@@ -31,7 +27,7 @@ export function Hero() {
 
   useEffect(() => {
     const section = hero.current!;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const calm = isCalm();
     const beads = (field.current = new BeadField(canvas.current!));
     beads.fit();
     if (calm) beads.set(spots());
@@ -68,24 +64,10 @@ export function Hero() {
     section.addEventListener("pointermove", follow);
     section.addEventListener("pointerleave", leave);
 
-    // Blinks now and then, with a small jump on every third blink.
-    let timer = 0;
-    let blinks = 0;
-    const open = () => {
-      face.current.shut = false;
-      beads.adjust(spots(), false);
-      timer = window.setTimeout(shut, 2200 + Math.random() * 2600);
-    };
-    const shut = () => {
-      face.current.shut = true;
-      beads.adjust(spots(), false);
-      if (++blinks % 3 === 0) beads.hop();
-      timer = window.setTimeout(open, 140);
-    };
-    timer = window.setTimeout(shut, 3200);
+    const stopBlinking = blinking(face.current, () => beads.adjust(spots(), false), () => beads.hop());
     return () => {
       undo();
-      clearTimeout(timer);
+      stopBlinking();
       section.removeEventListener("pointermove", follow);
       section.removeEventListener("pointerleave", leave);
     };
@@ -94,15 +76,15 @@ export function Hero() {
 
   function next() {
     const to = CAST[(turn + 1) % CAST.length];
-    who.current = to.species;
+    who.current = to;
     setTurn(turn + 1);
-    setGround(to.ground);
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) field.current?.set(spots());
+    setGround(BUDDY_GROUND[to]);
+    if (isCalm()) field.current?.set(spots());
     else field.current?.become(spots());
   }
 
   return (
-    <section ref={hero} className="k-hero" style={{ backgroundColor: ground }}>
+    <section ref={hero} className="k-hero" style={{ backgroundColor: BUDDY_GROUND[species] }}>
       <SiteHeader />
       <div className="k-hero-text">
         <h1>

@@ -1,301 +1,1693 @@
-/* Parts only the ten-minute session uses. Colours come from index.css. */
-.session-counter {
-  width: 4.1rem;
-  height: 4.1rem;
-  border-radius: 1.2rem;
+/*
+  The ten-minute session. Every screen fills the window and nothing scrolls while playing. What it shares with the
+  parent page is in components/scene.css.
+  In a board (tasks/parts.tsx) 1em is one bead, so everything on it is sized in beads.
+*/
+
+/* ---------------------------------------------------------------- Before and after playing */
+
+.pick {
+  display: grid;
+  gap: clamp(24px, 5dvh, 56px);
+  margin: auto;
+  padding: 72px 16px 28px;
 }
-.session-key {
-  height: clamp(3.5rem, 8.5dvh, 4.75rem);
+.pick h1 {
+  --len: 13;
 }
-.session-cup {
-  position: relative;
-  width: 8.25rem;
-  height: 9rem;
-  padding-bottom: 0.6rem;
+.pick ul {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   justify-content: center;
-  border-radius: 1.5rem 1.5rem 0.9rem 0.9rem;
-  clip-path: polygon(12% 0, 88% 0, 100% 100%, 0 100%);
+  gap: clamp(12px, 2vw, 20px);
 }
-/* The bottom rim of the upturned cup */
-.session-cup::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 0.9rem;
-  background: var(--buddy);
-}
-/* Things to look at stay bright while the buddy is showing how, even though they can't be pressed. */
-.key.session-still:disabled {
-  opacity: 1;
-}
-.session-picture {
-  width: clamp(9rem, 26dvh, 17rem);
-  height: clamp(9rem, 26dvh, 17rem);
-}
-.session-choice {
-  width: clamp(5.25rem, 22vw, 10.5rem);
-  height: clamp(5.25rem, 22vw, 10.5rem);
-}
-.session-dot {
-  /* Never under 48px: these are what a child presses most. */
-  width: clamp(3rem, 11.5vw, 4.25rem);
-  height: clamp(3rem, 11.5vw, 4.25rem);
-  border-radius: 999px;
-  background: #fff;
-  box-shadow:
-    inset 0 0 0 3px var(--color-key-edge),
-    0 3px 0 var(--color-key-edge);
-  cursor: pointer;
-  transition:
-    transform 90ms ease,
-    background-color 120ms ease;
-}
-.session-dot:active {
-  transform: scale(0.92);
-}
-.session-dot-on {
-  background: var(--buddy);
-  box-shadow:
-    inset 0 0 0 3px var(--buddy-edge),
-    0 3px 0 var(--buddy-edge);
-}
-.session-letter {
+.pick li .key {
   flex-direction: column;
-  gap: 0.35rem;
-  width: clamp(5.25rem, 27vw, 11rem);
-  padding: 0.25rem 0 1rem;
-  border-radius: 1.5rem;
+  gap: 14px;
+  width: clamp(158px, 24vw, 232px);
+  padding: 34px 14px 20px;
+  border-radius: 32px;
 }
-@keyframes session-next {
-  50% {
-    r: 7.6px;
-  }
+.pick .buddy {
+  width: 74%;
 }
-.session-next {
-  animation: session-next 1s ease-in-out infinite;
+.pick li span {
+  max-width: 100%;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
-.session-hold {
+
+.play-key {
+  width: clamp(112px, 17dvh, 176px);
+  height: clamp(112px, 17dvh, 176px);
+  border-radius: 50%;
+}
+.play-key svg {
+  width: 46%;
+  height: 46%;
+  margin-left: 8%;
+  fill: currentColor;
+}
+
+.hold-key {
   position: relative;
+  display: inline-grid;
   overflow: hidden;
+  min-height: 52px;
+  padding: 0 22px;
+  font-size: 18px;
   touch-action: none;
 }
-.session-hold::before {
+.hold-key span {
+  position: relative;
+  grid-area: 1 / 1;
+}
+.hold-key [data-off] {
+  visibility: hidden;
+}
+/* It fills up while it is held. */
+.hold-key::before {
   content: "";
   position: absolute;
   inset: 0;
   background: var(--color-sun);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 180ms ease;
 }
-.session-hold[data-holding="true"]::before {
-  transform: scaleX(1);
-  transition: transform var(--hold-ms, 1000ms) linear;
+.hold-key[data-state="holding"]::before {
+  transform: none;
+  transition: transform var(--hold) linear;
 }
-.session-hold > * {
-  position: relative;
+.grown-ups {
+  position: absolute;
+  z-index: 3;
+  top: max(10px, env(safe-area-inset-top));
+  right: 12px;
 }
-/* "Keep holding" sits under the label without moving it. */
-.session-hold {
+.grown-ups > .hold-key {
+  background: none;
+  color: inherit;
+}
+.grown-ups > .hold-key::before {
+  background: rgb(27 28 33 / 0.16);
+}
+.grown-ups nav {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 270px;
+  padding: 8px;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--color-ink);
+  animation: pop 200ms cubic-bezier(0.2, 1.1, 0.4, 1) both;
+  transform-origin: top right;
+}
+.grown-ups nav > * {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 18px;
+  font-weight: 700;
+}
+@media (hover: hover) {
+  .grown-ups nav > :hover {
+    background: var(--color-line);
+  }
+}
+
+.bye > .string {
+  --sag: clamp(56px, 10dvh, 120px);
+  position: absolute;
+  inset: 0 0 auto;
+  font-size: clamp(22px, 4.6vw, 58px);
+}
+.bye .scene-top {
+  padding-top: calc(clamp(56px, 10dvh, 120px) + 40px);
+}
+.bye h1 span {
+  display: block;
+}
+.bye h1 {
+  font-size: clamp(30px, min(10vw, 8dvh, 86vw / (var(--len, 9) * 0.56)), 84px);
+}
+.bye .hill {
+  fill: #30323a;
+}
+.bye .on-hill {
+  background: #30323a;
+}
+.broken,
+.stairs-over {
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  font-size: 20px;
+}
+.broken h1,
+.stairs-over h1 {
+  max-width: 12em;
+  font-size: clamp(34px, 7vw, 60px);
+}
+
+.sheet {
+  border-radius: 32px;
+  background: #fff;
+  color: var(--color-ink);
+}
+.note {
+  display: flex;
   flex-direction: column;
-  gap: 0;
+  justify-content: center;
+  gap: 14px;
+  width: min(100%, 640px);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
 }
-.session-hold-hint {
-  font-size: 0.72em;
-  line-height: 1;
-  height: 0;
-  overflow: visible;
-  transform: translateY(0.2em);
+.note .sheet {
+  padding: clamp(24px, 5vw, 40px);
+}
+.note h1 {
+  font-size: clamp(28px, 5vw, 38px);
+}
+.note .points {
+  margin: 26px 0 30px;
+}
+.note .link {
+  margin: 14px 0 -14px -12px;
+}
+.note-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.note-keys .key {
+  height: 64px;
+  font-size: 21px;
+}
+
+.veil {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(27 28 33 / 0.55);
+}
+.veil .sheet {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 420px);
+  padding: 32px 28px 24px;
+  text-align: center;
+  animation: pop 220ms cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+.veil h2 {
+  font-size: 34px;
+}
+.veil p {
   color: var(--color-ink-2);
+  font-size: 18px;
 }
-.session-hold[data-holding="true"] .session-hold-hint {
-  height: auto;
+.veil .hold-key {
+  background: var(--color-line);
 }
-@media (max-width: 420px) {
-  .session-counter {
-    width: 3.4rem;
-    height: 3.4rem;
-    border-radius: 1rem;
-  }
-  .session-cup {
-    width: 6.5rem;
-    height: 7.5rem;
-  }
-}
-@media (min-width: 700px) and (min-height: 800px) {
-  .session-counter {
-    width: 6.25rem;
-    height: 6.25rem;
-    border-radius: 1.75rem;
-  }
-  .session-cup {
-    width: 12rem;
-    height: 13rem;
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .play-key {
+    width: 88px;
+    height: 88px;
   }
 }
 
-/* ---------------------------------------------------------------------- */
-/* The page: touch behaviour, safe areas, layouts                          */
-/* ---------------------------------------------------------------------- */
+/* ---------------------------------------------------------------- Playing */
 
-/* A child's taps and drags should never select text, open the callout menu, bounce the page or zoom. */
-.session-page,
-.session-page body {
-  overscroll-behavior: none;
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-.session-page body {
-  -webkit-tap-highlight-color: transparent;
-  -webkit-touch-callout: none;
+.play {
+  --gap: clamp(8px, 1.7dvh, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  width: 100%;
+  max-width: 1180px;
+  height: 100dvh;
+  min-height: 560px;
+  margin: 0 auto;
+  padding: max(6px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
   user-select: none;
   -webkit-user-select: none;
-}
-.session-page input,
-.session-page textarea,
-.session-note {
-  user-select: text;
-  -webkit-user-select: text;
-}
-.session-page button,
-.session-page a,
-.session-page [role="button"] {
-  /* No double-tap zoom on anything a child presses. */
   touch-action: manipulation;
 }
-
-/* Every screen keeps clear of the notch and the home bar. */
-.session-screen,
-.session-play {
-  padding-top: max(1.25rem, env(safe-area-inset-top));
-  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-  padding-left: max(1.25rem, env(safe-area-inset-left));
-  padding-right: max(1.25rem, env(safe-area-inset-right));
+.play-top {
+  display: grid;
+  flex: none;
+  grid-template: "stop string sound" 48px "say say say" auto / 48px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 4px 12px;
 }
-.session-play {
-  height: 100dvh;
-  min-height: 620px;
-  padding-top: max(0.75rem, env(safe-area-inset-top));
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  padding-left: max(0.9rem, env(safe-area-inset-left));
-  padding-right: max(0.9rem, env(safe-area-inset-right));
-  overflow: hidden;
+.play-top .string {
+  --sag: 0.75em;
+  font-size: clamp(14px, 2.6vw, 25px);
 }
-@media (min-width: 640px) {
-  .session-play {
-    padding-top: max(1.25rem, env(safe-area-inset-top));
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
-    padding-left: max(1.5rem, env(safe-area-inset-left));
-    padding-right: max(1.5rem, env(safe-area-inset-right));
+.say {
+  grid-area: say;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 18px;
+  text-align: left;
+}
+.say .buddy {
+  width: 78px;
+  margin: 0 0 4px 2px;
+}
+.bubble {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 106px;
+  padding: 0 18px;
+  border-radius: 26px;
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.22;
+}
+/* The point of the speech bubble */
+.bubble::before {
+  content: "";
+  position: absolute;
+  left: -9px;
+  bottom: 26px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: inherit;
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+@media (min-width: 700px) {
+  .play {
+    padding-inline: max(28px, env(safe-area-inset-left)) max(28px, env(safe-area-inset-right));
+  }
+  .say {
+    gap: 26px;
+  }
+  .say .buddy {
+    width: 128px;
+    margin: 0 0 6px 6px;
+  }
+  .bubble {
+    height: 112px;
+    padding: 0 30px;
+    border-radius: 32px;
+    font-size: 26px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .play {
+    --gap: 6px;
+    min-height: 340px;
+  }
+  .play-top {
+    grid-template: "stop say string sound" 60px / 48px minmax(0, 1fr) 190px 48px;
+  }
+  .play-top .string {
+    font-size: 13px;
+  }
+  .say .buddy {
+    width: 62px;
+    margin: 0;
+  }
+  .bubble {
+    height: 60px;
+    border-radius: 20px;
+    font-size: 17px;
+  }
+  .bubble[data-long] {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .bubble::before {
+    bottom: 16px;
+    width: 18px;
+    height: 18px;
   }
 }
 
-/* The speech bubble is a button ("hear it again"); keep it looking like a bubble when disabled. */
-.session-bubble:disabled {
-  cursor: default;
-}
+/* ---------------------------------------------------------------- The board */
 
-/* The stop question, over the session. */
-.session-sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
+.board {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+.board-fit {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
-    max(1.25rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
-  background: color-mix(in srgb, var(--color-night) 55%, transparent);
+  font-size: clamp(var(--least), min(100cqw / var(--ww), 100cqh / var(--wh)), var(--most));
+}
+/* Not much wider than it is tall: the parts go under each other. */
+@container (max-aspect-ratio: 8 / 5) {
+  .board-fit:not(.board-row) {
+    flex-direction: column;
+    font-size: clamp(var(--least), min(100cqw / var(--tw), 100cqh / var(--th)), var(--most));
+  }
+  .board-fit:not(.board-row) .pile {
+    --across: var(--at);
+  }
+}
+.frame + .frame,
+.frame + .pile {
+  margin-left: 0.5em;
+}
+@container (max-aspect-ratio: 8 / 5) {
+  .frame + .frame,
+  .frame + .pile {
+    margin: 0.5em 0 0;
+  }
 }
 
-/* A long name wraps instead of running off a phone screen. */
-.session-name {
+.pile {
+  --across: var(--aw);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: calc(var(--across) * var(--step) + 0.02em);
+}
+.pile > * {
+  margin: calc((var(--step) - 1em) / 2);
+}
+
+/* Things to count */
+.thing {
+  --c: var(--color-coral);
+  position: relative;
+  display: block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  background-color: var(--c);
+  transition:
+    background-color 140ms ease,
+    transform 160ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.thing:not(.bead) {
+  background: none;
+}
+.thing.blue {
+  --c: var(--color-blue);
+}
+button.thing:active {
+  transform: scale(0.92);
+}
+.thing[data-lit],
+.thing[aria-pressed="true"] {
+  --c: var(--color-sun);
+}
+.thing b {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.48em;
+  font-weight: 800;
+  line-height: 1;
+}
+.thing[data-arriving="false"] {
+  visibility: hidden;
+}
+.thing[data-arriving="true"] {
+  animation: drop 420ms cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+.thing[data-again] {
+  animation: shake 200ms ease-in-out 2;
+}
+/* Taken away: only the peg is left */
+.thing[data-gone] {
+  background: none;
+  box-shadow: none;
+}
+.thing[data-gone]::after {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: rgb(27 28 33 / 0.2);
+}
+.thing[data-gone]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--c) url("../beads/bead.svg") 0 0 / 100% 100%;
+  animation: leave 420ms ease-in both;
+}
+.thing[data-gone]:not(.bead)::before {
+  content: none;
+}
+.thing-picture {
+  width: 100%;
+  height: 100%;
+  transition: opacity 260ms ease;
+}
+.thing[data-gone] .thing-picture {
+  opacity: 0;
+}
+/* A counted picture stands on yellow. */
+.thing:not(.bead)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -4%;
+  border-radius: 24%;
+  background: #fff;
+  opacity: 0;
+}
+.thing:not(.bead)[data-lit]::before,
+.thing:not(.bead)[aria-pressed="true"]::before {
+  opacity: 1;
+}
+.thing:not(.bead) b {
+  inset: auto -8% -8% auto;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  background: var(--color-sun);
+  font-size: 0.3em;
+}
+@keyframes drop {
+  from {
+    transform: translateY(-1.6em);
+    opacity: 0;
+  }
+}
+@keyframes leave {
+  to {
+    transform: translateY(-1.8em);
+    opacity: 0;
+  }
+}
+
+/* A pegboard */
+.frame {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(5, 1em);
+  gap: 0.12em;
+  padding: 0.3em;
+  border-radius: 0.5em;
+  background: #fff;
+}
+/* More than ten: rows of ten where there is room, with a space in the middle. */
+.frame[data-big] {
+  grid-template-columns: repeat(10, 1em);
+  padding-right: 0.7em;
+}
+.frame[data-big] > :nth-child(10n + 6),
+.frame[data-big] > :nth-child(10n + 7),
+.frame[data-big] > :nth-child(10n + 8),
+.frame[data-big] > :nth-child(10n + 9),
+.frame[data-big] > :nth-child(10n) {
+  left: 0.4em;
+}
+@container (max-aspect-ratio: 8 / 5) {
+  .frame[data-big] {
+    grid-template-columns: repeat(5, 1em);
+    padding-right: 0.3em;
+  }
+  .frame[data-big] > :nth-child(n) {
+    left: 0;
+  }
+}
+.frame[data-full] {
+  animation: hop 560ms cubic-bezier(0.3, 0.7, 0.4, 1);
+}
+.peg {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+}
+.peg::before {
+  content: "";
+  position: absolute;
+  inset: 37%;
+  border-radius: 50%;
+  background: #d5d7de;
+}
+.thing[data-empty][aria-pressed="false"] {
+  background: none;
+  box-shadow: inset 0 0 0 0.05em #c4c7d1;
+}
+
+.sign {
+  flex: none;
+  width: 1.3em;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+}
+.board-fit > .sign {
+  height: 1.3em;
+  display: grid;
+  place-items: center;
+}
+.cup {
+  flex: none;
+  width: 2.7em;
+  height: 2.5em;
+  fill: var(--color-coral);
+  overflow: visible;
+}
+.cup text {
+  fill: var(--color-ink);
+  font-size: 40px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+/* Beads for a moment, then a lid */
+.plate {
+  position: relative;
+  padding: 0.45em;
+  border-radius: 0.6em;
+  overflow: hidden;
+  background: #fff;
+}
+.plate-beads {
+  display: grid;
+  grid-template-columns: repeat(var(--across), 1em);
+  gap: 0.2em;
+}
+.plate-beads[data-centered] {
+  display: flex;
+  justify-content: center;
+  width: calc(var(--across) * 1.2em - 0.2em);
+}
+.plate-beads > * {
+  width: 1em;
+  height: 1em;
+}
+.lid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  background: var(--color-coral);
+  transition: transform 160ms ease-in-out;
+}
+.plate[data-visible="true"] .lid {
+  transform: translateY(-101%);
+}
+.lid svg {
+  width: 1.1em;
+  height: 1.1em;
+  stroke-width: 2.25;
+}
+
+/* Numbers on a thread */
+.stones {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.stones > span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(1em / 0.46);
+  height: calc(1em / 0.46);
+  border-radius: 50%;
+  background: #fff;
+  font-size: 0.46em;
+  font-weight: 800;
+  transition: background-color 160ms ease;
+}
+.stones > span[data-empty-stone] {
+  background: rgb(27 28 33 / 0.13);
+}
+.stones > span[data-lit] {
+  background: var(--color-sun);
+}
+.stones > i {
+  position: relative;
+  flex: none;
+  width: calc(0.62em / 0.24);
+  font-size: 0.24em;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  transform: translateY(-0.8em);
+}
+.stones > i::after {
+  content: "";
+  position: absolute;
+  top: calc(100% + 0.2em);
+  left: 0;
+  width: 100%;
+  height: 0.22em;
+  background: currentColor;
+}
+@container (max-aspect-ratio: 8 / 5) {
+  .stones > i {
+    width: calc(0.36em / 0.24);
+    margin: 0 -0.01em;
+  }
+}
+.stones-line {
+  flex: none;
+  font-size: clamp(76px, 13dvh, 128px);
+}
+
+/* Bars of ten and loose ones */
+.blocks-fit {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   max-width: 100%;
-  overflow-wrap: anywhere;
-  hyphens: auto;
+  font-size: clamp(var(--least), min(100cqw / var(--across), 100cqh / 11.6), 44px);
+}
+.blocks-fit > .sign {
+  align-self: center;
+  font-size: 2em;
+}
+.blocks {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.8em;
+}
+.bars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.16em;
+}
+.ones {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, auto);
+  align-content: end;
+  gap: 0.06em 0.16em;
+}
+.bar,
+.one {
+  --c: var(--color-coral);
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.bar::before {
+  content: "";
+  position: absolute;
+  width: 0.13em;
+  height: 10.3em;
+  border-radius: 0.1em;
+  background: rgb(27 28 33 / 0.3);
+}
+.bar i,
+.one i {
+  position: relative;
+  transition: opacity 220ms ease;
+}
+.bar i {
+  width: 1em;
+  height: 10em;
+  background:
+    url("../beads/bead.svg") 0 0 / 1em 1em,
+    radial-gradient(circle closest-side, var(--c) 96%, transparent) 0 0 / 1em 1em;
+}
+.one i {
+  background-color: var(--c);
+}
+.bar[data-look="new"],
+.one[data-look="new"] {
+  --c: var(--color-sun);
+}
+.bar[data-look="gone"] i,
+.one[data-look="gone"] i {
+  opacity: 0;
+}
+.one[data-look="gone"]::after {
+  content: "";
+  position: absolute;
+  width: 0.34em;
+  height: 0.34em;
+  border-radius: 50%;
+  background: rgb(27 28 33 / 0.3);
+}
+.bar b,
+.one b {
+  position: absolute;
+  font-size: max(0.62em, 15px);
+  font-weight: 800;
+  line-height: 1;
+}
+.bar b {
+  bottom: calc(100% + 0.22em);
+}
+/* A block to touch is never smaller than a finger. */
+[data-touch] .bars,
+[data-touch] .ones {
+  gap: 0;
+}
+[data-touch] .bar {
+  min-width: 48px;
+}
+[data-touch] .one {
+  min-width: 48px;
+  min-height: 48px;
+}
+[data-touch] .one i {
+  font-size: max(1em, 26px);
+}
+@container (max-height: 236px) {
+  [data-touch] .ones {
+    grid-template-rows: repeat(3, auto);
+  }
+}
+@container (max-width: 680px) {
+  [data-touch] > .blocks-fit {
+    font-size: clamp(8px, 100cqh / var(--th), 40px);
+  }
+  [data-touch] .blocks {
+    align-items: center;
+    gap: 12px;
+  }
+  [data-touch] .bars {
+    justify-content: center;
+    max-width: calc(var(--per-row) * 48px);
+    row-gap: 0.8em;
+  }
+}
+.small-bar {
+  width: 0.3em;
+  height: 1.5em;
+  background:
+    url("../beads/bead.svg") 0 0 / 0.3em 0.3em,
+    radial-gradient(circle closest-side, var(--color-coral) 96%, transparent) 0 0 / 0.3em 0.3em;
+}
+.small-one {
+  font-size: 0.5em;
+  background-color: var(--color-coral);
 }
 
-/* Who's playing tonight? */
-.session-pick-tile {
-  width: clamp(9.5rem, 26vw, 13rem);
-  height: auto;
-  padding: 1.1rem 0.75rem 1rem;
-  border-radius: 1.75rem;
+/* Two sides, or three shapes, to choose between */
+.sides {
+  display: grid;
+  flex: 1 1 0;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(10px, 1.6vw, 18px);
+  min-height: 0;
 }
-.session-pick-tile[data-buddy="pip"] { --ring: inset 0 0 0 3px #2ad69b; }
-.session-pick-tile[data-buddy="mochi"] { --ring: inset 0 0 0 3px #ff7a6b; }
-.session-pick-tile[data-buddy="bibo"] { --ring: inset 0 0 0 3px #5aa2ff; }
-.session-pick-tile[data-buddy="lumi"] { --ring: inset 0 0 0 3px #ffc533; }
+.side {
+  flex-direction: column;
+  gap: 4cqh;
+  overflow: hidden;
+  border-radius: clamp(26px, 4vw, 40px);
+  container-type: size;
+}
+@media (max-width: 619px) {
+  .sides {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-auto-rows: minmax(0, 1fr);
+  }
+}
+.side-number {
+  font-size: min(50cqw, 66cqh);
+  line-height: 0.9;
+}
+.side:has(.blocks) .side-number {
+  font-size: min(34cqw, 27cqh);
+}
+.side .blocks {
+  height: 58cqh;
+  font-size: min(100cqw / 15.4, 58cqh / 10.4);
+}
+.side-beads {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 0.26em;
+  width: 3.6em;
+  font-size: min(100cqw / 5.4, 100cqh / 5.4, 104px);
+}
+.side-beads[data-spread] {
+  gap: 0.8em;
+  width: 4.7em;
+}
+@container (min-aspect-ratio: 2 / 1) {
+  .side-beads {
+    width: 6.2em;
+    font-size: min(100cqw / 9.6, 100cqh / 3.4, 84px);
+  }
+  .side-beads[data-spread] {
+    width: 8.6em;
+  }
+}
 
-/* A phone on its side: buddy and words beside each other, the puzzle gets the rest. */
+.shape {
+  width: min(88cqw, 84cqh);
+  height: min(88cqw, 84cqh);
+  fill: var(--color-blue);
+  overflow: visible;
+}
+.board-fit .shape,
+.clock {
+  width: 1em;
+  height: 1em;
+}
+.board-fit .shape {
+  fill: #fff;
+}
+.shape-side {
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-width: 5;
+}
+.shape-side[data-lit] {
+  stroke: var(--color-sun);
+  stroke-width: 7;
+}
+.side .shape-side[data-lit] {
+  stroke: var(--color-ink);
+}
+.shape-count circle {
+  fill: var(--color-sun);
+}
+.shape-count text,
+.clock text {
+  fill: var(--color-ink);
+  font-size: 10px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.shape-touch {
+  stroke: transparent;
+  stroke-width: 24;
+  stroke-linecap: round;
+  cursor: pointer;
+}
+
+.clock {
+  fill: #fff;
+}
+.clock text {
+  font-size: 11.5px;
+}
+.hand {
+  stroke: var(--color-ink);
+  stroke-linecap: round;
+  stroke-width: 7;
+  transform-origin: 50px 50px;
+  transition:
+    transform 320ms ease,
+    opacity 200ms ease;
+}
+.hand-long {
+  stroke: var(--color-coral);
+  stroke-width: 4.5;
+}
+.hand[data-pale] {
+  opacity: 0.18;
+}
+.clock-pin {
+  fill: var(--color-ink);
+}
+
+.coin {
+  display: grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+}
+/* The coin's own size and colour. The text inside is smaller than the em the coin is sized in. */
+.coin::before {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #dfe2ea;
+}
+.coin[data-coin="1"]::before {
+  scale: 0.9;
+  background: #dd8f5c;
+}
+.coin[data-coin="10"]::before {
+  scale: 0.82;
+  background: #f4f5f8;
+}
+.coin[data-lit]::before {
+  background: var(--color-sun);
+}
+.coin > span {
+  z-index: 1;
+  grid-area: 1 / 1;
+  font-size: 0.34em;
+  font-weight: 800;
+}
+
+/* Stories, with pictures to count */
+.story {
+  display: grid;
+  gap: 0.4em;
+}
+.story[data-compare] {
+  grid-template-columns: auto auto;
+  align-items: center;
+  justify-items: start;
+}
+.story > span {
+  padding-right: 0.5em;
+  font-size: 0.44em;
+  font-weight: 800;
+}
+.story-line {
+  display: grid;
+  grid-template-columns: repeat(10, 1em);
+  gap: 0.14em;
+}
+@container (max-aspect-ratio: 8 / 5) {
+  .story-line {
+    grid-template-columns: repeat(5, 1em);
+  }
+}
+
+/* Keep one number in your head */
+.held-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2em;
+  width: 6.2em;
+  height: 4em;
+}
+.hold .key {
+  width: calc(1.9em / 0.62);
+  height: calc(1.05em / 0.62);
+  min-height: 0;
+  border-radius: 0.5em;
+  font-size: 0.62em;
+}
+.hold .cup {
+  width: 3.4em;
+  height: 3.2em;
+}
+/* In a tall space the two numbers go side by side between the boards. */
+@container (max-aspect-ratio: 8 / 5) {
+  .board-fit:has(> .held-side) {
+    display: grid;
+    grid-template: "a a a" 2.72em "ka plus kb" 1.4em "b b b" 2.72em / 1fr 1.3em 1fr;
+    place-items: center;
+  }
+  .held-side {
+    display: contents;
+  }
+  .held-side + .sign {
+    grid-area: plus;
+  }
+  .held-side[data-side="a"] > .frame,
+  .hold[data-hold="a"][aria-pressed="true"] {
+    grid-area: a;
+  }
+  .held-side[data-side="b"] > .frame,
+  .hold[data-hold="b"][aria-pressed="true"] {
+    grid-area: b;
+  }
+  .hold[data-hold="a"] {
+    grid-area: ka;
+    justify-self: end;
+  }
+  .hold[data-hold="b"] {
+    grid-area: kb;
+    justify-self: start;
+  }
+  .hold[aria-pressed="true"] {
+    justify-self: center;
+  }
+  .hold .cup {
+    width: 2.96em;
+    height: 2.72em;
+  }
+}
+
+/* ---------------------------------------------------------------- Under the board, or over it */
+
+.equation {
+  flex: none;
+  font-size: clamp(38px, 8.4dvh, 84px);
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+}
+.blank {
+  display: inline-block;
+  min-width: 1.3em;
+  border-radius: 0.24em;
+  background: #fff;
+  color: var(--color-ink);
+}
+.blank[data-lit] {
+  background: var(--color-sun);
+}
+.act {
+  flex: none;
+  align-self: center;
+  height: 54px;
+  padding: 0 28px;
+  font-size: 21px;
+}
+
+.keypad {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: clamp(6px, 0.9vw, 12px);
+}
+.keypad .key {
+  height: clamp(54px, 9.4dvh, 88px);
+  font-size: clamp(27px, 4.8dvh, 44px);
+}
+@media (max-width: 619px) {
+  .keypad {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .keypad[data-twenty] {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .keypad[data-twenty] .key {
+    height: clamp(48px, 7dvh, 60px);
+    border-radius: 16px;
+    font-size: 24px;
+  }
+}
+
+.answers {
+  --pic: min(84cqw / (var(--n) * max(1, var(--pics))), 15dvh, 150px);
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: clamp(8px, 1.4vw, 16px);
+  container-type: inline-size;
+}
+.answers .key {
+  height: clamp(76px, 16dvh, 156px);
+  border-radius: clamp(22px, 3vw, 32px);
+  font-size: clamp(25px, min(86cqw / (var(--n) * var(--len, 3) * 0.62), 10.4dvh), 92px);
+}
+.answers .key > svg {
+  width: 0.62em;
+  height: 0.62em;
+  stroke-width: 3;
+}
+.answers[data-pictures] .key {
+  height: clamp(100px, 19dvh, 190px);
+}
+.answers .picture {
+  width: var(--pic);
+  height: var(--pic);
+}
+.answers .caption {
+  font-size: clamp(18px, 2.8dvh, 28px);
+}
+.answers:has(.caption) {
+  --pic: min(66cqw / var(--n), 11.5dvh, 116px);
+}
+.answers[data-pictures] .key:has(.caption) {
+  flex-direction: column;
+  gap: 2px;
+}
+@media (max-width: 619px) {
+  .answers[data-long] {
+    grid-template-columns: 1fr;
+    --n: 1 !important;
+  }
+  .answers[data-long] .key {
+    height: clamp(60px, 9.6dvh, 84px);
+    font-size: clamp(25px, 5dvh, 38px);
+  }
+  .answers[data-long][data-pictures] .key {
+    height: clamp(72px, 11dvh, 100px);
+    gap: 10px;
+  }
+  .answers[data-long][data-pictures] {
+    --pic: min(9dvh, 76px);
+  }
+  .answers[data-count="4"]:not([data-short]) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.picture-key,
+.picture-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.04em;
+  width: 1em;
+  min-height: 1em;
+  padding: 0.08em;
+  border-radius: 0.17em;
+  background-color: #fff;
+}
+.picture-key .picture,
+.picture-card .picture {
+  width: 0.8em;
+  height: 0.8em;
+}
+.where {
+  display: flex;
+  gap: 0.05em;
+}
+.where .well {
+  font-size: 0.11em;
+}
+.speaker {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+}
+.speaker svg,
+.slowly svg {
+  width: 54%;
+  height: 54%;
+}
+.speaker:disabled,
+.slowly:disabled {
+  opacity: 1;
+}
+.slowly {
+  width: 0.34em;
+  height: 0.34em;
+  min-height: 0;
+  margin-left: 0.12em;
+  border-radius: 50%;
+}
+
+.sound-line {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(7px, 2.2vw, 26px);
+  padding: 6px 0;
+}
+.sound-line .well {
+  font-size: clamp(48px, min(12.6vw, 11dvh), 96px);
+}
+.sound-line .key {
+  width: clamp(58px, min(14vw, 14dvh), 104px);
+  height: clamp(58px, min(14vw, 14dvh), 104px);
+}
+.sound-line .key svg {
+  width: 56%;
+  height: 56%;
+  stroke-width: 3.25;
+}
+
+/* ---------------------------------------------------------------- Number stairs */
+
+.climb-top {
+  display: grid;
+  flex: none;
+  grid-template: "stop sum ." auto "beads beads beads" auto / 48px 1fr 48px;
+  align-items: center;
+  justify-items: center;
+  gap: 8px 12px;
+}
+.climb-top .equation {
+  padding-top: 0.12em;
+  font-size: clamp(30px, min(8.4dvh, 10vw), 76px);
+  white-space: nowrap;
+}
+.climb-beads {
+  display: flex;
+  grid-area: beads;
+  align-items: center;
+  height: 2.72em;
+  color: #fff;
+  font-size: clamp(21px, min(6vw, 4.4dvh), 34px);
+}
+.climb-stage {
+  /* A bead, and where the buddy stands: the same sums as in NumberStairs.tsx */
+  --b: min(100cqw / 41, 100cqh / 30, 20px);
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0 calc(50% - 50vw) calc(-1 * max(14px, env(safe-area-inset-bottom)));
+  container-type: size;
+}
+.climb-stage canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.climb-key {
+  position: absolute;
+  bottom: calc(34% + 5.4 * var(--b));
+  left: calc(50% + 13 * var(--b));
+  width: calc(10.4 * var(--b));
+  height: calc(8 * var(--b));
+  min-height: 0;
+  border-radius: calc(2.2 * var(--b));
+  font-size: calc(5.4 * var(--b));
+  translate: -50%;
+  animation: pop 220ms cubic-bezier(0.2, 1.1, 0.4, 1);
+}
+.climb-key[data-side="left"] {
+  left: calc(50% - 13 * var(--b));
+}
+.climb-key:disabled {
+  opacity: 1;
+}
+.climb-key[data-gone] {
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    opacity 160ms ease 60ms,
+    scale 200ms ease 60ms;
+}
+.climb-over {
+  position: absolute;
+  z-index: 2;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 50%;
+  width: min(100% - 32px, 440px);
+  padding: 26px 22px 20px;
+  font-size: 19px;
+  font-weight: 700;
+  text-align: center;
+  translate: -50%;
+  animation: pop 260ms cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+.climb-over h1 {
+  margin-bottom: 4px;
+  font-size: 32px;
+}
+.climb-over .note-keys {
+  margin-top: 18px;
+}
+.climb-over .key:not(.key-act) {
+  background: var(--color-line);
+}
 @media (max-height: 520px) and (orientation: landscape) {
-  .session-screen {
-    padding-top: max(0.75rem, env(safe-area-inset-top));
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  .climb-top {
+    grid-template: "stop sum beads" 60px / 48px 1fr auto;
   }
-  .session-split {
-    flex-direction: row;
-    gap: 1.75rem;
-  }
-  .session-split-stage {
-    flex: 1 1 55%;
-    max-width: 30rem;
-  }
-  .session-play {
-    min-height: 0;
-    padding-top: max(0.5rem, env(safe-area-inset-top));
-    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-  }
-  .session-play .tray.tray {
-    min-height: 0 !important;
-    padding: 0.5rem;
-  }
-  .session-key {
-    height: clamp(3rem, 12dvh, 3.25rem);
-  }
-  .session-picture {
-    width: clamp(5.5rem, 30dvh, 8.5rem);
-    height: clamp(5.5rem, 30dvh, 8.5rem);
-  }
-  .session-choice {
-    width: clamp(4.25rem, 24dvh, 6.5rem);
-    height: clamp(4.25rem, 24dvh, 6.5rem);
-  }
-  .session-dot {
-    width: 3rem;
-    height: 3rem;
-  }
-  .session-counter {
-    width: 3rem;
-    height: 3rem;
-    border-radius: 0.9rem;
-  }
-  .session-cup {
-    width: 5.25rem;
-    height: 5.75rem;
-  }
-  .session-letter {
-    width: clamp(4.25rem, 16vw, 7rem);
-  }
-  .session-pick-tile {
-    width: clamp(8rem, 20vw, 11rem);
-    padding: 0.75rem 0.5rem;
+  .climb-beads {
+    font-size: 21px;
   }
 }
 
-/* Motion: the global rule in index.css shortens animations; these loops simply stop. */
-@media (prefers-reduced-motion: reduce) {
-  .session-next {
-    animation: none;
+/* ---------------------------------------------------------------- Reading */
+
+.chunk {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1em;
+  min-width: 48px;
+  padding: 0 0.08em;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.chunk .well {
+  font-size: 0.25em;
+}
+.pale {
+  opacity: 0.26;
+}
+mark {
+  border-radius: 0.2em;
+  background: var(--color-sun);
+  box-shadow: 0 0 0 0.12em var(--color-sun);
+  color: var(--color-ink);
+}
+.passage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  width: 100%;
+  font-weight: 700;
+  line-height: 1.36;
+  text-align: center;
+  text-wrap: balance;
+}
+.passage[data-lines="1"] {
+  font-size: min(92cqw / (var(--len) * 0.55), 46cqh, 128px);
+  font-weight: 800;
+}
+.passage[data-lines="1"]:has(> .page) {
+  font-size: min(92cqw / (var(--len) * 0.55 + 1.3), 46cqh, 128px);
+}
+.passage[data-lines="1"] > .page {
+  padding: 0.12em 0.6em 0.22em;
+  border-radius: 0.36em;
+}
+.passage[data-lines="2"] {
+  font-size: clamp(25px, min(170cqw / (var(--len) * 0.55), 10cqw, 20cqh), 66px);
+}
+.passage[data-lines="story"] {
+  font-size: clamp(19px, min(6cqw, 9.6cqh), 40px);
+}
+.page {
+  max-width: 24em;
+  padding: 0.7em 1em;
+  border-radius: 0.9em;
+  background: #fff;
+  color: var(--color-ink);
+}
+[data-lines="story"] .page {
+  text-align: left;
+  text-wrap: wrap;
+}
+.gap {
+  display: inline-block;
+  padding: 0 0.3em;
+  border-radius: 0.26em;
+  background: rgb(27 28 33 / 0.15);
+  line-height: 1.24;
+}
+.gap[data-lit] {
+  background: var(--color-sun);
+  color: var(--color-ink);
+}
+.lines {
+  display: grid;
+  flex: 1 1 0;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(10px, 1.6dvh, 18px);
+  min-height: 0;
+  max-height: 520px;
+  margin: auto 0;
+}
+.lines .key {
+  justify-content: flex-start;
+  padding: 0 clamp(20px, 3vw, 40px);
+  border-radius: 28px;
+  font-size: clamp(23px, 3.5vw, 38px);
+  line-height: 1.2;
+  text-align: left;
+  text-wrap: balance;
+}
+
+/* ---------------------------------------------------------------- Writing */
+
+.trace > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  cursor: crosshair;
+  touch-action: none;
+}
+.trace-cue {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: clamp(88px, 22cqmin, 190px);
+}
+.trace-cue .frame {
+  font-size: clamp(20px, 6.4cqmin, 48px);
+}
+.trace-cue .picture-key > span {
+  font-size: 0.42em;
+  line-height: 0.9;
+  padding-bottom: 0.14em;
+}
+.trace-cue .speaker {
+  font-size: 0.76em;
+}
+/* In a tall space it goes above the letter, not beside it. */
+@container (max-aspect-ratio: 11 / 10) {
+  .trace > svg {
+    align-self: end;
+    height: calc(100% - clamp(72px, 15cqh, 136px));
   }
-  .session-hold::before {
-    transition: none;
+  .trace-cue {
+    right: 0;
+    flex-direction: row;
+    justify-content: center;
+    font-size: clamp(72px, 15cqh, 136px);
   }
-  /* Holding still shows, without the sweep. */
-  .session-hold[data-holding="true"]::before {
-    transform: scaleX(1);
-    opacity: 0.55;
+  .trace-cue .picture-key {
+    flex-direction: row;
+    width: auto;
+    height: 1em;
+    min-height: 0;
+  }
+  .trace-cue .picture-key > span {
+    padding: 0 0.34em 0.14em 0.1em;
+    font-size: 0.6em;
+  }
+  .trace-cue .frame {
+    font-size: calc(clamp(72px, 15cqh, 136px) / 2.72);
+  }
+  .trace-cue .speaker {
+    font-size: 1em;
+  }
+}
+.word-plate {
+  display: grid;
+  place-items: center;
+  min-width: 4.4em;
+  padding: 0.12em 0.5em 0.2em;
+  border-radius: 0.36em;
+  color: var(--color-ink);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.board-fit > .speaker + .picture-key {
+  margin-left: 0.18em;
+}
+.phrase {
+  padding-left: 0.5em;
+  font-size: 0.32em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@container (max-aspect-ratio: 8 / 5) {
+  .phrase {
+    padding: 0.6em 0 0;
+  }
+}
+.letter-boxes {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 16px);
+}
+.letter-box {
+  width: clamp(64px, min(19vw, 14dvh), 124px);
+  height: clamp(64px, min(19vw, 14dvh), 124px);
+  border-radius: 22px;
+  background: rgb(0 0 0 / 0.2);
+  font-size: clamp(38px, min(11vw, 8.6dvh), 76px);
+  font-weight: 800;
+  line-height: 1;
+}
+.letter-box[data-full] {
+  background: #fff;
+  color: var(--color-ink);
+}
+.letter-box[data-lit] {
+  background: var(--color-sun);
+}
+.letter-line {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 10px;
+}
+.letter-line > p {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: clamp(62px, 11dvh, 104px);
+  border-radius: 22px;
+  background: rgb(0 0 0 / 0.2);
+  font-size: clamp(24px, min(7.6dvh, (92vw - 170px) / (var(--len) * 0.64)), 74px);
+  font-weight: 800;
+  line-height: 1;
+}
+.letter-line > p[data-open]::after {
+  content: "";
+  width: 4px;
+  height: 0.8em;
+  margin-left: 0.08em;
+  border-radius: 2px;
+  background: currentColor;
+  animation: caret 1.1s steps(2, jump-none) infinite;
+}
+.letter-line > p[data-lit] {
+  background: var(--color-sun);
+  color: var(--color-ink);
+}
+@keyframes caret {
+  to {
+    opacity: 0;
+  }
+}
+.letter-line .key {
+  flex: none;
+  width: clamp(56px, min(15vw, 11dvh), 104px);
+  height: clamp(62px, 11dvh, 104px);
+}
+.letter-line .key svg {
+  width: 50%;
+  height: 50%;
+  stroke-width: 2.75;
+}
+.letter-line .key:not(.key-act):disabled {
+  opacity: 0.45;
+}
+[data-wrong] {
+  animation: shake 200ms ease-in-out 2;
+}
+.tiles {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: clamp(5px, 0.8vw, 10px);
+}
+.tiles .key {
+  height: clamp(48px, 8.6dvh, 82px);
+  min-height: 0;
+  border-radius: 18px;
+  font-size: clamp(26px, 4.6dvh, 42px);
+  padding-bottom: 0.1em;
+}
+.tiles[data-few] {
+  grid-template-columns: repeat(var(--n), minmax(0, 110px));
+  justify-content: center;
+}
+.tiles[data-few] .key {
+  height: clamp(60px, 11dvh, 104px);
+  font-size: clamp(32px, 6dvh, 58px);
+}
+@media (max-width: 959px) {
+  .tiles:not([data-few]) {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+  }
+}
+@media (max-width: 619px) {
+  .tiles:not([data-few]) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .tiles[data-few] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tiles[data-few] .key {
+    width: calc((100% - 24px) / 5);
+  }
+}
+
+.word {
+  flex: none;
+  min-width: 58px;
+  height: clamp(58px, 11dvh, 104px);
+  padding: 0 0.5em 0.08em;
+  border-radius: 22px;
+  font-size: clamp(27px, 5.8dvh, 56px);
+}
+.sentence,
+.words,
+.fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.2vw, 14px);
+}
+.sentence {
+  width: 100%;
+  min-height: min(100%, 230px);
+  padding: 12px;
+  border-radius: 30px;
+  background: rgb(0 0 0 / 0.2);
+}
+.words {
+  flex: none;
+}
+.words [data-used] {
+  opacity: 0.22;
+}
+.fix .word {
+  min-width: 68px;
+  height: 1.8em;
+  font-size: clamp(36px, min(13cqh, 7cqw), 76px);
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .answers .key,
+  .answers[data-pictures] .key {
+    height: 78px;
+  }
+  .answers {
+    --pic: 62px;
+  }
+  .answers:has(.caption) {
+    --pic: 46px;
+  }
+  .keypad .key {
+    height: 48px;
+    font-size: 25px;
+  }
+  .equation {
+    font-size: 32px;
+  }
+  /* The buddy's words say the same, and the blocks need the room. */
+  .equation:has(~ .act) {
+    display: none;
+  }
+  .act {
+    height: 48px;
+  }
+  .stones-line {
+    font-size: 64px;
+  }
+  .answers .key {
+    font-size: clamp(25px, 86cqw / (var(--n) * var(--len, 3) * 0.62), 44px);
+  }
+  .answers .caption {
+    font-size: 17px;
   }
 }

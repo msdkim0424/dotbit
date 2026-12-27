@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { SPECIES_META, SPRITE_COLS, SPRITE_ROWS } from "../components/DotBitCreature";
+import { SPECIES_META, SPRITE_COLS, SPRITE_ROWS } from "./species";
 import type { SpeciesKey } from "../lib/types";
 import { buddyBeads } from "./buddy";
 import { beadReady, paintBeads } from "./paint";

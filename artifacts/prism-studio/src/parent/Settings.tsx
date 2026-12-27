@@ -1,0 +1,130 @@
+// The end of the parent page: the children, the account, and taking things away.
+import React, { useEffect, useRef, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import type { StoredChild } from "../session/store";
+import { deleteAccount, deleteChild, deleteFamilyData, signOut } from "./account";
+import { accountDeletionWords } from "./safety";
+
+/** saveChild refuses an eleventh. */
+const MOST_KIDS = 10;
+
+export function Settings({ child, kids, signedIn, email, stuck, open }: {
+  child?: StoredChild;
+  kids: StoredChild[];
+  signedIn: boolean;
+  email?: string;
+  /** The account can't be reached right now. */
+  stuck: boolean;
+  open: (screen: "add" | "change" | "sign-in") => void;
+}) {
+  const [ask, setAsk] = useState<AskProps | null>(null);
+  const [leaving, setLeaving] = useState<"keep" | "remove" | "refused" | null>(null);
+  const leave = async (forgetDevice: boolean) => {
+    setLeaving(forgetDevice ? "remove" : "keep");
+    try {
+      await signOut({ forgetDevice });
+      setLeaving(null);
+    } catch {
+      setLeaving("refused");
+    }
+  };
+  return (
+    <section className="part" aria-labelledby="settings">
+      <h2 id="settings">Settings</h2>
+      <div>
+        {!signedIn && (
+          <Row label="Keep progress on every device" detail="Without an account, everything stays on this device." opens onPress={() => open("sign-in")} />
+        )}
+        {child && <Row label={`Change ${child.name}'s name or buddy`} opens onPress={() => open("change")} />}
+        {child && kids.length < MOST_KIDS && <Row label="Add a child" opens onPress={() => open("add")} />}
+        {child && (
+          <Row label={`Delete ${child.name}'s data`} deletes
+            onPress={() => setAsk({
+              title: `Delete ${child.name}'s data?`,
+              text: `This deletes ${child.name}'s progress and every nightly note${signedIn ? ", here and in your account" : ""}. This can't be undone.`,
+              action: "Delete",
+              onYes: () => deleteChild(child.id),
+            })} />
+        )}
+        {signedIn && (
+          <>
+            <p className="row">Signed in as {email}</p>
+            <Row label={leaving === "keep" ? "Signing out…" : "Sign out"} off={leaving === "keep"} onPress={() => void leave(false)} />
+            <Row label={leaving === "remove" ? "Signing out…" : "Sign out and remove from this device"} off={stuck || leaving === "remove"}
+              detail={stuck || leaving === "refused" ? "Not everything has reached your account yet." : "Everything stays in your account."}
+              onPress={() => void leave(true)} />
+            {kids.length > 1 && (
+              <Row label="Delete every child's data, keep the account" deletes
+                onPress={() => setAsk({
+                  title: "Delete every child's data?",
+                  text: "This deletes all progress and every note, from your account and from this device. Your sign-in stays. This can't be undone.",
+                  action: "Delete every child's data",
+                  onYes: deleteFamilyData,
+                })} />
+            )}
+            <Row label="Delete my account" deletes
+              onPress={() => setAsk({
+                title: "Delete your account?",
+                text: accountDeletionWords(email, kids.map((k) => k.name)),
+                action: "Delete my account",
+                onYes: deleteAccount,
+              })} />
+          </>
+        )}
+      </div>
+      {ask && <Ask {...ask} onClose={() => setAsk(null)} />}
+    </section>
+  );
+}
+
+function Row({ label, detail, opens, deletes, off, onPress }: {
+  label: string;
+  detail?: string;
+  /** It opens a screen of its own. */
+  opens?: boolean;
+  deletes?: boolean;
+  off?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <button type="button" className="row" data-deletes={deletes || undefined} disabled={off} onClick={onPress}>
+      <span>
+        {label}
+        {detail && <small>{detail}</small>}
+      </span>
+      {opens && <ChevronRight aria-hidden="true" />}
+    </button>
+  );
+}
+
+interface AskProps {
+  title: string;
+  text: string;
+  action: string;
+  onYes: () => Promise<void>;
+}
+
+/** Asks before something that can't be undone. */
+function Ask({ title, text, action, onYes, onClose }: AskProps & { onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement | null>(null);
+  useEffect(() => {
+    if (!dialog.current?.open) dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={dialog} role="alertdialog" aria-labelledby="ask" aria-describedby="ask-text" className="ask" onClose={onClose}>
+      <h2 id="ask">{title}</h2>
+      <p id="ask-text">{text}</p>
+      <div>
+        <button type="button" className="key" onClick={() => dialog.current?.close()}>Keep it</button>
+        <button type="button" className="key"
+          onClick={() => {
+            dialog.current?.close();
+            // It is gone from this device at once. If the account can't be reached, the page says so and the next sync tries again.
+            void onYes().catch(() => {});
+          }}>
+          {action}
+        </button>
+      </div>
+    </dialog>
+  );
+}

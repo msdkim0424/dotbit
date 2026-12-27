@@ -1,6 +1,5 @@
 // Tracing a letter with a finger, without a screen: the dots along each stroke, and a pen that judges where a
-// stroke started and which way it went. The same rules as tasks/WriteTask.tsx, in plain code so they can be tested
-// (and so the grade 1-2 writing screens judge capitals exactly the way small letters are judged).
+// stroke started and which way it went. In plain code, so the rules can be tested. tasks/TraceTasks.tsx draws it.
 
 import { diagnoseWriting, type Diagnosis, type StrokeTrace } from "./engine.ts";
 

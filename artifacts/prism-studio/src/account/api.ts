@@ -1,4 +1,4 @@
-// Parents' accounts, for the dashboard and the session. Offline first:
+// Parents' accounts, for the parent page and the session. Offline first:
 //   signed out: everything works on this device's save (session/store.ts);
 //   signed in:  the same, plus a background sync to the parent's account (account/sync.ts).
 // So callers never need two code paths.

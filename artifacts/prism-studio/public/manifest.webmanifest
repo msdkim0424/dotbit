@@ -1,14 +1,14 @@
 {
   "name": "FiveStudy Kids",
   "short_name": "FS Kids",
-  "description": "Ten minutes a night of math, reading and writing with a pixel buddy, from the makers of FiveStudy. For children 4 to 8.",
+  "description": "Ten minutes a night of math, reading and writing for ages 4 to 8, from the makers of FiveStudy.",
   "id": "./play",
   "start_url": "./play",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#ffffff",
-  "theme_color": "#1d4ed8",
+  "background_color": "#ffc233",
+  "theme_color": "#ffc233",
   "categories": ["education", "kids"],
   "lang": "en",
   "icons": [

@@ -2,7 +2,7 @@
 // It always works with no account and no network. When a parent is signed in, src/account
 // copies it to their account in the background (see wakeSync below).
 //
-// The session screen writes to one child by id (updateChild). The parent dashboard and the
+// The session screen writes to one child by id (updateChild). The parent page and the
 // account code see the whole device (loadDevice()).
 //
 // Every change is stamped (`revs` per skill, `profileRev` for name and buddy) from a clock that
@@ -83,7 +83,7 @@ export interface Device {
 
 const V1_KEY = "dotbit:ten-minutes:v1";
 const KEY = "dotbit:device:v2";
-/** Kept by the session and the dashboard; removed with the child. */
+/** Kept by the session and the parent page; removed with the child. */
 const TONIGHT_KEY = "dotbit:ten-minutes:tonight:v1";
 const STAIRS_KEY = "dotbit:number-stairs:best:";
 const SELECTED_KEY = "dotbit:parent:selected";
@@ -416,7 +416,7 @@ function writeDevice(device: Device): boolean {
 type Listener = (device: Device) => void;
 const listeners = new Set<Listener>();
 
-/** Hear about every change to the device's save (the session and dashboard screens use this). */
+/** Hear about every change to the device's save (the session and the parent page use this). */
 export function onDeviceChange(listener: Listener): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -474,7 +474,7 @@ export function deleteLocalAccount(): void {
   forgetChildKeys(device.children);
 }
 
-/** The other things kept per child: tonight's unfinished session, Number Stairs best, the dashboard's choice. */
+/** The other things kept per child: tonight's unfinished session, Number Stairs best, the parent page's choice. */
 export function forgetChildKeys(kids: { id: string; name: string }[]): void {
   remove(V1_KEY);
   try {

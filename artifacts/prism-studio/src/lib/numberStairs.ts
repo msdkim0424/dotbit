@@ -18,23 +18,6 @@ export interface StairsQuestion {
   correctSide: StairSide;
 }
 
-export interface StairsMiss {
-  a: number;
-  b: number;
-  answer: number;
-  picked: number;
-}
-
-export interface StairsResult {
-  steps: number;
-  best: number;
-  newBest: boolean;
-  /** "fell" on a wrong stair, or "left" the game partway up. */
-  ended: "fell" | "left";
-  /** The question the child fell on; null when they left. */
-  missed: StairsMiss | null;
-}
-
 interface Tier {
   /** First climb height (steps already climbed) this tier applies to. */
   from: number;
@@ -118,15 +101,4 @@ export function createStairsQuestion(
     left: correctSide === "left" ? answer : wrong,
     right: correctSide === "right" ? answer : wrong,
   };
-}
-
-/** What the child "says" to the buddy when a climb ends, like solvedMessage on the board. */
-export function stairsResultMessage(result: StairsResult): string {
-  const { steps, missed } = result;
-  const climbed =
-    steps === 0
-      ? "I played Number Stairs!"
-      : `I climbed ${steps} number ${steps === 1 ? "stair" : "stairs"}${result.newBest ? ", my best ever" : ""}!`;
-  if (!missed) return climbed;
-  return `${climbed} I slipped on ${missed.a} + ${missed.b}. I picked ${missed.picked}, but it's ${missed.answer}.`;
 }
