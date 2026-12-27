@@ -81,6 +81,10 @@ MOSS only speaks; it doesn't listen. The full model (MOSS-TTS-Realtime, 1.7B) ne
 one (MOSS-TTS-Nano) is 764 MB and took longer to make a line than the line lasts, on two threads, so neither fits an iPad.
 Phonon needs one thread and starts speaking in under 0.1 seconds.
 
+Today's 1,773 clips were made with the Gemini API, and [Google's terms](https://ai.google.dev/gemini-api/terms#age-requirements)
+rule it out for apps "directed towards" people under 18. We only play finished files, so it isn't clear the rule covers
+them, but it is a good reason to move to a voice of our own. MOSS has no such rule.
+
 Some of MOSS's sample voices copy real people and cartoon characters. A shipped voice has to be one we designed:
 MOSS-VoiceGenerator makes a new one from a written description. All three MOSS models are free for products (Apache 2.0),
 and so is Phonon, which FiveStudy already uses for free accounts.
@@ -98,10 +102,14 @@ and so is Phonon, which FiveStudy already uses for free accounts.
 
 ## Trying it
 
-The model isn't in this repo. Export `openai/whisper-base.en` to ONNX with 8-bit weights, let the encoder take less than 30
-seconds of sound, and put it in a folder as `whisper-base.en/`, with ONNX Runtime's files beside it in `ort/`. Then:
+The model isn't in this repo. It is in the Repl at `.local/talk-ear` (148 MB, kept through restarts, never published),
+with the test clips and, in `measure/`, the scripts that made the model and scored the 351 answers. In the Repl's Shell:
 
 ```sh
-EAR_DIR=/path/to/that/folder pnpm --filter @workspace/prism-studio run dev
-EAR_DIR=… TALK_CLIPS=/path/to/wavs pnpm --dir e2e exec playwright test tests/talk.spec.ts
+EAR=~/workspace/.local/talk-ear
+EAR_DIR=$EAR pnpm --filter @workspace/prism-studio run dev
+EAR_DIR=$EAR TALK_CLIPS=$EAR/clips pnpm --dir e2e exec playwright test tests/talk.spec.ts
 ```
+
+To make the model again: export `openai/whisper-base.en` to ONNX, let the encoder take less than 30 seconds of sound,
+store it with 8-bit weights as `whisper-base.en/`, and put ONNX Runtime's files beside it in `ort/`.
