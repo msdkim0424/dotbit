@@ -50,14 +50,17 @@ npm ci && npm test` in its Shell. Delete `node_modules`, `.app` and `test-result
   every skill in the engine's `ALL_SKILLS`.
 - **The recorded voice** (`voice.spec.ts`) turns clips on (`localStorage["dotbit:voice"]="clips"`) and hooks Web Audio
   to see which clip file plays when, next to the fake device voice's own timing.
-- **Layout audit** (targets under 48px, sideways scrolling, cut-off text) runs on every screen and goes to
-  `e2e/shots/<project>/audit.jsonl`. Screenshots are taken only with `E2E_SHOTS=1`, and traces of failures only with
-  `E2E_TRACE=1`. The disk on this Mac is tight: delete `test-results`, `shots` and `.app` after a run.
+- **Layout audit** (`audit` in `tests/helpers.ts`: targets under 48px, sideways scrolling, cut-off text, text too near
+  the window's side) runs on every screen and goes to `e2e/shots/<project>/audit.jsonl`. `rules.spec.ts` fails on any
+  of it. Screenshots are taken only with `E2E_SHOTS=1`, and traces of failures only with `E2E_TRACE=1`. The disk on
+  this Mac is tight: delete `test-results`, `shots` and `.app` after a run.
 
 ## Files
 
 | File | What it covers |
 | --- | --- |
+| `tests/rules.spec.ts` | The ten rules in `docs/DESIGN.md` that a browser can measure, on every page: nothing jumps while it loads, no coloured side strips, a clean layout audit, and the right ground before the app has loaded |
+| `tests/landing.spec.ts` | The landing page: how many words it has, Play opens the app, the three puzzles can be played, touching the buddy brings the next one |
 | `tests/session.spec.ts` | First night end to end (right, wrong once, wrong twice), all-right session, second session, reload mid-session, stopping, sound off, the grown-ups' corner and several children |
 | `tests/strict.spec.ts` | Mute after stop and replay, the ten-minute limit, phone held sideways, keyboard and real-touch press-and-hold (Chrome only), Number Stairs |
 | `tests/curriculum.spec.ts` | Every skill: right at levels 1 to 3, wrong, "let me show you" to the end, right after, and the layout |
