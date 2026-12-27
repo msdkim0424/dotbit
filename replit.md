@@ -3,13 +3,20 @@
 A ten-minute nightly learning session for children 4 to 8 (math, reading, writing), from the makers of FiveStudy.
 Its own website and app, under the FiveStudy brand. Plan and status: `docs/LAUNCH_PLAN.md`.
 
+## Working on it
+
+- GitHub `main` (msdkim0424/dotbit) is the one copy that counts. Pull before you start (`git pull --ff-only`) and push
+  when you finish, so this project, GitHub and the Mac never drift apart.
+- After a pull, the setup script (`scripts/post-merge.sh`) installs packages and updates the development tables. A
+  pull from the Shell doesn't run it: run it yourself, then restart both workflows.
+
 ## Run & Operate
 
 - `pnpm --filter @workspace/prism-studio run dev` — the web app (Vite)
 - `pnpm --filter @workspace/api-server run dev` — the API server at `/api` (parent sign-in and family sync)
 - `pnpm --filter db push` — create or update the tables in the development database (runs after every pull, `scripts/post-merge.sh`)
 - `pnpm run typecheck` — TypeScript check for everything
-- Env: `DATABASE_URL` (Replit Postgres). Sign-in emails use the Replit Resend connector; without it, development logs the link.
+- Env: `DATABASE_URL` (Replit Postgres). Sign-in emails use the Replit Resend connector; without it, development logs the link and code.
 
 ## Stack
 
@@ -22,6 +29,6 @@ Its own website and app, under the FiveStudy brand. Plan and status: `docs/LAUNC
 - `artifacts/prism-studio/src/session/` — the ten-minute session: engine, content, tasks, voice
 - `artifacts/prism-studio/src/parent/` — the parent dashboard (`/parent`)
 - `artifacts/prism-studio/src/account/` — offline-first sync between a device and the parent's account
-- `artifacts/api-server/src/routes/auth.ts`, `family.ts` — sign-in links, sessions, the family's data
+- `artifacts/api-server/src/routes/auth.ts`, `family.ts` — sign-in links and codes, sessions, the family's data
 - `lib/db/src/schema/families.ts` — the tables
 - `e2e/` — Playwright tests (iPad and phone, Chrome and WebKit)
