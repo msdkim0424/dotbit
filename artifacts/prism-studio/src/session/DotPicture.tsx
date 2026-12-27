@@ -2,10 +2,12 @@ import React, { useEffect, useRef } from "react";
 import { SNUG } from "../beads/buddy";
 import { beadReady, paintBeads, type Spot } from "../beads/paint";
 
-/** Beads across a picture. Fewer and a dog stops looking like a dog; more and they are too small to see. */
-const BEADS = 20;
-const CELL = 12;
+/** Beads across a picture, as many as across a buddy. Fewer and a pig stops looking like a pig; more and they are too small to see. */
+const BEADS = 26;
+const CELL = 10;
 const SIDE = BEADS * CELL;
+/** Room around the picture for the edge of its outer beads and their shadow. */
+const ROOM = CELL * 0.7;
 
 function drawEmoji(picture: string) {
   const size = 400;
@@ -59,7 +61,7 @@ function beadsOf(picture: string): Spot[] {
         }
       }
       if (A / (CELL * CELL) < 105) continue;
-      spots.push({ x: (c + 0.5) * CELL, y: (r + 0.5) * CELL, r: CELL * SNUG, color: `rgb(${R / A}, ${G / A}, ${B / A})` });
+      spots.push({ x: ROOM / 2 + (c + 0.5) * CELL, y: ROOM / 2 + (r + 0.5) * CELL, r: CELL * SNUG, as: "dot", color: `rgb(${R / A}, ${G / A}, ${B / A})` });
     }
   }
   known.set(picture, spots);
@@ -75,7 +77,7 @@ export function DotPicture({ picture, label, className }: { picture: string; lab
       const out = live && ref.current?.getContext("2d");
       if (!out) return;
       out.clearRect(0, 0, out.canvas.width, out.canvas.height);
-      paintBeads(out, beadsOf(picture), out.canvas.width / SIDE);
+      paintBeads(out, beadsOf(picture), out.canvas.width / (SIDE + ROOM));
     });
     return () => {
       live = false;

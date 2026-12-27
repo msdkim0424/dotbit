@@ -1,15 +1,14 @@
 import React, { useEffect, useRef } from "react";
 import type { SpeciesKey } from "../lib/types";
-import { blinking, buddyBeads, isCalm, NIGHT_INK, type Face } from "./buddy";
+import { blinking, buddyBeads, isCalm, type Face } from "./buddy";
 import { BeadField } from "./field";
 
 export type Mood = "idle" | "speaking" | "celebrating" | "asleep";
 
-/** A buddy that blinks, talks, jumps for joy and falls asleep. Its box is 13 by 11 beads (.buddy in index.css). */
-export function LiveBuddy({ species, mood = "idle", night }: { species: SpeciesKey; mood?: Mood; night?: boolean }) {
-  const ink = night ? NIGHT_INK : undefined;
+/** A buddy that blinks, talks, jumps for joy and falls asleep. Its box is 26 by 22 beads (.buddy in index.css). */
+export function LiveBuddy({ species, mood = "idle" }: { species: SpeciesKey; mood?: Mood }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const face = useRef<Face>({ shut: mood === "asleep", ink });
+  const face = useRef<Face>({ shut: mood === "asleep" });
   const field = useRef<BeadField | null>(null);
 
   // The canvas is 1.16 boxes wide and 1.6 high, with half a box of room above for a jump.
@@ -38,10 +37,10 @@ export function LiveBuddy({ species, mood = "idle", night }: { species: SpeciesK
 
   useEffect(() => {
     const asleep = mood === "asleep";
-    face.current = { shut: asleep, ink };
+    face.current = { shut: asleep, joy: mood === "celebrating" };
     redraw();
     if (asleep || isCalm()) return;
-    const stop = blinking(face.current, redraw, () => mood === "idle" && field.current?.hop());
+    const stop = face.current.joy ? () => {} : blinking(face.current, redraw, () => mood === "idle" && field.current?.hop());
     let beat = 0;
     if (mood === "speaking") {
       beat = window.setInterval(() => {

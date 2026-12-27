@@ -309,12 +309,14 @@
   gap: 4vw;
   margin-top: clamp(56px, 7vw, 110px);
 }
+/* They look over the hill, with their smiles above it. */
 .k-everyone canvas {
   width: 100%;
+  transform: translateY(calc(var(--hill) * -0.26));
 }
 .k-everyone canvas:nth-child(2),
 .k-everyone canvas:nth-child(3) {
-  transform: translateY(calc(var(--hill) * -0.5));
+  transform: translateY(calc(var(--hill) * -0.6));
 }
 .k-end .hill {
   fill: var(--color-green);
