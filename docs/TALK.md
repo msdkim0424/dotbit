@@ -77,9 +77,13 @@ in 100; after 2.5 seconds, 4 in 100. So it waits 2.5 seconds and reads ahead whi
 | Cost | About $30 once: nine hours of GPU for all 7,106 lines | About $722 a month in Seoul, always on | None |
 | Size on the device | About 100 MB for all of them, 25 MB for the 1,773 clips recorded today | None | 65 MB |
 
-MOSS only speaks; it doesn't listen. The full model (MOSS-TTS-Realtime, 1.7B) needs a GPU with about 14 GB free. The small
-one (MOSS-TTS-Nano) is 764 MB and took longer to make a line than the line lasts, on two threads, so neither fits an iPad.
+MOSS-TTS-Realtime (1.7B), the MOSS model we set up, only speaks, and needs a GPU with about 14 GB free. The small one
+(MOSS-TTS-Nano) is 764 MB and took longer to make a line than the line lasts, on two threads, so neither fits an iPad.
 Phonon needs one thread and starts speaking in under 0.1 seconds.
+
+Other MOSS models do listen, but the smallest ([MOSS-Transcribe-Diarize](https://huggingface.co/OpenMOSS-Team/MOSS-Transcribe-Diarize),
+0.9B) is twelve times the size of the Whisper model used here. It would have to run on our server, so the child's voice
+would leave the iPad. MOSS-TTS-Realtime can also take the listener's own voice as context: never send it a child's.
 
 Today's 1,773 clips were made with the Gemini API, and [Google's terms](https://ai.google.dev/gemini-api/terms#age-requirements)
 rule it out for apps "directed towards" people under 18. We only play finished files, so it isn't clear the rule covers
