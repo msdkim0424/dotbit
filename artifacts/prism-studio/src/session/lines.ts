@@ -2,6 +2,7 @@
 // Child lines are written for the ear: one short idea each, and never the answer.
 
 import type { Finding, Item, LogEntry, SkillId } from "./engine.ts";
+import { toldText } from "./talk.ts";
 // Grade 1-2 math
 import { isMath2, type Math2Item } from "./engine.ts";
 import { STORIES } from "./contentMath2.ts";
@@ -727,6 +728,9 @@ export function parentNote(input: {
     const last = log.at(-1)?.skill ?? "count";
     points.push({ label: "Try this tomorrow", text: NEXT_STEP[last] });
   }
+
+  const told = log.map((e) => e.told && toldText(e.told.idea, e.told.sum)).find(Boolean);
+  if (told) points.splice(1, 0, { label: "How they did it", text: told });
 
   const time = minutes <= 1 ? "1 minute" : `${minutes} minutes`;
   return { headline: `${child} played for ${time} and tried ${log.length} puzzles.`, points };

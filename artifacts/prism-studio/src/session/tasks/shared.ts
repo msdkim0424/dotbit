@@ -5,8 +5,11 @@ import type { Diagnosis, Item, Tap } from "../engine";
 import { askLine } from "../lines";
 import { isMuted, pause } from "../voice";
 
-/** ask: first go. retry: after a hint. show: "how did you know?". together: the buddy is showing. final: after that. */
-export type Phase = "ask" | "retry" | "show" | "together" | "final" | "done";
+/**
+ * ask: first go. retry: after a hint. show: "how did you know? Show me". tell: the same, said out loud (TalkTurn.tsx).
+ * together: the buddy is showing. final: after that.
+ */
+export type Phase = "ask" | "retry" | "show" | "tell" | "together" | "final" | "done";
 
 export type Of<K extends Item["kind"]> = Extract<Item, { kind: K }>;
 
@@ -18,7 +21,7 @@ export interface TaskProps<T> {
   onShown: () => void;
 }
 
-export const canAnswer = (phase: Phase) => phase !== "together" && phase !== "done";
+export const canAnswer = (phase: Phase) => phase !== "together" && phase !== "done" && phase !== "tell";
 
 /** Runs the buddy's show, then hands back. `live` turns false if the phase moves on before it is over. */
 export function useTogether(phase: Phase, show: (live: () => boolean) => Promise<void>, onShown: () => void) {

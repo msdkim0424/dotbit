@@ -20,6 +20,9 @@ import {
   type Child, type SaveFile, type StoredChild,
 } from "./store";
 import { TaskFor } from "./tasks/index";
+import { ASK_HOW, ideaOf, REPLY, sumOf } from "./talk";
+import { TalkTurn, type Ear } from "./TalkTurn";
+import { earReady, hearAnswer, loadEar, talkOn } from "./hear";
 import { canAnswer, type Phase } from "./tasks/shared";
 import { hush, isMuted, pause, preloadItem, retrySpeech, say, setMuted, unlockAudio } from "./voice";
 import "../components/scene.css";
@@ -363,6 +366,14 @@ function Session({
   const [quiet, setQuiet] = useState(isMuted);
   const [stopping, setStopping] = useState(false);
   const [away, setAway] = useState(false);
+  // "How did you know? Tell me!": once a night, after a sum they got right by themselves.
+  const [ear, setEar] = useState<Ear>("wait");
+  const mic = useRef<HTMLButtonElement | null>(null);
+  const talk = useRef<{ done: AbortController; skipped: boolean } | null>(null);
+  const hasTold = useRef(log.current.some((e) => e.told));
+  useEffect(() => {
+    if (talkOn()) loadEar();
+  }, []);
   useGround(STRAND_GROUND[strandOf(turn.item.skill)]);
 
   const speak = useCallback(async (text: string, after: Mood = "idle", during: Mood = "speaking") => {
@@ -407,6 +418,7 @@ function Session({
 
   useEffect(() => () => {
     closed.current = true;
+    talk.current?.done.abort();
     hush();
   }, []);
 
@@ -434,6 +446,7 @@ function Session({
     const onVisibility = () => {
       if (document.hidden) {
         stopClock();
+        skipTalk();
         hush();
         setAway(true);
       } else {
@@ -464,11 +477,11 @@ function Session({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  function finishItem() {
+  function finishItem(told?: LogEntry["told"]) {
     const result = first.current ?? { ok: false, finding: "guess" as Finding };
     const { skill } = turn.item;
     progress.current = { ...progress.current, [skill]: applyResult(progress.current[skill], { day: today, ...result }) };
-    log.current = [...log.current, { skill, key: itemKey(turn.item), comeback: turn.comeback, ...result }];
+    log.current = [...log.current, { skill, key: itemKey(turn.item), comeback: turn.comeback, ...result, ...(told && { told }) }];
     onProgress(progress.current);
     first.current = null;
     finalMisses.current = 0;
@@ -494,8 +507,47 @@ function Session({
     if (!closed.current) finishItem();
   }
 
+  /** The buddy asks how they knew, listens once, says one thing back, and the next puzzle comes. */
+  async function askHow(sum: string) {
+    hasTold.current = true;
+    const mine = (talk.current = { done: new AbortController(), skipped: false });
+    setEar("wait");
+    setPhase("tell");
+    playSuccessFanfare();
+    await speak(ASK_HOW);
+    let heard: string | null = null;
+    if (!mine.skipped && !closed.current) {
+      setEar("on");
+      heard = await hearAnswer({
+        done: mine.done.signal,
+        onLevel: (level) => mic.current?.style.setProperty("--level", level.toFixed(2)),
+        onQuiet: () => setEar("read"),
+      });
+    }
+    if (closed.current) return;
+    const idea = heard ? ideaOf(heard) : null;
+    setPhase("done");
+    if (!mine.skipped) {
+      await speak(idea ? REPLY[idea] : heard === null ? REPLY.quiet : REPLY.other, "celebrating", "celebrating");
+      await pause(350);
+    }
+    if (!closed.current) finishItem(idea ? { idea, sum } : undefined);
+  }
+  function skipTalk() {
+    if (!talk.current) return;
+    talk.current.skipped = true;
+    talk.current.done.abort();
+    hush();
+  }
+
   async function handleAnswer(d: Diagnosis) {
     if (!canAnswer(phase) || stopping) return;
+    const sum = sumOf(turn.item);
+    if (phase === "ask" && d.correct && sum && !hasTold.current && talkOn() && earReady()) {
+      first.current = { ok: true, finding: d.finding };
+      void askHow(sum);
+      return;
+    }
     if (phase === "ask" && shouldAskToShow(d, turn.item, progress.current[turn.item.skill], asked.current)) {
       asked.current++;
       setPhase("show");
@@ -528,7 +580,8 @@ function Session({
   }
 
   const props = {
-    phase,
+    // While they tell the buddy how they knew, the puzzle stays as they left it.
+    phase: phase === "tell" ? "done" as const : phase,
     onAnswer: (d: Diagnosis) => void handleAnswer(d),
     onShown: () => {
       setPhase("final");
@@ -549,6 +602,7 @@ function Session({
       <header className="play-top">
         <button type="button" className="tool" aria-label="Stop playing"
           onClick={() => {
+            skipTalk();
             hush();
             stopClock();
             setStopping(true);
@@ -576,6 +630,7 @@ function Session({
       <React.Fragment key={turn.id}>
         <TaskFor item={item} {...props} />
       </React.Fragment>
+      {phase === "tell" && <TalkTurn ear={ear} ring={mic} onSkip={skipTalk} onMic={() => (ear === "on" ? talk.current?.done.abort() : hush())} />}
 
       {stopping && (
         <StopSheet

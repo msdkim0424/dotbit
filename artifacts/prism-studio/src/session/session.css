@@ -1107,6 +1107,61 @@ button.thing:active {
   }
 }
 
+/* "How did you know? Tell me!": the microphone, exactly where the answer keys were (TalkTurn.tsx). */
+.play[data-phase="tell"] > :not(.play-top, .board, .tell, .sr-only, .veil) {
+  visibility: hidden;
+}
+.tell {
+  position: relative;
+  flex: none;
+  height: 0;
+  margin-top: calc(var(--gap) * -1);
+}
+.tell .key {
+  position: absolute;
+  /* In the middle of where the keys were, with room under it for the ring. */
+  bottom: max(20px, (var(--h, 0px) - var(--size)) / 2);
+  left: 50%;
+  width: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.tell {
+  --mic: clamp(96px, 12.5dvh, 132px);
+}
+.mic {
+  --size: var(--mic);
+  translate: -50%;
+}
+.mic svg {
+  width: 44%;
+  height: 44%;
+}
+/* The ring is the child's own voice. Until they start, the key breathes to say it is listening. */
+.mic[data-ear="on"] {
+  box-shadow: 0 0 0 calc(var(--level, 0) * 28px) var(--color-sun);
+  transition: box-shadow 90ms linear;
+  animation: breathe 1.5s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    scale: 1.06;
+  }
+}
+.mic[data-ear="wait"] {
+  opacity: 0.4;
+}
+.tell .skip {
+  --size: 64px;
+  bottom: max(20px + (var(--mic) - var(--size)) / 2, (var(--h, 0px) - var(--size)) / 2);
+  translate: calc(var(--mic) / 2 + 40px);
+}
+.tell .skip svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 3;
+}
+
 .answers {
   --pic: min(84cqw / (var(--n) * max(1, var(--pics))), 15dvh, 150px);
   display: grid;

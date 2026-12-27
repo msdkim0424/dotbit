@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
@@ -20,6 +20,31 @@ function pageCopies() {
     },
   };
 }
+/**
+ * The speech model for "How did you know? Tell me!" (docs/TALK.md) is too big for the repo, and talking is off unless
+ * it is turned on. `EAR_DIR=<folder> vite dev` serves it at /ear/.
+ */
+export function ear() {
+  return {
+    name: "dotbit-ear",
+    configureServer(server: ViteDevServer) {
+      const dir = process.env.EAR_DIR;
+      if (!dir) return;
+      server.middlewares.use("/ear", (req, res) => {
+        const file = path.join(dir, path.normalize(decodeURIComponent((req.url ?? "/").split("?")[0])));
+        if (!file.startsWith(dir) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+          res.statusCode = 404;
+          res.end();
+          return;
+        }
+        const types: Record<string, string> = { ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
+        res.setHeader("content-type", types[path.extname(file)] ?? "application/octet-stream");
+        res.setHeader("content-length", fs.statSync(file).size);
+        fs.createReadStream(file).pipe(res);
+      });
+    },
+  };
+}
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 const port = Number(process.env.PORT || 5173);
@@ -31,6 +56,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     pageCopies(),
+    ear(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== "production" &&
     process.env.REPL_ID !== undefined
