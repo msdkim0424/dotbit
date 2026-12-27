@@ -1,5 +1,5 @@
-// The production build (vite build + vite preview on port 5185): direct visits to every page, and the service
-// worker: after one visit online, /play opens and plays with no network.
+// The production build, served the way Replit's static host serves it (replit-static.mjs on port 5185): direct
+// visits to every page, and the service worker: after one visit online, /play opens and plays with no network.
 import type { Page } from "@playwright/test";
 import { fakeSpeech, snap, watchErrors } from "./helpers";
 import { expect, test } from "./fixtures";
@@ -64,6 +64,18 @@ test("offline after one visit to the landing page: /play opens, a child is set u
   info.annotations.push({ type: "fonts-offline", description: font.join(", ") });
   expect(font.length, "no web font loaded offline").toBeGreaterThan(0);
   expect(errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED")), "errors offline").toEqual([]);
+});
+
+test("a slow connection: /play opens from its saved copy instead of the browser's error page", async ({ page, context }) => {
+  await page.goto("/");
+  await workerReady(page);
+  // The host answers /play only after the worker has stopped waiting for it.
+  await context.route("**/play", async (route) => {
+    await new Promise((done) => setTimeout(done, 9000));
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/play");
+  await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible({ timeout: 7000 });
 });
 
 test("offline: reloading /play in the middle of a session keeps the child and picks up where it was", async ({ page, context }) => {

@@ -6,7 +6,7 @@ import { defineConfig, devices } from "@playwright/test";
 // Two servers, both on a snapshot of the last commit (see snapshot.mjs). Every /api request is answered by the
 // test stub (tests/fixtures.ts) before it leaves the browser, so no test needs the API server or a database:
 //   5184  Vite dev server, hot reload off: the app as developers run it (exposes data-item for the session driver).
-//   5185  vite preview of a production build: the service worker and offline tests.
+//   5185  a production build behind a stand-in for Replit's static host: the service worker and offline tests.
 export const DEV_PORT = 5184;
 export const PROD_PORT = 5185;
 // Nothing listens here: if a request ever slipped past the stub it would fail, not reach a real server.
@@ -65,7 +65,7 @@ export default defineConfig({
       : [
           {
             // The production build is made from the snapshot, into the snapshot's own dist/ (never the app's).
-            command: `${vite} build --config vite.e2e.config.ts --logLevel warn && PORT=${PROD_PORT} ${vite} preview --config vite.e2e.config.ts --strictPort`,
+            command: `${vite} build --config vite.e2e.config.ts --logLevel warn && node replit-static.mjs .app/artifacts/prism-studio/dist ${PROD_PORT}`,
             cwd: import.meta.dirname,
             env: stubEnv,
             url: `http://localhost:${PROD_PORT}/`,

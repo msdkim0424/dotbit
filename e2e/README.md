@@ -1,6 +1,6 @@
-# DOTBIT end-to-end tests
+# FiveStudy Kids end-to-end tests
 
-Playwright tests that use DOTBIT the way a family would: a child tapping things, picking answers and tracing letters,
+Playwright tests that use FiveStudy Kids the way a family would: a child tapping things, picking answers and tracing letters,
 and a parent on `/parent`, signed out or signed in. They run in five setups:
 
 | Project | Browser | Size |
@@ -28,9 +28,10 @@ npm run report               # the last HTML report
   the app at once, and a half-saved file would show up as a failure that isn't real.
 - **Two servers**, both started by the suite and never reused (stop leftovers with `lsof -ti :5184,5185 | xargs kill`):
   - **5184:** the Vite dev server, hot reload off. It exposes `data-item` on the session's `<main>`, which the driver reads.
-  - **5185:** `vite build` plus `vite preview`. This is the production build, with the service worker, for `offline.spec.ts`.
+  - **5185:** `vite build`, served by `replit-static.mjs`, which answers like Replit's static host (`/play` redirects to
+    `/play/`, a missing path is a plain 404). This is the production build, with the service worker, for `offline.spec.ts`.
 - **No real account server.** `tests/fixtures.ts` answers every `/api/*` request at the network layer with an
-  in-memory account: sign-in links, sessions, and the family routes the sync uses, each parent seeing only their
+  in-memory account: sign-in links and codes, sessions, and the family routes the sync uses, each parent seeing only their
   own family (the same rules as `artifacts/api-server/src/routes/family.ts`, which is tested on its own against
   Postgres in `artifacts/api-server/test`). One account is shared by every browser context in a test, so two
   contexts are two devices of one family. `account.setOffline(context, true)` cuts one device off. Any request the
@@ -54,10 +55,10 @@ npm run report               # the last HTML report
 | --- | --- |
 | `tests/session.spec.ts` | First night end to end (right, wrong once, wrong twice), all-right session, second session, reload mid-session, stopping, sound off, the grown-ups' corner and several children |
 | `tests/strict.spec.ts` | Mute after stop and replay, the ten-minute limit, phone held sideways, keyboard and real-touch press-and-hold (Chrome only), Number Stairs |
-| `tests/curriculum.spec.ts` | All 26 skills: right at levels 1 to 3, wrong, "let me show you" to the end, right after, and the layout |
-| `tests/parent.spec.ts` | `/parent` signed out (add, rename, delete, sign-in link) and signed in (sync, sign out, remove from this device, offline, delete my account or every child's data while offline) |
+| `tests/curriculum.spec.ts` | Every skill: right at levels 1 to 3, wrong, "let me show you" to the end, right after, and the layout |
+| `tests/parent.spec.ts` | `/parent` signed out (add, rename, delete, sign-in link and code) and signed in (sync, sign out, remove from this device, offline, delete my account or every child's data while offline) |
 | `tests/two-devices.spec.ts` | One night on the iPad continued on a phone and back; two devices changing the same child while one is offline |
-| `tests/offline.spec.ts` | Production build: direct visits, and `/play` and `/parent` working offline after one visit |
+| `tests/offline.spec.ts` | Production build: direct visits, and `/play` and `/parent` working offline, or on a slow connection, after one visit |
 | `tests/voice.spec.ts` | Recorded clips: a whole night (order, no overlap, the right clip for the words), sound off, stopping, clips offline |
 | `tests/edge.spec.ts` | Corrupt, old and wrong-shaped saves, an unknown buddy, a long name, no localStorage, no speech |
 | `tests/smoke.spec.ts` | Every route loads with no errors or failed requests |

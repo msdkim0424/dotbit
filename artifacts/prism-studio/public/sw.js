@@ -7,8 +7,8 @@
 // Other sites (the sign-in and sync service) are never touched here.
 
 // Cache names keep the old "dotbit-" prefix on purpose: it is internal, and activate() below only clears names
-// with that prefix. VERSION 2 (FiveStudy Kids rename, new icons): pages and files are fetched fresh once.
-const VERSION = "2";
+// with that prefix. Bump VERSION to have pages and files fetched fresh once.
+const VERSION = "3";
 const PAGES = `dotbit-pages-v${VERSION}`;
 const FILES = `dotbit-files-v${VERSION}`;
 const MAX_FILES = 250;
@@ -42,6 +42,17 @@ const PRECACHE_FILES = [
   "fonts/mplus-rounded-1c-latin-900.woff2",
 ].map(at);
 
+/**
+ * Saves a page so it can be opened offline. Replit's static host answers /play with a redirect to /play/, and a
+ * browser refuses to open a page from a saved answer that went through a redirect: keep a plain copy instead.
+ */
+async function savePage(cache, url) {
+  const response = await fetch(new Request(url, { cache: "reload" }));
+  if (!response.ok) return;
+  const { status, statusText, headers } = response;
+  await cache.put(url, response.redirected ? new Response(await response.blob(), { status, statusText, headers }) : response);
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
@@ -49,7 +60,7 @@ self.addEventListener("install", (event) => {
       const files = await caches.open(FILES);
       // One at a time and forgiving: a missing file must not stop the worker from installing.
       await Promise.all([
-        ...PRECACHE_PAGES.map((url) => pages.add(new Request(url, { cache: "reload" })).catch(() => {})),
+        ...PRECACHE_PAGES.map((url) => savePage(pages, url).catch(() => {})),
         ...PRECACHE_FILES.map((url) => files.add(url).catch(() => {})),
       ]);
       await self.skipWaiting();
@@ -175,7 +186,7 @@ self.addEventListener("message", (event) => {
         url.search = "";
         url.hash = "";
         if (await pages.match(url.href, MATCH)) continue;
-        await pages.add(url.href).catch(() => {});
+        await savePage(pages, url.href).catch(() => {});
       }
       await trim(files);
     })(),
