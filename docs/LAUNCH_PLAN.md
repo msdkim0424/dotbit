@@ -92,7 +92,7 @@ When signed out, every function works on the local save, so the dashboard and se
 
 ## Needs the owner
 
-- Replit: add a PostgreSQL database to this Repl (Tools > Database) if it doesn't have one, and connect Resend under
+- Replit: connect Resend under
   Integrations (the same Resend account as FiveStudy). Pulling runs `scripts/post-merge.sh`, which creates the tables
   in the development database; Publish then creates them in production. Until Resend is connected, development writes
   sign-in links to the API server's log, and production answers "Sign-in emails aren't set up yet".
