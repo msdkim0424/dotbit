@@ -22,6 +22,9 @@ E2E_REF=<sha> npm test       # any commit
 npm run report               # the last HTML report
 ```
 
+They also run in the Repl, in the three Chrome setups, with the Chromium Replit provides: `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+npm ci && npm test` in its Shell. Delete `node_modules`, `.app` and `test-results` afterwards, or they are published too.
+
 ## How it works
 
 - **Snapshot.** `snapshot.mjs` copies the app as of a commit (default `HEAD`) into `e2e/.app`. Several people edit
@@ -37,6 +40,8 @@ npm run report               # the last HTML report
   contexts are two devices of one family. `account.setOffline(context, true)` cuts one device off. Any request the
   stub doesn't know fails the test. Every spec imports `test` from `./fixtures`, so even signed-out tests can prove
   nothing was sent.
+- **Nothing makes a sound.** `silence` in `tests/fixtures.ts` runs in every page and keeps whatever the app plays from
+  reaching the speakers, in WebKit too, which can't be muted from outside.
 - **Speech is faked** (`fakeSpeech`): every line ends after 40 ms, and a test can read what the buddy said.
 - **The session driver** (`playSession`, `answer` in `tests/helpers.ts`) reads the puzzle from `data-item` and asks
   the engine's own `answerOf()` for the right answer, so a new item kind needs no driver change. Sounds and writing

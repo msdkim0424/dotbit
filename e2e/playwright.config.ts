@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Chrome: the Google Chrome already installed on this Mac. WebKit: Playwright's build (`npx playwright install webkit`),
+// Chrome: the Google Chrome already installed on this Mac (in the Repl, Replit's Chromium). WebKit: Playwright's build (`npx playwright install webkit`),
 // the engine iPad Safari uses, run with iPad touch and viewport settings.
 //
 // Two servers, both on a snapshot of the last commit (see snapshot.mjs). Every /api request is answered by the
@@ -17,8 +17,12 @@ const live = process.env.E2E_SOURCE === "live";
 const noProd = live || !!process.env.E2E_NO_PROD;
 
 const ipad = devices["iPad (gen 7)"];
-// Muted: the voice tests play the recorded clips, which would otherwise come out of this Mac's speakers.
-const chrome = { channel: "chrome" as const, launchOptions: { args: ["--mute-audio"] } };
+// Set in the Repl: the Chromium that Replit provides. There is no WebKit there, so those two setups run on a Mac only.
+const replitChromium = process.env.REPLIT_PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+// Every page is silenced in tests/fixtures.ts; Chrome is muted as well.
+const chrome = replitChromium
+  ? { launchOptions: { args: ["--mute-audio"], executablePath: replitChromium } }
+  : { channel: "chrome" as const, launchOptions: { args: ["--mute-audio"] } };
 
 export default defineConfig({
   testDir: "./tests",
@@ -38,17 +42,21 @@ export default defineConfig({
     { name: "chrome-ipad-landscape", use: { ...chrome, viewport: { width: 1024, height: 768 }, hasTouch: true } },
     { name: "chrome-ipad-portrait", use: { ...chrome, viewport: { width: 768, height: 1024 }, hasTouch: true } },
     { name: "chrome-phone", use: { ...chrome, viewport: { width: 390, height: 844 }, hasTouch: true, deviceScaleFactor: 3 } },
-    {
-      name: "webkit-ipad-landscape",
-      // WebKit can't be muted, and the voice tests play the clips out loud: Chrome covers them, muted.
-      testIgnore: /voice\.spec\.ts/,
-      use: { browserName: "webkit", userAgent: ipad.userAgent, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-    },
-    {
-      name: "webkit-ipad-portrait",
-      testIgnore: /voice\.spec\.ts/,
-      use: { browserName: "webkit", userAgent: ipad.userAgent, viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
-    },
+    ...(replitChromium
+      ? []
+      : [
+          {
+            name: "webkit-ipad-landscape",
+            // The voice tests have only been run in Chrome.
+            testIgnore: /voice\.spec\.ts/,
+            use: { browserName: "webkit" as const, userAgent: ipad.userAgent, viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+          },
+          {
+            name: "webkit-ipad-portrait",
+            testIgnore: /voice\.spec\.ts/,
+            use: { browserName: "webkit" as const, userAgent: ipad.userAgent, viewport: { width: 768, height: 1024 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+          },
+        ]),
   ],
   webServer: [
     {

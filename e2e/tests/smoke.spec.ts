@@ -27,3 +27,16 @@ for (const [path, name] of [
     expect(errors).toEqual([]);
   });
 }
+
+test("the tests themselves make no sound", async ({ page }) => {
+  await page.goto("/");
+  // Rendered to memory, not to the speakers: what a tone would have sounded like.
+  const loudest = await page.evaluate(async () => {
+    const ctx = new OfflineAudioContext(1, 4410, 44100);
+    const tone = ctx.createOscillator();
+    tone.connect(ctx.destination);
+    tone.start();
+    return Math.max(...(await ctx.startRendering()).getChannelData(0).map(Math.abs));
+  });
+  expect(loudest).toBe(0);
+});

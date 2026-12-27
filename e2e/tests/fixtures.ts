@@ -20,6 +20,40 @@ interface Parent {
 
 const refusal = (code: string, message: string) => ({ error: { code, message } });
 
+/**
+ * Runs in every page before the app: nothing a test plays reaches the speakers. Chrome also has --mute-audio, but
+ * WebKit has no such switch, and these run on someone's Mac. Sounds still start, run and end on time.
+ */
+function silence() {
+  if (typeof AudioNode !== "undefined") {
+    const connect = AudioNode.prototype.connect as (this: AudioNode, to: AudioNode | AudioParam, ...rest: number[]) => unknown;
+    const silent = new WeakMap<BaseAudioContext, GainNode>();
+    AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode | AudioParam, ...rest: number[]) {
+      if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
+      let gain = silent.get(to.context);
+      if (!gain) {
+        gain = to.context.createGain();
+        gain.gain.value = 0;
+        connect.call(gain, to);
+        silent.set(to.context, gain);
+      }
+      connect.call(this, gain, ...rest);
+      return to;
+    } as typeof AudioNode.prototype.connect;
+  }
+  const play = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    this.muted = true;
+    return play.call(this);
+  };
+  // Specs use fakeSpeech; this is for a page that forgot to.
+  if ("speechSynthesis" in window) {
+    Object.getPrototypeOf(window.speechSynthesis).speak = (u: SpeechSynthesisUtterance) => {
+      setTimeout(() => u.dispatchEvent(new Event("end")), 0);
+    };
+  }
+}
+
 export class StubAccount {
   parents = new Map<string, Parent>();
   children: Row[] = [];
@@ -99,6 +133,7 @@ export class StubAccount {
   }
 
   async attach(context: BrowserContext) {
+    await context.addInitScript(silence);
     await context.route(/^https?:\/\/[^/]+\/api\//, (route) => this.handle(route, context));
   }
 
