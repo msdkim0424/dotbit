@@ -32,6 +32,8 @@ const SAID: [string, Idea | null][] = [
 const HEARD: [string, Idea | null][] = [
   ["I COUNT BY FIVES AND I KNOW FIVE PLUS FIVE IS TEN", "fact"],
   ["BECAUSE I WAS COUNTING BY CHEWS AND IT'S ALL", "groups"],
+  ["Because I was counting my shoes and... It's all... It's all...", "groups"],
+  ["I counted my toes.", "counted"],
   ["you can count by too", "groups"],
   ["I stuck them into", "groups"],
   ["i come to it by one and i got ten", "counted"],

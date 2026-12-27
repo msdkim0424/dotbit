@@ -36,7 +36,7 @@ rules were written on half of the children; these scores are from the 202 answer
 | Parakeet 0.6B | 84% | 13% | 3% | our own server | Yes, CC BY 4.0 |
 
 "Right" counts staying general when a child gave no clear reason. The bold row was measured with the same files, library
-and settings the app uses.
+and settings the app uses. One rule was added afterwards, for "by twos" heard as "my shoes"; it changed none of these scores.
 
 [pasketti-word](https://huggingface.co/drivendata/pasketti-word) is the one to try next. It came out this year, learned
 from 3,600 children, and its makers report half the errors of Whisper (17% of words against 34%). Products may use it. It

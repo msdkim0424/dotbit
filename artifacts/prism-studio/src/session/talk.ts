@@ -39,6 +39,8 @@ export function plain(heard: string): string {
   return t
     .replace(new RegExp(`\\b(${NUM}|plus) too?(?= (?:${NUM}|plus|is|equals|makes?|and)\\b)`, "g"), "$1 two")
     .replace(/\btoo? (?=plus )/g, "two ")
+    // "Counting by twos" comes out as "counting my shoes". Toes can be real ones.
+    .replace(/\b(count(?:ed|ing)?) (?:my|buy) (?=(?:twos|tos|too?|choose|chews|shoes)\b)/g, "$1 by ")
     .replace(/\b(plus|equals|is|makes?) for(?= (?:plus|and|is|equals|makes?)\b|$)/g, "$1 four")
     // "I put them into" at the very end is "in two".
     .replace(/\binto$/, "in two");
