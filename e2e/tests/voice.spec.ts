@@ -71,7 +71,11 @@ async function watchClips(page: Page) {
 
 const clipsOf = (page: Page) => page.evaluate(() => (window as unknown as { __clips: ClipEvent[] }).__clips);
 const speechOf = (page: Page) => page.evaluate(() => (window as unknown as { __speech: { text: string; start: number; end: number }[] }).__speech);
-const manifest = (page: Page) => page.evaluate(async () => (await (await fetch("/voice/manifest.json")).json()).clips as Record<string, string>);
+/** The list of clips the page loaded. */
+const clipList = (page: Page) => page.evaluate(async () => {
+  const list = performance.getEntriesByType("resource").find((r) => /\/clips[^/]*\.json$/.test(r.name))!;
+  return (await (await fetch(list.name)).json()).clips as Record<string, string>;
+});
 
 /** No two clips at once, and no clip while the device voice speaks (allowing a 30 ms hand-over). */
 function overlaps(clips: ClipEvent[], speech: { text: string; start: number; end: number }[]) {
@@ -116,10 +120,10 @@ test("a night with recorded clips: they load, play one after another, never over
 
   const clips = await clipsOf(page);
   const speech = await speechOf(page);
-  const byFile = Object.fromEntries(Object.entries(await manifest(page)).map(([k, f]) => [f, k]));
+  const byFile = Object.fromEntries(Object.entries(await clipList(page)).map(([k, f]) => [f, k]));
   expect(failedClips, "clip files that failed to load").toEqual([]);
   expect(clips.length, "no clip ever played").toBeGreaterThan(20);
-  expect(clips.filter((c) => !byFile[c.file]), "played a file that isn't in the manifest").toEqual([]);
+  expect(clips.filter((c) => !byFile[c.file]), "played a file that isn't in the list").toEqual([]);
   expect(overlaps(clips, speech), "overlapping voices").toEqual([]);
 
   // When the whole bubble line has its own clip, that is the clip that should be playing.

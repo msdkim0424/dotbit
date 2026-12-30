@@ -1,20 +1,24 @@
 // Every line the buddy can say that doesn't hold the child's name, so each one can be recorded ahead of time.
 //
-// Run: node tools/voice/enumerate.ts            (prints counts)
-//      node tools/voice/enumerate.ts --list     (prints every line)
+// Run: node tools/voice/enumerate.ts              (prints counts)
+//      node tools/voice/enumerate.ts --list       (prints every line and sound, as gpu/record.sh reads them)
+//      node tools/voice/enumerate.ts --missing    (only the ones without a clip)
 //
 // Lines come straight from the functions the session calls (askLine, hintLine, togetherLine, PRAISE, line.*),
 // fed with every item the engine can make. The few lines built inside the task screens are copied here by hand:
 // look for "TASK SCREENS" below, and keep them in step. A dev run of /play reports any line that was spoken
 // without a clip (window.__dotbitVoice.misses), which is how a drift shows up.
 
-import { ALL_SKILLS, isMath2, itemKey, makeItem, type Finding, type Item, type Rng, type SkillId } from "../../src/session/engine.ts";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { ALL_SKILLS, isMath2, itemKey, makeItem, type Finding, type Item, type Rng } from "../../src/session/engine.ts";
 import { AFTER_HELP, askLine, hintLine, line, PRAISE, togetherLine } from "../../src/session/lines.ts";
 import { ALL_WORDS, LETTERS, NUMBERS, SIGHT_WORDS } from "../../src/session/content.ts";
 // Grade 1-2 reading
 import { read2ShowingLines } from "../../src/session/lines.ts";
 import { DECODE_WORDS, READ2_ORDER, SIGHT_WORDS_2 } from "../../src/session/contentRead2.ts";
-import { listItemsOf, sentencesOf, type Speed } from "../../src/session/voicePieces.ts";
+import { ASK_HOW, REPLY } from "../../src/session/talk.ts";
+import { clipKey, listItemsOf, sentencesOf, soundKey, type Speed } from "../../src/session/voicePieces.ts";
 
 export type { Speed };
 export interface Line {
@@ -50,41 +54,49 @@ export const FINDINGS: Finding[] = [
   "swapped-roles", "not-a-sentence", "wrong-question", "detail-mixup", "not-in-text",
 ];
 
-/**
- * Skills whose lines have not been recorded yet: generate.ts has not been run since they were added, so the
- * device voice says them for now. The coverage check leaves them out. Empty this once the clips are made.
- */
-export const RECORD_LATER: readonly SkillId[] = READ2_ORDER;
-
+/** Random numbers that come out the same every run (mulberry32). */
 function seeded(seed: number): Rng {
   let s = seed >>> 0;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(s ^ (s >>> 15), s | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-/** Every distinct item the engine makes, found by sampling each skill and level many times. */
-export function allItems(samples = 4000, except: readonly SkillId[] = []): Item[] {
-  const items = new Map<string, Item>();
-  for (const skill of ALL_SKILLS.filter((s) => !except.includes(s))) {
+/**
+ * Makes items of every skill and level, many of each, until nothing new comes up. `first` is true for the first one with
+ * its question: the hints are the same for the rest. The reading skills put sentences together from lists, so they need
+ * many more tries than the others.
+ */
+function everyItem(visit: (item: Item, first: boolean) => void) {
+  const asked = new Set<string>();
+  for (const skill of ALL_SKILLS) {
+    const samples = READ2_ORDER.includes(skill) || skill === "take-2digit" ? 30_000 : 4000;
     for (const level of [1, 2, 3]) {
       const rng = seeded(ALL_SKILLS.indexOf(skill) * 101 + level * 7 + 1);
       for (let i = 0; i < samples; i++) {
         const item = makeItem(skill, level, [], rng);
-        // Two items can share a key but read differently (e.g. "which side has more" vs "fewer"); keep both.
+        // Two items can share a key but read differently (e.g. "which side has more" vs "fewer").
         const key = `${itemKey(item)}|${askLine(item)}`;
-        if (!items.has(key)) items.set(key, item);
+        visit(item, !asked.has(key));
+        asked.add(key);
       }
     }
   }
-  return [...items.values()];
 }
 
 const upper = (word: string) => word[0].toUpperCase() + word.slice(1);
 
-export function allLines(except: readonly SkillId[] = []): Line[] {
+export function allLines(): Line[] {
   const out = new Map<string, Line>();
   const add = (text: string, speed: Speed = "normal") => out.set(`${speed}|${text}`, { text, speed });
 
-  for (const item of allItems(4000, except)) {
+  everyItem((item, first) => {
+    // Grade 1-2 reading: ReadTasks2 reads the words aloud while showing how.
+    for (const text of read2ShowingLines(item)) add(text, item.kind === "rhyme" ? "slow" : "normal");
+    if (!first) return;
     if (item.kind === "match") {
       // "Which one starts like dog? dig, sun, or cat?": the options change every time, so this one is played
       // in pieces (see planClips): the question, then each option, then "or cat?".
@@ -106,14 +118,14 @@ export function allLines(except: readonly SkillId[] = []): Line[] {
     // "Cat!" and then the praise, which is recorded on its own; every pairing would be 250 rarely heard clips.
     if (item.kind === "read") add(`${upper(item.word.text)}!`);
     // TASK SCREENS: ListenTasks shows how, ending "dog, dig.": played from the two stretched-out word clips.
-    // Grade 1-2 reading: ReadTasks2 reads the words aloud while showing how.
-    for (const text of read2ShowingLines(item)) add(text, item.kind === "rhyme" ? "slow" : "normal");
-  }
+  });
 
   for (const list of Object.values(PRAISE)) for (const praise of list ?? []) add(praise);
   for (const praise of AFTER_HELP) add(praise);
   add("You got it!");
   for (const text of [line.comeback, line.sameAgain, line.showMe, line.wasSure, line.letGo]) add(text);
+  // "How did you know?", once a night, and what the buddy says back (talk.ts).
+  for (const text of [ASK_HOW, ...Object.values(REPLY)]) add(text);
 
   // TASK SCREENS and TenMinutes: fixed lines.
   for (const text of [
@@ -138,9 +150,9 @@ export function allLines(except: readonly SkillId[] = []): Line[] {
   // Sight words: "Find the word was. As in: it was fun." is an askLine; the speaker button says the short form.
   for (const set of SIGHT_WORDS) for (const s of set) add(`${s.text}. As in: ${s.phrase}.`);
   // Grade 1-2 reading
-  if (!except.includes("sight-words-2")) for (const set of SIGHT_WORDS_2) for (const s of set) add(`${s.text}. As in: ${s.phrase}.`);
+  for (const set of SIGHT_WORDS_2) for (const s of set) add(`${s.text}. As in: ${s.phrase}.`);
 
-  return [...out.values()].sort((a, b) => (a.speed + a.text).localeCompare(b.speed + b.text));
+  return [...out.values()];
 }
 
 // Grade 1-2 math
@@ -151,40 +163,30 @@ const MATH2_SCREEN_LINES = [
   "The long hand at the bottom means half past.", "The long hand at the top means o'clock.",
 ];
 
-/**
- * Grade 1-2 math: every line only those skills say. They were added after the last recording, so the clip check
- * leaves them out until tools/voice/generate.ts is run again; until then they use the device voice.
- */
-export function math2Lines(): Set<string> {
-  const out = new Set<string>();
-  const add = (text: string) => out.add(`normal|${text}`);
-  for (const item of allItems(1500).filter(isMath2)) {
-    for (const sentence of sentencesOf(askLine(item))) add(sentence);
-    add(togetherLine(item));
-    for (const f of FINDINGS) add(hintLine(f, item));
-  }
-  for (const list of [PRAISE["bigger-first"], PRAISE["tens-and-ones"]]) for (const praise of list ?? []) add(praise);
-  for (const text of MATH2_SCREEN_LINES) add(text);
-  for (let n = 21; n <= 100; n++) add(String(n));
-  return out;
-}
-
 /** Every single speech sound a word can be split into. */
-export function allSounds(except: readonly SkillId[] = []): Sound[] {
+export function allSounds(): Sound[] {
   const sounds = new Set<string>();
   for (const word of ALL_WORDS) for (const s of word.sounds) sounds.add(s);
   // Grade 1-2 reading
-  for (const [skill, groups] of Object.entries(DECODE_WORDS)) {
-    if (!except.includes(skill as SkillId)) for (const word of groups.flat()) for (const s of word.sounds) sounds.add(s);
-  }
+  for (const groups of Object.values(DECODE_WORDS)) for (const word of groups.flat()) for (const s of word.sounds) sounds.add(s);
   return [...sounds].sort().map((sound) => ({ sound }));
 }
 
+/** Every clip wanted, by its name in clips.json. */
+export const allKeys = (): string[] => [...allLines().map((l) => clipKey(l.text, l.speed)), ...allSounds().map((s) => soundKey(s.sound))].sort();
+
+/** The clips the app has, and the list of them. */
+export const CLIPS = path.resolve(import.meta.dirname, "../../public/voice");
+export const LIST = path.resolve(import.meta.dirname, "../../src/session/clips.json");
+export const readClips = (): { source: string; clips: Record<string, string> } => JSON.parse(readFileSync(LIST, "utf8"));
+
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const lines = allLines();
-  if (process.argv.includes("--list")) {
-    for (const l of lines) console.log(`${l.speed}\t${l.text}`);
+  const list = process.argv.includes("--list");
+  if (list || process.argv.includes("--missing")) {
+    const { clips } = readClips();
+    for (const key of allKeys()) if (list || !(key in clips)) console.log(key.replace("|", "\t"));
   } else {
+    const lines = allLines();
     const chars = lines.reduce((n, l) => n + l.text.length, 0);
     console.log(`${lines.length} lines (${lines.filter((l) => l.speed === "slow").length} slow), ${chars} characters`);
     console.log(`${allSounds().length} sounds: ${allSounds().map((s) => s.sound).join(" ")}`);

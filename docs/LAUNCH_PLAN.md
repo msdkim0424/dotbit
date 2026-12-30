@@ -1,6 +1,6 @@
 # FiveStudy Kids: plan and status
 
-Started 2026-12-24 as DOTBIT; renamed 2026-12-26. Last checked against the code: 2026-12-27.
+Started 2026-12-24 as DOTBIT; renamed 2026-12-26. Last checked against the code: 2026-12-30.
 
 **Brand:** FiveStudy Kids (short name "FS Kids" on home screens), part of FiveStudy but its own website and its own
 app (installable web app now, a native App Store wrapper maybe later). Canonical URL: `https://kids.fivestudy.com/`.
@@ -9,7 +9,10 @@ Internal names (`dotbit:` storage keys, `dotbit-` cache names) stay as they are,
 **Product:** the ten-minute nightly session at `/play` is the product. A child (4 to 8) plays ten
 minutes a night with a buddy made of beads: math, reading, writing. 63 skills with 3 levels each, from counting to
 the end of 2nd grade. The tutor watches *how* the child answers (`session/engine.ts`), and the parent gets a short
-note at the end of each night.
+note at the end of each night. If a parent turns it on, the buddy also asks "How did you know?" once a night and listens:
+`docs/TALK.md`.
+
+**Voice:** recorded ahead of time with our own voice, `artifacts/prism-studio/tools/voice/README.md`.
 
 **Look:** `docs/DESIGN.md`. The ten rules in it hold for every screen.
 
@@ -27,13 +30,15 @@ database (`lib/db/src/schema/families.ts`), and sign-in emails through Resend.
 | --- | --- |
 | `/` | Landing page for parents |
 | `/play` | Ten-minute session |
-| `/parent` | Parent page: the week, the notes, what the child knows, settings (`#add`, `#change` and `#sign-in` are its screens) |
+| `/parent` | Parent page: the week, the notes, what the child knows, settings (`#add`, `#change`, `#sign-in` and `#talk` are its screens) |
 | `/privacy`, `/terms` | Legal pages |
 
 ## How it is hosted
 
 - **Published app:** one Replit Autoscale deployment. The router sends `/api` to the API server and everything else to
-  the web app's static files.
+  the web app's static files. It is at `https://kids.fivestudy.com/` and `https://dotbit-supabase.replit.app/`.
+- **Speech model:** not in git. It has to be in `artifacts/prism-studio/tools/ear/whisper-base.en/` when the app is
+  published, or the build stops (`docs/TALK.md`).
 - **Static files:** Replit's host redirects `/play` to `/play/` and has no fallback page, so the build writes an
   `index.html` per page (`vite.config.ts`), and the offline worker keeps plain copies of them (`public/sw.js`).
   `e2e/replit-static.mjs` behaves the same way; test production changes behind it, not `vite preview`.
@@ -64,18 +69,8 @@ cd e2e && npm test        # browsers, on a Mac: see e2e/README.md
 
 ## Still open
 
-- **The buddy's voice.** The 1,773 clips so far were made with the Gemini API. Its
-  [terms](https://ai.google.dev/gemini-api/terms#age-requirements) (March 23, 2026) rule out services "directed towards"
-  or "likely to be accessed by" people under 18. The app only plays finished files and never calls Google, so it isn't
-  clear the rule covers them, but don't record any more with it. Record all 7,106 lines with MOSS on our own GPU
-  instead (`tools/voice/source.ts`): Apache 2.0, about nine hours and $30 of AWS credits, about 100 MB of clips. Ask
-  Minsang first.
-  Until then the 37 skills added on 2026-12-26 use the device's own voice. Afterwards empty `RECORD_LATER` and drop the
-  `math2Lines()` exclusion in `voicePieces.test.ts`.
-- **A real child on a real iPad** has not tried the new lessons. Listen with the silent switch on, too.
-- **After the first publish:** check that the production database is in Singapore, as the privacy page says.
-- **Domain:** add `kids.fivestudy.com` in Replit's Domains, then the records it shows at the DNS host (name.com).
-  `index.html` already names it as canonical and in the link preview.
+- **A real child on a real iPad** has not tried the new lessons, or talking to the buddy. Listen with the silent switch
+  on, too.
 - Not built: measuring length, halves and quarters.
 - Later: error reporting, uptime, analytics that are safe for kids, an App Store wrapper.
 

@@ -1,93 +1,85 @@
 # The buddy's recorded voice
 
-The buddy's lines are recorded ahead of time and shipped as small MP3 files in `public/voice/`, listed in
-`public/voice/manifest.json`. The app plays a clip when it has one and uses the device's own voice for
-anything else, mostly lines with the child's name. Nothing is ever sent anywhere to be spoken while a child
-plays: under Korea's privacy law (and our own promise), no child data leaves the device for speech.
+The buddy's lines are recorded ahead of time and ship as small MP3 files in `public/voice/`, listed in
+`src/session/clips.json`. The app plays a clip when it has one and uses the device's own voice for the rest, which is
+only lines with the child's name in them. Nothing is sent anywhere to be spoken while a child plays: under Korea's
+privacy law (and our own promise), no child data leaves the device for speech.
 
-## Making the clips
+## Recording new lines
 
-```sh
-cd artifacts/prism-studio
-GOOGLE_API_KEY=… VOICE_CONCURRENCY=16 node tools/voice/generate.ts
-```
+When a line in `src/session/lines.ts` or a word in `src/session/content.ts` changes, `voicePieces.test.ts` fails until it
+is recorded.
 
-- Safe to re-run: a clip already made and checked is kept. Only new or changed lines are recorded.
-- `--limit 20` makes only the first 20 missing clips; `--only "Ten!"` remakes one line; `--redo` remakes all.
-- Every clip is listened to before it's kept. A line is transcribed and must match its words exactly; a single
-  speech sound is judged in IPA and must be the pure sound. A clip that fails three times (five for sounds)
-  is left out, and the app says that line with the device voice. Results are in `tools/voice/checks.json`.
-- The raw speech is kept outside the repo (`$VOICE_RAW`, default a `dotbit-voice-raw` folder in the system temp
-  folder), so changing the encoding needs no new recordings: `--reencode` rebuilds every clip from it. If it's
-  gone, the next run simply records again (about 2,000 requests, roughly a dollar).
-- When a line in `src/session/lines.ts` or a word in `content.ts` changes, run the generator again; clips that
-  nothing uses any more are deleted.
+1. `node tools/voice/enumerate.ts --missing > lines.tsv` lists what has no clip yet (`--list` lists everything).
+2. Copy `lines.tsv` and `tools/voice/gpu/` to a machine with a 96 GB NVIDIA GPU and run `./setup.sh`, then
+   `./record.sh lines.tsv`. Ours is an AWS g7e.2xlarge at about $3.40 an hour: **ask Minsang before starting it, and stop it
+   afterwards.** Setting up takes two minutes, a few lines take ten, and all of them take about two hours.
+3. Copy the `final/` folder back and run `node tools/voice/publish.ts final`. It copies the clips, writes the list, and
+   deletes files nothing plays any more. Clips already in the app stay, so recording only what is missing is enough.
+4. Raise `VOICE_VERSION` in `public/sw.js` only when the voice itself changes. File names come from what is in the file, so
+   a clip that was recorded again reaches every device anyway.
 
-`node tools/voice/enumerate.ts` counts what would be recorded (`--list` prints every line).
+Without a new recording, `node tools/voice/publish.ts` just tidies up after lines were removed.
 
 ## What gets recorded
 
-`enumerate.ts` lists every line the session can say without the child's name: every question, hint, "let's do
-it together" line and praise, for every item the engine can make, plus counting (0 to 20), every word plainly
-and stretched out for sounding out, and the 38 single speech sounds: about 1,775 clips, 25 MB.
+`enumerate.ts` lists every line the session can say without the child's name: every question, hint, "let's do it
+together" line and praise, for every item the engine can make, plus the numbers, every word plainly and drawn out for
+sounding out, and 40 single speech sounds. 7,979 clips, 97 MB.
 
-Lines whose parts combine in many ways are played from pieces instead of being recorded whole:
-"Which one starts like dog? dig, sun, or cat?" (the question, each word, then "or cat?"), "Cat! You read it!"
-("Cat!" then the praise) and "dog, dig." (two stretched-out words). `src/session/voicePieces.ts` decides how a
-line maps to clips, and both the app and the generator use it. A line recorded whole that never comes out
-right is also played from its sentences when they have clips.
+Lines whose parts combine in many ways are played from pieces instead of being recorded whole: "Which one starts like dog?
+dig, sun, or cat?" (the question, each word, then "or cat?"), "Cat! You read it!" ("Cat!" then the praise) and "dog, dig."
+(two drawn-out words). `src/session/voicePieces.ts` decides how a line maps to clips, and both the app and this tool use it.
 
-A few lines are built inside the task screens, not in `lines.ts`. They're copied into `enumerate.ts` under
-"TASK SCREENS". If one changes, `src/session/voicePieces.test.ts` won't notice, but a dev run will: open the
-console during `/play` and read `window.__dotbitVoice` (`misses` lists lines spoken without a clip).
+A few lines are built inside the task screens, not in `lines.ts`. They're copied into `enumerate.ts` under "TASK SCREENS".
+If one changes, the test won't notice, but a dev run will: open the console during `/play` and read `window.__dotbitVoice`
+(`misses` lists lines spoken without a clip).
 
 ## The voice
 
-Gemini `gemini-3.1-flash-tts-preview`, voice **Leda**, asked to sound "warm and cheerful, like a kind buddy
-talking to a five-year-old, clear and unhurried". Five other voices were tried on the same three lines
-(Sulafat, Achernar, Autonoe, Puck, Vindemiatrix) and ranked by a listening model for warmth, gentleness,
-clarity for a young child, and how it would wear after a hundred plays. Leda came second, first and second,
-the steadiest of all; Vindemiatrix won two lines but sounded raspy on the third, and Puck drifted between
-sounding female and male.
+"host-33": a voice that didn't exist before. MOSS-VoiceGenerator made it from this description: "A friendly young woman who
+hosts a gentle preschool show. Sweet, bright, soft voice with a smile, warm and patient, standard American English, crisp and
+clear words, relaxed pace." It isn't a copy of a real person. It came out ahead of 119 other voices made the same way,
+on how natural it sounds, how clearly words come across, and how steady it stays.
 
-**Don't record more with Gemini.** Google's terms rule out apps for people under 18; see "The buddy's voice" in
-`docs/LAUNCH_PLAN.md`.
+`gpu/voice/host-33.wav` is the 14 seconds that MOSS-TTS v1.5 copies the voice from. MOSS is free for products (Apache 2.0) and
+runs on a machine we rent, so nobody else's terms decide who may listen. (Google's rule out apps for under-18s, which is why
+the first 1,773 clips, made with Gemini, were replaced.)
 
-The newer `gemini-3.8-flash-tts` is faster but read the style directions aloud ("Gently, kindly, I think…"),
-so it isn't used.
+## How a clip is chosen
 
-Clips are mono MP3, 24 kHz, 24 kbps, silence trimmed and loudness evened out (EBU R128, -18 LUFS), which Safari
-on iPhone and iPad plays through Web Audio (checked in WebKit). A listening check heard no difference from
-32 kbps, including on s, f and th. On an iPhone or iPad with the side switch on silent, Safari 17+ is asked for
+Nobody can listen to 45,000 takes, so programs do:
+
+- **Every line is said at least four times** (drawn-out words 18 times), and again when no take is good enough.
+- **Two listeners have to hear the right words.** Whisper writes down words and wav2vec2 writes down speech sounds. For a
+  single word, Whisper also has to pick it out of the 80 words that sound most like it.
+- **Of the takes that are right, the best-sounding one wins** (UTMOS, which guesses how natural people would call it),
+  less a little for a pitch that jumps, a long stop, or an abrupt end.
+- **A word alone comes out rushed**, so it is said after a run-up ("The word is: … cat.") and cut off.
+- **Words are drawn out by the voice itself.** Stretching a normal recording sounded like a machine. Given a sample of
+  drawn-out words (`gpu/voice/drawn-*.wav`), the voice does it by itself.
+- **Single sounds are cut out of drawn-out words.** Asked for "sss", the voice says "ess". Sounds that are over too quickly
+  are held longer, and the try kept is the one most like the others and least like any other sound.
+- **The finished MP3s are listened to once more**, all of them (`gpu/verify.py`). One that sounds wrong is dropped, and
+  the next best take gets its turn.
+
+The recording of December 30, 2026, as heard in that last check:
+
+| | Clips | Heard word for word | How natural it sounds, of 5 | The worst 1 in 20 |
+| --- | --- | --- | --- | --- |
+| Lines | 7,163 | 99.4% | 4.43 | below 4.21 |
+| Words | 310 | 99.7% | 4.14 | below 3.32 |
+| Drawn-out words | 466 | 97.9% | 3.76 | below 2.88 |
+
+Most of what is left are sentences that are wrong on purpose. Whisper quietly mends "Last week, Sam drop the egg", so
+there the speech sounds decide.
+
+Clips are mono, 24 kHz, 32 kbps for lines and 40 kbps for words and sounds, trimmed and evened out to -18 LUFS. At 24 kbps
+single words were marked down from 4.2 to 4.0. On an iPhone or iPad with the side switch on silent, Safari 17+ is asked for
 "playback" audio so the voice is still heard, as the device voice is.
 
-The service worker fetches nothing ahead: a clip is cached once it has been played, or fetched for the next
-puzzle (`preloadItem`), in its own cache of at most 800 clips.
+The service worker fetches nothing ahead: a clip is kept once it has been played, or fetched for the next puzzle
+(`preloadItem`), in a cache of its own of at most 800 clips.
 
-## Checks at a glance
-
-- 1,773 of 1,775 clips passed (`checks.json`): 17 lines passed only on the second, targeted listen; b, g, w and y
-  have a faint trailing vowel, as teachers say them. Missing: the sound "l" (heard as a vowel every time) and
-  stretched-out "bus" (heard as "boss"); those fall back to a note and the device voice.
-- `src/session/voicePieces.test.ts` checks that every line a night can say (sampled independently of the
-  generator) has a planned recording, that every Finding is covered, and that the shipped clips cover at least
-  97% of planned lines.
-- Automated browsers (`navigator.webdriver`) keep the device voice so the e2e suite's fake speech still sees
-  every line; `localStorage["dotbit:voice"] = "clips"` turns clips on there, `"device"` turns them off anywhere.
-
-## Swapping the voice (the AWS model)
-
-Everything that makes speech goes through one interface in `source.ts`:
-
-```ts
-interface ClipSource {
-  id: string;                                                    // in every file name
-  speak(text: string, speed: "normal" | "slow"): Promise<Pcm>;   // a line
-  sound(sound: string, hint: SoundHint, attempt: number): Promise<Pcm>; // one speech sound
-}
-```
-
-`Pcm` is raw mono 16-bit audio and its sample rate. To use another model, write a `ClipSource` for it (an
-HTTP call to the AWS server), and set `source` in `generate.ts` to it. Its `id` goes into every file name, so
-the next run records everything again with the new voice, and the old files are removed. The checker
-(`ClipChecker`, Gemini listening back) is separate and can stay or be swapped the same way.
+Automated browsers (`navigator.webdriver`) keep the device voice, so the e2e suite's fake speech still sees every line;
+`localStorage["dotbit:voice"] = "clips"` turns clips on there, `"device"` turns them off anywhere.

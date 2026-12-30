@@ -1,4 +1,4 @@
-// How a spoken line maps to recorded clips. Shared by the app (voice.ts) and the clip generator (tools/voice),
+// How a spoken line maps to recorded clips. Shared by the app (voice.ts) and the recording tool (tools/voice),
 // so both always agree on which pieces exist.
 //
 // A line is played from one clip of the whole line when there is one. Failing that, a line can be played from
@@ -14,7 +14,7 @@ export type Speed = "normal" | "slow";
 /** The screens ask for a slow rate only when a word is stretched out for sounding out. */
 export const speedOf = (rate: number): Speed => (rate < 0.7 ? "slow" : "normal");
 
-/** The manifest key of one clip. */
+/** The name of one clip in clips.json. */
 export const clipKey = (text: string, speed: Speed): string => `${speed}|${text}`;
 
 export { sentencesOf };
@@ -70,5 +70,5 @@ export function planClips(text: string, speed: Speed, has: (key: string) => bool
   return plan.length ? plan : null;
 }
 
-/** The manifest key of a single speech sound, e.g. "sound|sh". */
+/** The name of a single speech sound in clips.json, e.g. "sound|sh". */
 export const soundKey = (sound: string): string => `sound|${sound}`;

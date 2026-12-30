@@ -1,7 +1,7 @@
 // The buddy's voice. Nothing here listens: no microphone, and nothing about the child leaves the device.
 //
-// Most lines are recorded ahead of time (tools/voice/generate.ts) and ship as files in public/voice/, listed in
-// public/voice/manifest.json. A line plays from its clips when every piece of it has one (voicePieces.ts);
+// Most lines are recorded ahead of time (tools/voice/README.md) and ship as files in public/voice/, listed in
+// clips.json. A line plays from its clips when every piece of it has one (voicePieces.ts);
 // anything else, such as a line with the child's name, is read by the device's own voice. One line is never
 // said in two voices. The clips are made at build time; nothing the child does is ever sent anywhere to be spoken.
 //
@@ -11,6 +11,8 @@
 // One line at a time: a new line always cuts off the one before it, and the cut-off line's promise resolves false.
 
 import { playTapSound, setSfxMuted, unlockSfx } from "../lib/sfx";
+// By address, so it isn't part of the code. Its name changes with what is in it, so no device keeps an old list.
+import clipList from "./clips.json?url";
 import { pickVoice } from "./pickVoice";
 import { planClips, soundKey, speedOf } from "./voicePieces";
 import { askLine, togetherLine } from "./lines";
@@ -188,7 +190,7 @@ export async function saySound(sound: string, index: number): Promise<void> {
     // Sounds are only played while nothing else is said (the buddy showing how), so this cuts nothing off;
     // a new line still cuts the sound off, as any line does.
     const mine = turn;
-    await manifestReady(400);
+    await listReady(400);
     const file = clipsOn ? clips[soundKey(sound)] : undefined;
     if (file && (await playFiles([file], mine, 0)) === "done") {
       await wait(180);
@@ -221,25 +223,25 @@ const clipsOn = (() => {
   return !(typeof navigator !== "undefined" && navigator.webdriver);
 })();
 let clips: Record<string, string> = {};
-let manifestLoaded = false;
-const manifestPromise: Promise<void> =
+let listLoaded = false;
+const listPromise: Promise<void> =
   typeof window === "undefined" || typeof fetch === "undefined"
     ? Promise.resolve()
-    : fetch(`${BASE}manifest.json`)
+    : fetch(clipList)
         .then((r) => (r.ok ? r.json() : null))
         .then((m: { clips?: Record<string, string> } | null) => {
           clips = m?.clips ?? {};
         })
         .catch(() => {})
         .finally(() => {
-          manifestLoaded = true;
+          listLoaded = true;
           warmCommon();
         });
 
 /** Waits for the clip list, but not long: a slow first load falls back to the device voice. */
-function manifestReady(ms: number): Promise<void> {
-  if (manifestLoaded) return Promise.resolve();
-  return Promise.race([manifestPromise, wait(ms)]);
+function listReady(ms: number): Promise<void> {
+  if (listLoaded) return Promise.resolve();
+  return Promise.race([listPromise, wait(ms)]);
 }
 
 let ctx: AudioContext | null = null;
@@ -369,7 +371,7 @@ async function playFiles(files: string[], mine: number, gapMs: number): Promise<
 }
 
 async function sayFromClips(text: string, speed: ReturnType<typeof speedOf>, mine: number): Promise<Played> {
-  await manifestReady(400);
+  await listReady(400);
   const plan = planClips(text, speed, (key) => key in clips);
   if (!plan) {
     stats.device++;
@@ -402,13 +404,13 @@ function warm(texts: string[]) {
 /** The lines heard every night, fetched once the clip list arrives. */
 function warmCommon() {
   // Only once there is a context: making one before the first tap only earns a browser warning.
-  if (!ctx || !manifestLoaded) return;
+  if (!ctx || !listLoaded) return;
   warm(["You got it!", "Your turn!", "Have another go.", "Let's try one more like that."]);
 }
 
 /** Fetches an item's question and its "let's do it together" line before they're needed. */
 export function preloadItem(item: Item) {
-  void manifestReady(2000).then(() => {
+  void listReady(2000).then(() => {
     if (!ctx) return;
     const texts = [askLine(item), togetherLine(item)];
     if ("word" in item) texts.push(item.word.text);
