@@ -15,10 +15,13 @@ const MAX_FILES = 250;
 // The buddy's recorded lines (public/voice/). Their names are content hashes, so a saved clip never goes stale.
 // Nothing is fetched ahead: a clip is kept once it has been played or fetched for the next puzzle. They get their
 // own cache, capped at a few weeks of nights (about 10 MB), so they never push the app's own files out of FILES.
-// The clips did not change with the rename, so their cache keeps its own version and survives a VERSION bump.
-const VOICE_VERSION = "1";
+// They keep their own version and survive a VERSION bump. "2" is the voice recorded in December 2026.
+const VOICE_VERSION = "2";
 const VOICE = `dotbit-voice-v${VOICE_VERSION}`;
 const MAX_VOICE = 800;
+// The speech model for talking to the buddy. src/session/ear.ts puts it here when a grown-up turns talking on, and
+// takes it away when they turn it off. This worker leaves all of it alone.
+const EAR = "dotbit-ear-v1";
 const SLOW_MS = 3500;
 // Hosts often send "Vary: Origin". Module scripts and fonts are requested with an Origin header and our
 // own warm-up requests without one, so matching must ignore Vary or nothing is ever found offline.
@@ -68,7 +71,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      const keep = new Set([PAGES, FILES, VOICE]);
+      const keep = new Set([PAGES, FILES, VOICE, EAR]);
       for (const name of await caches.keys()) {
         if (name.startsWith("dotbit-") && !keep.has(name)) await caches.delete(name);
       }
@@ -159,6 +162,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(clip(request));
     return;
   }
+  if (url.pathname.includes("/ear/")) return;
   const hashed = url.pathname.includes("/assets/");
   event.respondWith(file(request, { refresh: !hashed }));
 });
@@ -173,7 +177,7 @@ self.addEventListener("message", (event) => {
       const pages = await caches.open(PAGES);
       for (const href of data.files ?? []) {
         const url = new URL(href, scope);
-        if (url.origin !== scope.origin || url.pathname.endsWith("/sw.js")) continue;
+        if (url.origin !== scope.origin || url.pathname.endsWith("/sw.js") || url.pathname.includes("/ear/")) continue;
         if (await files.match(url.href, MATCH)) continue;
         await files.add(url.href).catch(() => {});
       }

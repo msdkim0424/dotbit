@@ -1,0 +1,12 @@
+{
+  "folder": "whisper-base.en",
+  "files": {
+    "config.json": "f150ffdf49b5a438d036aa6fed357dfd5403507d0521f7639a05756d0e362ee3",
+    "generation_config.json": "7eb6f9dca9df06ca5ae8ed43ee5b05b200af22fedbb3fe7e0f10ea354e44b641",
+    "preprocessor_config.json": "994838f1fa6462c8b9b3c90edada831f11f3dd8b4664634e18f4694d005c9dbf",
+    "tokenizer.json": "287537d5be89a39bd18e7e3875ad9900faa668493fb759392b8f52a492eca5db",
+    "tokenizer_config.json": "7498445adabf4fd836db90b0f0d979ca9dc0b543528e5d9f1912430a5879e212",
+    "onnx/encoder_model_quantized.onnx": "cee5acc344eb7caf34c7ab7efb75192e3658a59ceb974bcf23c74064b120af67",
+    "onnx/decoder_model_merged_quantized.onnx": "b05d40d866e2a6171eb29928a5fedc00fd6a59cece4197472fd7b074a7d91888"
+  }
+}

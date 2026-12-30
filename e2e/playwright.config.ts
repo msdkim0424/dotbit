@@ -10,7 +10,7 @@ import { defineConfig, devices } from "@playwright/test";
 export const DEV_PORT = 5184;
 export const PROD_PORT = 5185;
 // Nothing listens here: if a request ever slipped past the stub it would fail, not reach a real server.
-const stubEnv = { API_PORT: "9" };
+const stubEnv = { API_PORT: "9", EAR_DIR: process.env.EAR_DIR || "none" };
 const vite = "../artifacts/prism-studio/node_modules/.bin/vite";
 const live = process.env.E2E_SOURCE === "live";
 // E2E_NO_PROD=1 skips the production build (quicker while working on tests that don't need it).

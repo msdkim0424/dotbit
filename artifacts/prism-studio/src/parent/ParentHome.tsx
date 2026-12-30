@@ -15,6 +15,7 @@ import { href, SiteFooter, SiteHeader, useTitle } from "../landing/site";
 import { fitTo } from "../lib/fit";
 import { GROUND, useGround } from "../lib/ground";
 import { sentencesOf } from "../lib/sentences";
+import { canListen } from "../session/ear";
 import { dayNumber, type Progress } from "../session/engine";
 import { resolveId, type Child, type Device, type SavedNote, type StoredChild } from "../session/store";
 import { listChildren, loadDevice, onDeviceChange, onSyncState, saveChild, setActiveChild, syncState, useAccount, type AccountStatus } from "./account";
@@ -22,6 +23,7 @@ import { parkedNotice, pendingNotice } from "./safety";
 import { Settings } from "./Settings";
 import { SignIn } from "./SignIn";
 import { nightsThisWeek, summarize, type Standing } from "./skills";
+import { Talk } from "./Talk";
 import "../components/scene.css";
 import "./parent.css";
 
@@ -83,6 +85,8 @@ export default function ParentHome() {
       </main>
     );
   }
+
+  if (child && screen === "talk" && canListen()) return <Talk child={child} kids={kids} onBack={() => close()} />;
 
   const notices = [pending, parkedNotice(Object.values(device.parked))].filter(Boolean).map((text) => <p key={text} role="status" className="notice">{text}</p>);
   const header = (
@@ -147,7 +151,7 @@ function useOpening(status: AccountStatus, empty: boolean): boolean {
   return empty && (status === "loading" || (status === "signed-in" && !caughtUp));
 }
 
-/** Adding, changing and signing in are screens of their own. The address says which (#add), so the browser's back button closes them. */
+/** Adding, changing, signing in and talking are screens of their own. The address says which (#add), so the browser's back button closes them. */
 function useScreen() {
   const inAddress = () => window.location.hash.slice(1);
   const [screen, setScreen] = useState(inAddress);

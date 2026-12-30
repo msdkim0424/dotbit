@@ -1,10 +1,13 @@
-// "How did you know? Tell me!": a real child's voice goes in at the microphone, and the buddy answers what they said.
+// "How did you know? Tell me!": a grown-up turns it on, a real child's voice goes in at the microphone, and the buddy
+// answers what they said.
 //
 // Needs two folders that aren't in the repo (docs/TALK.md): EAR_DIR, the speech model, and TALK_CLIPS, recordings from
 // the JIBO Kids Corpus as .wav. Without them these are skipped. Chrome plays the recording into its pretend microphone.
+// Playwright's WebKit has none, so there the page gets a stream with the recording in it instead.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
-import { chromium, type Browser, type Page } from "@playwright/test";
+import { chromium, webkit, type BrowserContext, type Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import { answer, audit, fakeSpeech, freshStart, said, SHOTS, watchErrors } from "./helpers";
 
@@ -19,23 +22,44 @@ const ADDING = {
   progress: { count: known, subitize: known, compare: known, "one-more": known, "one-less": known },
 };
 
-let browser: Browser;
-test.afterEach(async () => browser?.close());
+let running: { context: BrowserContext; dir: string } | undefined;
+test.afterEach(async () => {
+  await running?.context.close();
+  if (running) fs.rmSync(running.dir, { recursive: true, force: true });
+  running = undefined;
+});
+
+/** Chrome starts the recording the moment the microphone opens. A child takes a moment to start, so this adds a second of quiet. */
+function withQuiet(clip: string, dir: string) {
+  const wav = fs.readFileSync(path.join(CLIPS, clip));
+  const data = wav.indexOf("data") + 8;
+  const quiet = Buffer.alloc(wav.readUInt32LE(28));
+  const longer = Buffer.concat([wav.subarray(0, data), quiet, wav.subarray(data)]);
+  longer.writeUInt32LE(longer.length - 8, 4);
+  longer.writeUInt32LE(longer.length - data, data - 4);
+  const file = path.join(dir, clip);
+  fs.writeFileSync(file, longer);
+  return file;
+}
 
 async function sitDown(account: { attach: (c: any) => Promise<void> }, info: { project: { use: any } }, clip: string, talk = true) {
-  const { viewport, deviceScaleFactor, hasTouch, baseURL } = info.project.use;
-  browser = await chromium.launch({
-    executablePath: process.env.REPLIT_PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-    args: ["--mute-audio", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${path.join(CLIPS, clip)}%noloop`],
+  const { viewport, deviceScaleFactor, hasTouch, baseURL, browserName, userAgent, isMobile } = info.project.use;
+  const safari = browserName === "webkit";
+  // A browser with a folder of its own. WebKit without one forgets what a page saved as soon as the page changes, the
+  // way a private window does, and the speech model is downloaded on one page and used on another.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "talk-"));
+  const device = { viewport, deviceScaleFactor, hasTouch, baseURL, userAgent, isMobile };
+  const context = safari ? await webkit.launchPersistentContext(dir, device) : await chromium.launchPersistentContext(dir, {
+    ...device,
+    ...(process.env.REPLIT_PLAYWRIGHT_CHROMIUM_EXECUTABLE ? { executablePath: process.env.REPLIT_PLAYWRIGHT_CHROMIUM_EXECUTABLE } : { channel: "chrome" }),
+    args: ["--mute-audio", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${withQuiet(clip, dir)}%noloop`],
   });
-  const context = await browser.newContext({ viewport, deviceScaleFactor, hasTouch, baseURL });
+  running = { context, dir };
   await account.attach(context);
   const page = await context.newPage();
   await fakeSpeech(page, { msPerLine: 600 });
   await freshStart(page, ADDING);
-  await page.addInitScript((on) => {
-    if (on) localStorage.setItem("dotbit:talk", "1");
-    (window as any).__keepOffline = true;
+  await page.addInitScript((recording) => {
     // What the model made of it, for the report.
     const heard: string[] = [];
     (window as any).__heard = heard;
@@ -48,21 +72,51 @@ async function sitDown(account: { attach: (c: any) => Promise<void> }, info: { p
     // Every microphone the page opens, to check it is closed again.
     const mics: MediaStream[] = [];
     (window as any).__mics = mics;
-    const open = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-    navigator.mediaDevices.getUserMedia = async (what) => {
-      const stream = await open(what);
+    let open = MediaDevices.prototype.getUserMedia;
+    if (recording) {
+      // Safari refuses the microphone while the page's sound is set to "playback", so this does too.
+      const session = { type: "auto" };
+      Object.defineProperty(navigator, "audioSession", { value: session, configurable: true });
+      open = async () => {
+        if (session.type === "playback") throw new DOMException("AudioSession category is not compatible with audio capture.", "InvalidStateError");
+        const context = new AudioContext();
+        const buffer = await context.decodeAudioData(Uint8Array.from(atob(recording), (c) => c.charCodeAt(0)).buffer);
+        const out = context.createMediaStreamDestination();
+        const source = new AudioBufferSourceNode(context, { buffer });
+        source.connect(out);
+        await context.resume();
+        source.start(context.currentTime + 0.3);
+        return out.stream;
+      };
+    }
+    MediaDevices.prototype.getUserMedia = async function (what) {
+      const stream = await open.call(this, what);
       mics.push(stream);
       return stream;
     };
-  }, talk);
+  }, safari ? fs.readFileSync(path.join(CLIPS, clip)).toString("base64") : "");
   const errors = watchErrors(page);
   page.on("console", (m) => m.type() === "warning" && console.log("   warning:", m.text().slice(0, 300)));
+  if (talk) await turnOn(page);
   await page.goto("/play");
   await page.getByRole("button", { name: "Play" }).click();
   await expect(page.locator("main[data-turn]")).toBeVisible();
   if (talk) await expect.poll(() => page.evaluate(async () => (await import(/* @vite-ignore */ "/src/session/hear.ts" as string)).earReady()), { timeout: 60_000 }).toBe(true);
   return { page, context, errors };
 }
+
+const row = (page: Page) => page.getByRole("button", { name: /^Talking to the buddy/ });
+
+/** What a grown-up does on the parent page. */
+async function turnOn(page: Page) {
+  await page.goto("/parent");
+  await row(page).click();
+  await expect(page.getByRole("button", { name: "Turn on" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: "I'm their parent or guardian, and I agree" }).check();
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible({ timeout: 60_000 });
+}
+const saved = (page: Page) => page.evaluate(async () => (await caches.has("dotbit-ear-v1")) && (await (await caches.open("dotbit-ear-v1")).keys()).length);
 
 const now = (page: Page) =>
   page.evaluate(() => {
@@ -94,7 +148,8 @@ for (const [clip, reply, note] of [
     // Let the page finish loading, then cut the line before the child says anything.
     await page.waitForTimeout(500);
     const requests: string[] = [];
-    context.on("request", (r) => requests.push(r.url()));
+    // WebKit also lists blob: addresses, which are the page's own memory.
+    context.on("request", (r) => !r.url().startsWith("blob:") && requests.push(r.url()));
     await context.setOffline(true);
 
     const before = await page.locator(".board").boundingBox();
@@ -164,4 +219,81 @@ test("off unless it was turned on: no model, no microphone, no question", async 
   }
   expect(ear).toEqual([]);
   expect(await page.evaluate(() => (window as any).__mics.length)).toBe(0);
+});
+
+test("turning it on asks for a yes and the microphone, and turning it off takes everything away", async ({ account }, info) => {
+  const { page, context } = await sitDown(account, info, "silence.wav", false);
+  await page.goto("/parent");
+  await expect(row(page)).toContainText("Off");
+  await turnOn(page);
+  expect(await audit(page)).toEqual([]);
+  // Asked for and let go at once.
+  expect(await page.evaluate(() => (window as any).__mics.length)).toBe(1);
+  expect(await micsOn(page)).toBe(0);
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("dotbit:talk")))!)).toMatchObject({ v: 1 });
+  expect(await saved(page)).toBe(10);
+  await page.goBack();
+  await expect(row(page)).toContainText("On, for this device");
+
+  // The browser threw the download away to make room: it isn't on any more, and doesn't say it is.
+  await page.evaluate(() => caches.delete("dotbit-ear-v1"));
+  await page.reload();
+  await expect(row(page)).toContainText("Off");
+  await turnOn(page);
+  await page.goBack();
+
+  // A yes to older words than the ones on the screen now doesn't count.
+  await page.evaluate(() => localStorage.setItem("dotbit:talk", JSON.stringify({ v: 0 })));
+  await page.reload();
+  await expect(row(page)).toContainText("Off");
+  // It is all still there, so nothing is downloaded again.
+  const again: string[] = [];
+  context.on("request", (r) => r.url().includes("/ear/") && !r.url().endsWith("files.json") && again.push(r.url()));
+  await turnOn(page);
+  expect(again).toEqual([]);
+
+  await page.getByRole("button", { name: "Turn off" }).click();
+  await expect(page.getByRole("button", { name: "Turn on" })).toBeDisabled();
+  expect(await saved(page)).toBe(false);
+  expect(await page.evaluate(() => localStorage.getItem("dotbit:talk"))).toBeNull();
+});
+
+test("a download that breaks off says so, and goes on from there", async ({ account }, info) => {
+  const { page, context } = await sitDown(account, info, "silence.wav", false);
+  const asked: string[] = [];
+  let broken = true;
+  await context.route("**/ear/1/**", (route) => {
+    const file = new URL(route.request().url()).pathname.split("/").at(-1)!;
+    asked.push(file);
+    return broken && file.startsWith("decoder") ? route.abort() : route.continue();
+  });
+  await page.goto("/parent");
+  await row(page).click();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByRole("alert")).toContainText("The download stopped");
+  expect(await page.evaluate(() => localStorage.getItem("dotbit:talk"))).toBeNull();
+
+  broken = false;
+  asked.length = 0;
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible({ timeout: 60_000 });
+  expect(asked).not.toContain("tokenizer.json");
+  expect(asked).toContain("decoder_model_merged_quantized.onnx");
+});
+
+test("a blocked microphone says so, and nothing is downloaded or turned on", async ({ account }, info) => {
+  const { page, context } = await sitDown(account, info, "silence.wav", false);
+  const ear: string[] = [];
+  context.on("request", (r) => r.url().includes("/ear/") && ear.push(r.url()));
+  await page.goto("/parent");
+  await page.evaluate(() => {
+    MediaDevices.prototype.getUserMedia = () => Promise.reject(new DOMException("no", "NotAllowedError"));
+  });
+  await row(page).click();
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page.getByRole("alert")).toContainText("Your browser is blocking the microphone");
+  expect(ear).toEqual([]);
+  expect(await page.evaluate(() => localStorage.getItem("dotbit:talk"))).toBeNull();
 });

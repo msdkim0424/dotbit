@@ -22,7 +22,7 @@ import {
 import { TaskFor } from "./tasks/index";
 import { ASK_HOW, ideaOf, REPLY, sumOf } from "./talk";
 import { TalkTurn, type Ear } from "./TalkTurn";
-import { earReady, hearAnswer, loadEar, talkOn } from "./hear";
+import { askForMic, earReady, hearAnswer, loadEar, talkOn } from "./hear";
 import { canAnswer, type Phase } from "./tasks/shared";
 import { hush, isMuted, pause, preloadItem, retrySpeech, say, setMuted, unlockAudio } from "./voice";
 import "../components/scene.css";
@@ -183,7 +183,7 @@ function Night() {
   }, []);
   // Tonight's session belongs to the child who sat down, by id: its answers, night and note go to
   // that child even if someone else becomes the active child meanwhile, and nowhere if they're removed.
-  const [playing, setPlaying] = useState<{ id: string; before: Progress } | null>(null);
+  const [playing, setPlaying] = useState<{ id: string; before: Progress; canTalk: boolean } | null>(null);
   const playingId = playing ? resolveId(loadDevice(), playing.id) : null;
   const playingChild = playingId ? children.find((c) => c.id === playingId) ?? null : null;
   // The child playing was removed (here, in another tab, or on another device): the session stops.
@@ -191,9 +191,11 @@ function Night() {
   useEffect(() => {
     if (lostPlayer) setScreen(children.length ? "pick" : "setup");
   }, [lostPlayer, children.length]);
-  const startPlaying = () => {
+  const startPlaying = async () => {
     if (!activeId) return;
-    setPlaying({ id: activeId, before: file.progress });
+    // With talking turned on, a browser that wants to ask about the microphone asks now, not in the middle of a puzzle.
+    const canTalk = talkOn() && (await askForMic({ onlyIfAsking: true }));
+    setPlaying({ id: activeId, before: file.progress, canTalk });
     setScreen("play");
   };
 
@@ -242,6 +244,7 @@ function Night() {
       <Session
         child={playingChild}
         before={before}
+        canTalk={playing.canTalk}
         resume={readTonight(playingId)}
         onKeep={(t) => writeTonight({ ...t, child: playingId })}
         // Only the skills tonight changed: the rest may have moved on from another device meanwhile.
@@ -294,7 +297,7 @@ function Night() {
       nights={file.nights}
       done={readTonight(activeId)?.turnId ?? 0}
       others={children.length > 1}
-      onPlay={startPlaying}
+      onPlay={() => void startPlaying()}
       onSwitch={() => setScreen("pick")}
       onEdit={() => {
         setSetupMode("edit");
@@ -316,10 +319,12 @@ interface Turn {
 }
 
 function Session({
-  child, before: progressSoFar, resume: resumeProp, onKeep, onProgress, onEnd, onQuit,
+  child, before: progressSoFar, canTalk, resume: resumeProp, onKeep, onProgress, onEnd, onQuit,
 }: {
   child: Child;
   before: Progress;
+  /** A grown-up turned talking on, and the microphone is allowed. */
+  canTalk: boolean;
   resume: Tonight | null;
   onKeep: (t: Tonight) => void;
   onProgress: (p: Progress) => void;
@@ -372,8 +377,8 @@ function Session({
   const talk = useRef<{ done: AbortController; skipped: boolean } | null>(null);
   const hasTold = useRef(log.current.some((e) => e.told));
   useEffect(() => {
-    if (talkOn()) loadEar();
-  }, []);
+    if (canTalk) void loadEar();
+  }, [canTalk]);
   useGround(STRAND_GROUND[strandOf(turn.item.skill)]);
 
   const speak = useCallback(async (text: string, after: Mood = "idle", during: Mood = "speaking") => {
@@ -517,9 +522,9 @@ function Session({
     await speak(ASK_HOW);
     let heard: string | null = null;
     if (!mine.skipped && !closed.current) {
-      setEar("on");
       heard = await hearAnswer({
         done: mine.done.signal,
+        onOpen: () => setEar("on"),
         onLevel: (level) => mic.current?.style.setProperty("--level", level.toFixed(2)),
         onQuiet: () => setEar("read"),
       });
@@ -543,7 +548,7 @@ function Session({
   async function handleAnswer(d: Diagnosis) {
     if (!canAnswer(phase) || stopping) return;
     const sum = sumOf(turn.item);
-    if (phase === "ask" && d.correct && sum && !hasTold.current && talkOn() && earReady()) {
+    if (phase === "ask" && d.correct && sum && canTalk && !hasTold.current && earReady()) {
       first.current = { ok: true, finding: d.finding };
       void askHow(sum);
       return;

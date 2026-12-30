@@ -30,8 +30,6 @@ function silence() {
     const silent = new WeakMap<BaseAudioContext, GainNode>();
     AudioNode.prototype.connect = function (this: AudioNode, to: AudioNode | AudioParam, ...rest: number[]) {
       if (!(to instanceof AudioDestinationNode)) return connect.call(this, to, ...rest);
-      // Rendering to memory makes no sound. Only talk.spec.ts asks for it: that is how a recording reaches the speech model.
-      if (to.context instanceof OfflineAudioContext && (window as { __keepOffline?: boolean }).__keepOffline) return connect.call(this, to, ...rest);
       let gain = silent.get(to.context);
       if (!gain) {
         gain = to.context.createGain();

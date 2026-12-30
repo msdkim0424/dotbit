@@ -1,6 +1,7 @@
 // The end of the parent page: the children, the account, and taking things away.
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { canListen, earSaved, saidYes } from "../session/ear";
 import type { StoredChild } from "../session/store";
 import { deleteAccount, deleteChild, deleteFamilyData, signOut } from "./account";
 import { accountDeletionWords } from "./safety";
@@ -15,10 +16,15 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
   email?: string;
   /** The account can't be reached right now. */
   stuck: boolean;
-  open: (screen: "add" | "change" | "sign-in") => void;
+  open: (screen: "add" | "change" | "sign-in" | "talk") => void;
 }) {
   const [ask, setAsk] = useState<AskProps | null>(null);
   const [leaving, setLeaving] = useState<"keep" | "remove" | "refused" | null>(null);
+  /** Said yes to, and its download is still there: the browser can throw that away when it is short of space. */
+  const [talking, setTalking] = useState(false);
+  useEffect(() => {
+    if (saidYes()) void earSaved().then(setTalking);
+  }, []);
   const leave = async (forgetDevice: boolean) => {
     setLeaving(forgetDevice ? "remove" : "keep");
     try {
@@ -37,6 +43,9 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
         )}
         {child && <Row label={`Change ${child.name}'s name or buddy`} opens onPress={() => open("change")} />}
         {child && kids.length < MOST_KIDS && <Row label="Add a child" opens onPress={() => open("add")} />}
+        {child && canListen() && (
+          <Row label="Talking to the buddy" detail={talking ? "On, for this device" : "Off"} opens onPress={() => open("talk")} />
+        )}
         {child && (
           <Row label={`Delete ${child.name}'s data`} deletes
             onPress={() => setAsk({

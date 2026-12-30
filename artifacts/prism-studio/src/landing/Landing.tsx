@@ -70,7 +70,7 @@ export default function Landing() {
         </section>
         <Night />
         <section className="k-end">
-          <h2><span>Every puzzle is read out loud.</span> <span>No ads, no&nbsp;microphone.</span> <span>Works&nbsp;offline.</span></h2>
+          <h2><span>Every puzzle is read out loud.</span> <span>No ads, no&nbsp;tracking.</span> <span>Works&nbsp;offline.</span></h2>
           <PlayLink />
           <div className="k-everyone">
             {EVERYONE.map((species) => (

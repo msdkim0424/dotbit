@@ -5,7 +5,7 @@ import { SiteFooter, SiteHeader, useTitle } from "./site";
 import "./legal.css";
 
 export const CONTACT = "support@fivestudy.com";
-export const UPDATED = "December 27, 2026";
+export const UPDATED = "December 30, 2026";
 // The same operator as FiveStudy (owner, December 26, 2026), copied from FiveStudy's
 // privacyPolicyContent.ts, which takes it from the certificate of business registration.
 export const OPERATOR =

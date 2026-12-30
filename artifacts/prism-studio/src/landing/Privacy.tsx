@@ -16,7 +16,10 @@ export default function Privacy() {
           <li>You can use FiveStudy Kids without an account. Then nothing about your child is sent to us.</li>
           <li>If a parent signs in, we keep the child's progress so it follows them to other devices.</li>
           <li>No ads. No third-party trackers or analytics. We never sell or rent anyone's information.</li>
-          <li>FiveStudy Kids never uses the microphone or camera.</li>
+          <li>
+            The microphone stays off unless a parent turns on talking to the buddy. Then a child's voice is turned into
+            words on the device itself, and it never reaches us. FiveStudy Kids never uses the camera.
+          </li>
           <li>You can delete everything at any time.</li>
         </ul>
       </Part>
@@ -63,13 +66,32 @@ export default function Privacy() {
         </p>
       </Part>
 
+      <Part title="Talking to the buddy">
+        <p>
+          This is off until a parent or legal guardian turns it on, on the parent page, for that one device. Then, once
+          a night, after a sum your child gets right, the buddy asks "How did you know?" and listens to the answer.
+        </p>
+        <ul>
+          <li>The microphone is on only while the big microphone button is lit.</li>
+          <li>
+            A program on the device turns your child's voice into words. The sound and the words are dropped straight
+            after. They are never saved, and never sent to us or to anyone else.
+          </li>
+          <li>
+            What we keep is the kind of answer, such as "counted", and the sum it was about. It goes in your note, which
+            is kept the same way as your other notes.
+          </li>
+          <li>We never use a child's voice to work out who they are, and never to train anything.</li>
+          <li>Turn it off on the parent page at any time. That also removes the program from the device.</li>
+        </ul>
+      </Part>
+
       <Part title="The buddy's voice">
         <p>
-          The buddy talks using short recordings that ship with FiveStudy Kids, or the voice built into your device. We make
-          the recordings ahead of time from our own script, using Google's speech service; no child's name or
-          answers are ever sent to make them. We only use voices that work on the device itself, so what the buddy says
-          to your child isn't sent anywhere. Nothing your child says or does is recorded, and FiveStudy Kids never asks
-          for the microphone or camera.
+          The buddy talks using short recordings that ship with FiveStudy Kids, or the voice built into your device. We
+          made the recordings ahead of time from our own script, with a computer voice we designed. It isn't a copy of
+          a real person, and no child's name, voice or answers were used to make it. We only use voices that work on the
+          device itself, so what the buddy says to your child isn't sent anywhere.
         </p>
       </Part>
 
@@ -102,7 +124,8 @@ export default function Privacy() {
           FiveStudy Kids follows Korea's Personal Information Protection Act. A child under 14 never gives us information
           directly: their information is kept in an account only when a parent or legal guardian signs in and chooses
           to keep it, and doing so is the guardian's consent. A guardian can see, correct, stop or delete it at any
-          time on the parent page or by email.
+          time on the parent page or by email. Talking to the buddy needs the guardian's yes on each device, and what the
+          child says never leaves it.
         </p>
         <p>
           We keep information only while your account exists. When you delete a child or your account, it is removed
