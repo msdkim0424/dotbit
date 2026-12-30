@@ -117,6 +117,11 @@ export function sumOf(item: Item): string | null {
     case "take":
     case "take-20": return `${item.n} − ${item.k}`;
     case "take-2d": return `${item.a} − ${item.b}`;
+    // Sums too, and the only ones a new child meets on the first nights.
+    case "step": return `${item.n} ${item.skill === "one-more" ? "+" : "−"} 1`;
+    case "teen": return `10 + ${item.n - 10}`;
+    case "bond": return `${item.part} + ${item.whole - item.part}`;
+    case "missing": return `${item.a} + ${item.whole - item.a}`;
     default: return null;
   }
 }

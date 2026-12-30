@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALL_SKILLS, makeItem } from "./engine.ts";
+import { ALL_SKILLS, applyResult, itemKey, makeItem, nextSkill, SESSION_PLAN, type LogEntry, type Progress } from "./engine.ts";
 import { parentNote } from "./lines.ts";
 import { ideaOf, plain, REPLY, sumOf, toldText, type Idea } from "./talk.ts";
 
@@ -64,6 +64,21 @@ test("only sums are asked about, and the note says the idea and nothing else", (
   assert.deepEqual(note.points[1], { label: "How they did it", text: "Said they made groups to work out 4 + 4." });
   // Not knowing how is fine, and isn't something to report.
   assert.equal(toldText("unsure", "4 + 4"), null);
+});
+
+test("a new child who keeps getting it right is asked on the first night", () => {
+  const progress: Progress = {};
+  const log: LogEntry[] = [];
+  const used: string[] = [];
+  const asked = SESSION_PLAN.some((strand) => {
+    const { skill, comeback } = nextSkill(strand, progress, log, 100);
+    const item = makeItem(skill, progress[skill]?.level ?? 1, used);
+    used.push(itemKey(item));
+    progress[skill] = applyResult(progress[skill], { day: 100, ok: true, finding: "knew-it" });
+    log.push({ skill, key: itemKey(item), ok: true, finding: "knew-it", comeback });
+    return sumOf(item) !== null;
+  });
+  assert.ok(asked, `no sum in ${log.map((e) => e.skill).join(", ")}`);
 });
 
 test("nothing the buddy says back is ever a telling-off", () => {

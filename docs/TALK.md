@@ -8,6 +8,8 @@ Once a night, after a sum the child gets right by themselves, the buddy asks **"
 talks, the buddy says one thing back, and the next puzzle comes. The grown-up's note gains one line, such as
 "Said they made groups to work out 4 + 2."
 
+- One more, one less, and filling up a five or a ten count as sums, so a new child is asked on the first night: at the
+  sixth puzzle, if everything before it was right.
 - What the buddy can say is a fixed list (`src/session/talk.ts`). Nothing is made up on the spot.
 - When it isn't sure what it heard, it says "Thanks for telling me!" and claims nothing.
 - What a child knows never depends on being heard right. The spoken answer only feeds the note.

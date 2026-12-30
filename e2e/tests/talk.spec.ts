@@ -16,11 +16,12 @@ test.skip(!process.env.EAR_DIR || !CLIPS, "needs EAR_DIR and TALK_CLIPS");
 
 const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
 const known = { recent: Array.from({ length: 4 }, () => ({ day: today - 9, ok: true, finding: "knew-it" })), level: 3, step: 2, due: today + 20 };
-/** Far enough along that the first puzzle is a sum. */
-const ADDING = {
+const MATH = ["count", "subitize", "compare", "one-more", "one-less", "add-see", "count-20", "add-cover", "take-see", "bonds-5", "take-cover", "bonds-10", "make-ten", "doubles"];
+/** A child who knows this many rungs of the math ladder and never misses, so the first puzzle is three rungs on. */
+const knows = (rungs: number) => ({
   child: { name: "Mina", buddy: "mochi" }, nights: [], notes: [],
-  progress: { count: known, subitize: known, compare: known, "one-more": known, "one-less": known },
-};
+  progress: Object.fromEntries(MATH.slice(0, rungs).map((skill) => [skill, known])),
+});
 
 let running: { context: BrowserContext; dir: string } | undefined;
 test.afterEach(async () => {
@@ -42,7 +43,7 @@ function withQuiet(clip: string, dir: string) {
   return file;
 }
 
-async function sitDown(account: { attach: (c: any) => Promise<void> }, info: { project: { use: any } }, clip: string, talk = true) {
+async function sitDown(account: { attach: (c: any) => Promise<void> }, info: { project: { use: any } }, clip: string, talk = true, rungs = 5) {
   const { viewport, deviceScaleFactor, hasTouch, baseURL, browserName, userAgent, isMobile } = info.project.use;
   const safari = browserName === "webkit";
   // A browser with a folder of its own. WebKit without one forgets what a page saved as soon as the page changes, the
@@ -58,7 +59,7 @@ async function sitDown(account: { attach: (c: any) => Promise<void> }, info: { p
   await account.attach(context);
   const page = await context.newPage();
   await fakeSpeech(page, { msPerLine: 600 });
-  await freshStart(page, ADDING);
+  await freshStart(page, knows(rungs));
   await page.addInitScript((recording) => {
     // What the model made of it, for the report.
     const heard: string[] = [];
@@ -184,6 +185,21 @@ for (const [clip, reply, note] of [
     expect(Object.keys(told[0].told).sort()).toEqual(["idea", "sum"]);
     const line = await page.evaluate(async (t) => (await import(/* @vite-ignore */ "/src/session/talk.ts" as string)).toldText(t.idea, t.sum), told[0].told).catch(() => null);
     if (line) expect(line).toMatch(note);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const [skill, rungs] of [["one-more", 1], ["count-20", 4], ["bonds-5", 7], ["missing-part", 14]] as const) {
+  test(`${skill} is a sum too: asked, and it fits`, async ({ account }, info) => {
+    const { page, errors } = await sitDown(account, info, "silence.wav", true, rungs);
+    const asked = await untilAsked(page);
+    expect(asked.item.skill).toBe(skill);
+    await expect(page.getByRole("button", { name: "I'm done talking" })).toBeVisible();
+    await page.waitForTimeout(900);
+    const dir = path.join(SHOTS, info.project.name);
+    fs.mkdirSync(dir, { recursive: true });
+    await page.screenshot({ path: path.join(dir, `talk-${skill}.png`) });
+    expect(await audit(page, { allowScrollY: false })).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
