@@ -113,6 +113,8 @@ scripts that made the model and scored the 351 answers.
 
 - `tools/ear/plugin.ts` puts it on the site at `/ear/1/`. A build without it stops with an error, so it can't go missing
   unnoticed. Files that aren't the ones that were tested (`tools/ear/model.json`) stop the build too.
+- Replit's host answers 500 for a file over 32 MB, so the big ones go out in pieces of 16 MB. The device joins them, and a
+  download that breaks off goes on from the last whole piece.
 - A new model goes in a new folder (`EAR_HOME`, `EAR_CACHE` and `AT`), because devices never look at a saved one again.
 - To make it again: export `openai/whisper-base.en` to ONNX, let the encoder take less than 30 seconds of sound, and store
   it with 8-bit weights.

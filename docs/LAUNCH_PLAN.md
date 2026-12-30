@@ -41,7 +41,8 @@ database (`lib/db/src/schema/families.ts`), and sign-in emails through Resend.
   published, or the build stops (`docs/TALK.md`).
 - **Static files:** Replit's host redirects `/play` to `/play/` and has no fallback page, so the build writes an
   `index.html` per page (`vite.config.ts`), and the offline worker keeps plain copies of them (`public/sw.js`).
-  `e2e/replit-static.mjs` behaves the same way; test production changes behind it, not `vite preview`.
+  The host can't send a file over 32 MB. `e2e/replit-static.mjs` behaves the same way; test production changes behind it,
+  not `vite preview`.
 - **Database:** the app sleeps between visits and the database closes its connections meanwhile. Use `query` or
   `reconnecting` from `@workspace/db` for anything that is safe to run twice, which is every write so far.
 - **Tables:** `pnpm --filter db push` in development; Publish applies the same change to production. Never push to

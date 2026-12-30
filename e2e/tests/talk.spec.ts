@@ -66,7 +66,10 @@ async function sitDown(account: { attach: (c: any) => Promise<void> }, info: { p
     window.Worker = class extends Worker {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
-        this.addEventListener("message", (e) => e.data?.said !== undefined && heard.push(e.data.said));
+        this.addEventListener("message", (e) => {
+          if (e.data?.said !== undefined) heard.push(e.data.said);
+          if (e.data?.ready !== undefined) (window as any).__earReady = e.data.ready;
+        });
       }
     };
     // Every microphone the page opens, to check it is closed again.
@@ -265,7 +268,8 @@ test("a download that breaks off says so, and goes on from there", async ({ acco
   await context.route("**/ear/1/**", (route) => {
     const file = new URL(route.request().url()).pathname.split("/").at(-1)!;
     asked.push(file);
-    return broken && file.startsWith("decoder") ? route.abort() : route.continue();
+    // Two pieces of the biggest file are in by now.
+    return broken && file.endsWith(".onnx.2") ? route.abort() : route.continue();
   });
   await page.goto("/parent");
   await row(page).click();
@@ -278,8 +282,9 @@ test("a download that breaks off says so, and goes on from there", async ({ acco
   asked.length = 0;
   await page.getByRole("button", { name: "Turn on" }).click();
   await expect(page.getByRole("button", { name: "Turn off" })).toBeVisible({ timeout: 60_000 });
-  expect(asked).not.toContain("tokenizer.json");
-  expect(asked).toContain("decoder_model_merged_quantized.onnx");
+  const decoder = "decoder_model_merged_quantized.onnx";
+  expect(asked).toEqual(["files.json", `${decoder}.2`, `${decoder}.3`, `${decoder}.4`, "ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.wasm"]);
+  expect(await saved(page)).toBe(10);
 });
 
 test("a blocked microphone says so, and nothing is downloaded or turned on", async ({ account }, info) => {
@@ -296,4 +301,31 @@ test("a blocked microphone says so, and nothing is downloaded or turned on", asy
   await expect(page.getByRole("alert")).toContainText("Your browser is blocking the microphone");
   expect(ear).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem("dotbit:talk"))).toBeNull();
+});
+
+test.describe("production build", () => {
+  test.skip(process.env.E2E_SOURCE === "live" || !!process.env.E2E_NO_PROD, "needs the production build");
+
+  test("the model arrives in one piece from a host that sends at most 32 MB at a time, and it starts", async ({ account }, info) => {
+    const use = { ...info.project.use, baseURL: "http://localhost:5185" };
+    const { page, errors } = await sitDown(account, { project: { use } }, "silence.wav", false);
+    await turnOn(page);
+    expect(await saved(page)).toBe(10);
+    const model = JSON.parse(fs.readFileSync(path.join(process.env.EAR_DIR!, "model.json"), "utf8"));
+    const hashes = await page.evaluate(async (names) => {
+      const cache = await caches.open("dotbit-ear-v1");
+      const hash = async (name: string) => {
+        const file = await cache.match(`/ear/1/whisper-base.en/${name}`);
+        const sum = await crypto.subtle.digest("SHA-256", await file!.arrayBuffer());
+        return [name, [...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, "0")).join("")];
+      };
+      return Object.fromEntries(await Promise.all(names.map(hash)));
+    }, Object.keys(model.files));
+    expect(hashes).toEqual(model.files);
+
+    await page.goto("/play");
+    await page.getByRole("button", { name: /^(Play|Keep playing)$/ }).click();
+    await expect.poll(() => page.evaluate(() => (window as any).__earReady), { timeout: 60_000 }).toBe(true);
+    expect(errors).toEqual([]);
+  });
 });

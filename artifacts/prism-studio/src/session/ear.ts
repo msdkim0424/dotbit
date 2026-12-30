@@ -18,6 +18,8 @@ const LIST = `${EAR_HOME}files.json`;
 interface EarFile {
   path: string;
   size: number;
+  /** The sizes of PATH.0, PATH.1 and so on, for a file too big for the host to send at once (tools/ear/plugin.ts). */
+  pieces?: number[];
 }
 
 /** What a grown-up is asked to download. */
@@ -53,7 +55,24 @@ export async function earSaved(): Promise<boolean> {
   }
 }
 
-/** Downloads what is missing. Files that arrived before a break are kept, so it goes on where it stopped. */
+/** One download, to keep whole: older Safari can't store one that is still arriving. */
+async function fetchWhole(url: string, size: number, onBytes: (got: number) => void, stop: AbortSignal): Promise<Response> {
+  const answer = await fetch(url, { cache: "no-store", signal: stop });
+  if (!answer.ok || !answer.body) throw new Error(`${url}: ${answer.status}`);
+  const parts: Uint8Array<ArrayBuffer>[] = [];
+  let got = 0;
+  for (const reader = answer.body.getReader(); ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    parts.push(value);
+    got += value.length;
+    onBytes(Math.min(got, size));
+  }
+  if (got !== size) throw new Error(`${url}: ${got} of ${size} bytes`);
+  return new Response(new Blob(parts), { headers: { "content-type": answer.headers.get("content-type") ?? "application/octet-stream" } });
+}
+
+/** Downloads what is missing. What arrived before a break is kept, so it goes on where it stopped. */
 export async function saveEar(onProgress: (got: number, all: number) => void, stop: AbortSignal): Promise<void> {
   const list = await fetch(LIST, { cache: "no-store", signal: stop });
   if (!list.ok) throw new Error(`The list of files: ${list.status}`);
@@ -65,25 +84,24 @@ export async function saveEar(onProgress: (got: number, all: number) => void, st
   onProgress(got, all);
   // Without this, a browser short of space may drop it. It is only a request.
   void navigator.storage?.persist?.().catch(() => false);
-  for (const { path, size } of files) {
+  for (const { path, size, pieces } of files) {
     const url = EAR_HOME + path;
+    const before = got;
     if (!(await cache.match(url))) {
-      const file = await fetch(url, { signal: stop });
-      if (!file.ok || !file.body) throw new Error(`${path}: ${file.status}`);
-      // Whole files go in the cache: older Safari can't store one that is still arriving.
-      const parts: Uint8Array<ArrayBuffer>[] = [];
-      let bytes = 0;
-      for (const reader = file.body.getReader(); ; ) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        parts.push(value);
-        bytes += value.length;
-        onProgress(got + Math.min(bytes, size), all);
+      const downloads = pieces?.map((n, i) => ({ url: `${url}.${i}`, size: n })) ?? [{ url, size }];
+      for (const d of downloads) {
+        if (!(await cache.match(d.url))) await cache.put(d.url, await fetchWhole(d.url, d.size, (n) => onProgress(got + n, all), stop));
+        got += d.size;
+        onProgress(got, all);
       }
-      if (bytes !== size) throw new Error(`${path}: ${bytes} of ${size} bytes`);
-      await cache.put(url, new Response(new Blob(parts), { headers: { "content-type": file.headers.get("content-type") ?? "application/octet-stream" } }));
+      if (pieces) {
+        const whole = new Blob(await Promise.all(downloads.map(async (d) => (await cache.match(d.url))!.blob())));
+        if (whole.size === size) await cache.put(url, new Response(whole, { headers: { "content-type": "application/octet-stream" } }));
+        await Promise.all(downloads.map((d) => cache.delete(d.url)));
+        if (whole.size !== size) throw new Error(`${path}: ${whole.size} of ${size} bytes`);
+      }
     }
-    got += size;
+    got = before + size;
     onProgress(got, all);
   }
   await cache.put(LIST, new Response(text));
