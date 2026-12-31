@@ -43,7 +43,9 @@ in `artifacts/prism-studio`.
 - `dreams` goes into one dream after the other and never ends. It is the one to start with.
 - `dream-frog`, `dream-sun` and so on are one word in Nora's dream, sound by sound. There is time for a child to read it before
   the picture comes. A picture of beads in `tools/film/pictures.ts` is all a new one needs.
-- `sheep`, `yawn`, `habits` and `beads` are about her sleep, her yawn, her friends and her wool.
+- `beads` and `lamb` belong together. The first one stops at night 24, and something looks out from behind her. The second one
+  is night 25, and asks what the lamb should be called.
+- `sheep`, `yawn` and `habits` are about her sleep, her yawn and her friends.
 
 They are drafts in the Promo Videos gallery until the owner says otherwise. No child is in any of them, by voice or by
 picture, and no emoji either: those drawings belong to Apple and Google.

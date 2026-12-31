@@ -1,25 +1,26 @@
 // The films. Each one makes one joke that only Nora or her friends can make, and ends on the first line of the website.
 // The first frame already says what it is about, because that is all most people see. docs/MASCOT.md has the thinking.
+import { Actor } from "../../src/beads/acting";
 import { EVERYONE } from "../../src/beads/buddy";
+import type { Lamb } from "../../src/beads/lambs";
 import { woolAt } from "../../src/beads/nora";
 import type { Spot } from "../../src/beads/paint";
 import { COLS, ROWS } from "../../src/beads/pose";
-import { flock, WOOL_COLORS } from "../../src/beads/wool";
+import { WOOL_COLORS } from "../../src/beads/wool";
 import type { SpeciesKey } from "../../src/lib/types";
 import { picture, PICTURES } from "./pictures";
-import { between, clamp, ease, type Film, GREEN, H, INK, NIGHT, NIGHT_HILL, Pile, PINK, SKY, spring, type Stage, SUN, W, WHITE } from "./stage";
+import { between, clamp, dice, ease, type Film, GREEN, H, INK, NIGHT, NIGHT_HILL, Pile, PINK, SKY, spring, type Stage, SUN, W, WHITE } from "./stage";
 
 /** Her wool after `n` nights. */
 const wool = (n: number) => Array.from({ length: n }, (_, i) => WOOL_COLORS[(i * 2 + Math.floor(i / 5)) % 5]);
 const CREAM = "#fff3d2";
 
 /** The last picture of every film: everyone asleep on Nora, under what it is. */
-function sleeping(s: Stage, pile: Pile, from: number, nights = 9) {
+function sleeping(s: Stage, pile: Pile, from: number, nights = 9, lambs: Lamb[] = []) {
   s.fill(NIGHT);
   s.hill(NIGHT_HILL, 1190);
   s.card(from, WHITE);
-  const { wool: own, lambs } = flock(wool(nights));
-  pile.draw(W / 2, 1290, 700, own, lambs.map((coat) => ({ wool: coat, pose: pile.pose })));
+  pile.draw(W / 2, 1290, 700, wool(nights), lambs);
 }
 
 // ---------------------------------------------------------------------------
@@ -354,12 +355,14 @@ const habits: Film = {
 };
 
 // ---------------------------------------------------------------------------
-// A bead a night. Her coat fills up, and a night off costs nothing.
+// A bead a night. Her coat fills up, and a night off costs nothing. With one bead to go everybody sleeps, and then something
+// looks out from behind her. What it is, is in lamb.ts.
 // ---------------------------------------------------------------------------
 
 /** When each night's bead comes: slowly first, then faster. */
-const COMING = Array.from({ length: 25 }, (_, i) => (i ? 0.75 + 5 * ((i - 1) / 23) ** 0.62 : 0));
-const FILLED = COMING[24];
+const COMING = Array.from({ length: 24 }, (_, i) => (i ? 0.75 + 5 * ((i - 1) / 22) ** 0.62 : 0));
+const FILLED = COMING[23];
+const LOOKS_OUT = 12;
 
 const beads: Film = {
   seconds: 14.6,
@@ -368,21 +371,26 @@ const beads: Film = {
   play(s) {
     const pile = new Pile(s, EVERYONE);
     const end = new Pile(s, EVERYONE, "asleep");
+    const small = new Actor("idle", 1.35, dice(5));
     return () => {
       const { t } = s;
       if (t >= 9.2) {
         end.step({ mood: "asleep", snore: 3.4 }, () => ({ mood: "asleep" }));
-        return sleeping(s, end, 9.3, 25);
+        const out = (ease(t, LOOKS_OUT, LOOKS_OUT + 0.3) - ease(t, LOOKS_OUT + 1.7, LOOKS_OUT + 1.95)) * 0.5;
+        if (s.now(LOOKS_OUT)) s.sound("pop", { loud: 0.7 });
+        if (s.now(LOOKS_OUT + 0.5)) s.sound("bleat", { pitch: 1.6, loud: 0.6 });
+        const pose = small.step(s.dt, { mood: "idle", snore: 0, watch: { x: t < LOOKS_OUT + 0.9 ? 0 : 0.9, y: 0 } });
+        return sleeping(s, end, 9.3, 24, out > 0 ? [{ wool: [], pose, out }] : []);
       }
       const n = COMING.filter((at) => t >= at).length;
       COMING.forEach((at, i) => {
         if (!s.now(at)) return;
-        s.sound("note", { pitch: Math.round((i / 24) * 14), loud: 0.75 });
+        s.sound("note", { pitch: Math.round((i / 23) * 14), loud: 0.75 });
         pile.nora.bump();
       });
       const full = t > FILLED + 0.25;
       if (s.now(FILLED + 0.25)) s.sound("fanfare");
-      pile.step({ mood: full && t < FILLED + 1.7 ? "celebrating" : "idle", watch: { x: 0, y: n < 25 ? 0.4 : 0 } }, (i) => (n > 1 + i ? { mood: full && t < FILLED + 1.8 ? "celebrating" : "idle" } : null));
+      pile.step({ mood: full && t < FILLED + 1.7 ? "celebrating" : "idle", watch: { x: 0, y: n < 24 ? 0.4 : 0 } }, (i) => (n > 1 + i ? { mood: full && t < FILLED + 1.8 ? "celebrating" : "idle" } : null));
       const missed = t > FILLED + 1.75;
       s.fill(missed ? SKY : SUN);
       if (s.now(FILLED + 1.75)) s.sound("pop");
@@ -400,7 +408,7 @@ const beads: Film = {
         const [c, r, radius] = woolAt(i);
         const to = { x: W / 2 + (c - COLS / 2) * step, y: floor - (ROWS - r) * step };
         const big = p < 1 ? 1.5 - 0.5 * p : 1 + 0.25 * Math.sin(clamp((t - at) / 0.16) * Math.PI);
-        s.beads([{ x: between(i % 2 ? W + 80 : -80, to.x, p), y: between(1500, to.y, p) - Math.sin(p * Math.PI) * 260, r: radius * step * big, color: wool(25)[i] }]);
+        s.beads([{ x: between(i % 2 ? W + 80 : -80, to.x, p), y: between(1500, to.y, p) - Math.sin(p * Math.PI) * 260, r: radius * step * big, color: wool(24)[i] }]);
       });
       const pop = 1 + 0.14 * Math.exp(-(t - COMING[n - 1]) * 12) * (n > 1 ? 1 : 0);
       s.ctx.save();
