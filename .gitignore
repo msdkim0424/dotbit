@@ -58,3 +58,4 @@ Thumbs.db
 
 # Scratch pictures from the drawing boards (tools/studio)
 artifacts/prism-studio/tools/studio/.scratch/
+artifacts/prism-studio/tools/film/.out/
