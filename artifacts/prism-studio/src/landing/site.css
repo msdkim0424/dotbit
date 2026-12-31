@@ -12,6 +12,8 @@
 .site-header a {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
+  min-width: 48px;
   min-height: 48px;
   font-size: 18px;
   font-weight: 700;

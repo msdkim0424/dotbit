@@ -10,6 +10,8 @@ export interface Head {
   alt?: string;
   /** The page it is the same as, for a search engine. */
   like?: string;
+  /** Its language, if that isn't English. */
+  lang?: string;
 }
 
 /** /which again, for a parent who sends what they got. The picture says what this friend always does. */
@@ -39,6 +41,19 @@ export const HEADS = {
     description: "Scroll into Nora's dream, and into the dream in it, and the dream in that one. How far down can you get?",
     picture: "share-dream.jpg",
     alt: "Nora, a sheep made of beads, dreams of Hank, who dreams of Viv, who dreams of Deb, who dreams of Jeff, who dreams of Nora.",
+  },
+  "2027": {
+    title: "Someone sent you a sheep.",
+    description: "2027 is the year of the sheep, and nobody has told her. Will you?",
+    picture: "share-2027.jpg",
+    alt: "It's the year of the sheep. Nora, a sheep made of beads, is fast asleep with four friends on her back.",
+  },
+  "2027-ko": {
+    title: "양 한 마리가 도착했어요.",
+    description: "2027년은 양의 해. 정작 양은 아직 몰라요. 눌러서 알려 주세요.",
+    picture: "share-2027-ko.jpg",
+    alt: "2027년은 양의 해. 구슬로 만든 양 노라가 친구 넷을 등에 업고 자고 있어요.",
+    lang: "ko",
   },
   which: {
     title: "Which one is yours? Four questions about your child",
@@ -90,11 +105,12 @@ const addressOf = (name: string) => SITE + (name && `${name}/`);
 
 /** index.html with the head of another page. Throws when index.html no longer has a line this one changes. */
 export function pageOf(html: string, name: keyof typeof HEADS): string {
-  const { title, description, picture, alt, like = name }: Head = HEADS[name];
+  const { title, description, picture, alt, like = name, lang = "en" }: Head = HEADS[name];
   const put = (find: RegExp, value: string) => {
     if (!find.test(html)) throw new Error(`index.html has no ${find}`);
     html = html.replace(find, (_, before: string, after: string) => before + escaped(value) + after);
   };
+  put(/(<html lang=")[^"]*(")/, lang);
   put(/(<title>)[^<]*(<\/title>)/, title);
   put(/(<meta name="description" content=")[^"]*(")/, description);
   put(/(<link rel="canonical" href=")[^"]*(")/, addressOf(like));

@@ -28,7 +28,7 @@ anything else in this file.
 | --- | --- |
 | Yellow | The landing page, choosing who plays |
 | Sky, pink, deep green | Math, reading, writing, and the friends' own pages. Sky is `/make` too |
-| Night | The goodbye, the stairs, "After ten minutes, it stops.", `/dream` |
+| Night | The goodbye, the stairs, "After ten minutes, it stops.", `/dream`, and `/2027` until somebody tells her |
 | The buddy's own (`BUDDY_GROUND`) | "Hi Maya!", the top of the parent page, signing in |
 | White | Reading for grown-ups: notes, settings, privacy, terms |
 

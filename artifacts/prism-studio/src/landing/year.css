@@ -1,0 +1,224 @@
+/* /2027: words in the middle, Nora on a hill under them, and the beads that come down in front of it all */
+
+/* Jua (SIL Open Font License), only the letters that tools/make-korean.mjs asks for */
+@font-face {
+  font-family: "Jua";
+  src: url("/fonts/jua-korean.woff2") format("woff2");
+  font-display: block;
+  unicode-range: U+AC00-D7A3;
+}
+.y {
+  --floor: clamp(116px, 19svh, 220px);
+  --nora: min(66vw, 32svh, 460px);
+  /* The hill, and what comes after it */
+  --land: #30323a;
+  background: var(--land);
+}
+.y[data-told] {
+  --land: var(--color-green);
+}
+.y:lang(ko) {
+  font-family: "Gabarito", "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  word-break: keep-all;
+}
+.y-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  background: var(--ground);
+  overflow: clip;
+}
+:root[data-dark] .y-top {
+  color: #fff;
+}
+.y-text {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  padding: clamp(4px, 2svh, 34px) var(--pad) 0;
+  text-align: center;
+}
+.y-text > div {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+}
+.y h1 {
+  font-size: clamp(42px, min(13vw, 14svh), 104px);
+}
+.y h1:focus {
+  outline: none;
+}
+.y-text p {
+  margin: 0.6em 0 0.9em;
+  font-size: clamp(21px, 2.9vw, 30px);
+  font-weight: 600;
+  line-height: 1.25;
+}
+/* Nothing moves when Jua takes the place of the phone's own Korean font: a line is as high as Gabarito makes it, boxes are as wide
+   as they get, and a title has two lines in both, or one on a wide screen. */
+.y-text h1,
+.y-text p {
+  width: 100%;
+}
+.y-text h1 > span,
+.y-text p > span {
+  line-height: 0;
+}
+@media (max-width: 899px) {
+  .y-text h1:lang(ko) {
+    max-width: 6.2em;
+  }
+}
+.y-text .k-play {
+  min-width: 7.2em;
+  padding: 0 1em;
+}
+.y-text form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  width: min(100%, 480px);
+}
+.y-text label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 1rem;
+  border-radius: 1.25rem;
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+.y-text label:focus-within {
+  outline: 4px solid var(--color-ink);
+}
+.y-text input {
+  flex: 1;
+  min-width: 0;
+  height: 60px;
+  background: none;
+  color: var(--color-ink);
+  font-size: 22px;
+  font-weight: 700;
+}
+.y-text input::placeholder {
+  color: var(--color-ink-2);
+  font-weight: 500;
+  opacity: 1;
+}
+.y-text input:focus {
+  outline: none;
+}
+.y-text form .key {
+  min-width: 138px;
+  padding: 0 1rem;
+  font-size: 19px;
+}
+.y-text svg {
+  width: 1.1em;
+  height: 1.1em;
+  stroke-width: 2.7;
+}
+.y-or {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: min(100%, 480px);
+  margin-top: 4px;
+  text-align: left;
+}
+.y-or small {
+  max-width: 15em;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.y-or .w-more {
+  flex: none;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+/* Her box, with room above it for the friends on her back */
+.y-nora {
+  position: relative;
+  z-index: 1;
+  width: var(--nora);
+  margin: auto auto calc(var(--floor) - var(--nora) * 0.1);
+  padding-top: calc(var(--nora) * 0.32);
+}
+.y-nora button {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  -webkit-tap-highlight-color: transparent;
+}
+.y-hill {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: var(--floor);
+}
+.y-hill svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--land);
+}
+.y-rain {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* A phone on its side: the words on the left */
+@media (max-height: 520px) and (min-width: 600px) {
+  .y {
+    --floor: 84px;
+    --nora: min(30vw, 52svh);
+  }
+  .y-top {
+    display: grid;
+    grid-template: "head head" auto "text nora" 1fr / minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .y .site-header {
+    grid-area: head;
+    padding-block: 0;
+  }
+  .y-text {
+    grid-area: text;
+    padding: 0 0 0 var(--pad);
+  }
+  .y-nora {
+    grid-area: nora;
+    margin-bottom: calc(var(--floor) * 0.62);
+  }
+}
+
+.y .m-end {
+  --act: var(--color-sun);
+  --on-act: var(--color-ink);
+  background: var(--land);
+  color: #fff;
+}
+.y .m-end p {
+  max-width: 26em;
+  font-size: clamp(20px, 2.1vw, 27px);
+  font-weight: 600;
+  line-height: 1.32;
+}
+.y .m-end .hill {
+  fill: var(--color-ink);
+}
+.y .m-sleeper {
+  margin-top: clamp(80px, 9vw, 120px);
+}
+.y .site-footer {
+  background: var(--color-ink);
+}

@@ -31,8 +31,9 @@ interface Props extends Partial<Cue> {
   onBreath?: () => void;
   /** So many beads of her wool are in the lamb's now. */
   onGive?: (beads: number) => void;
-  /** It is at the top of a page, where a picture of it stands still until its script is there (tools/first). */
-  first?: boolean;
+  /** It is at the top of a page, where a picture of it stands still until its script is there (tools/first). The name of the
+      picture in public/first, if that isn't `who`. */
+  first?: boolean | string;
 }
 
 /** How far up a friend comes from, in beads of its own. */
@@ -151,7 +152,7 @@ export function LiveBuddy(props: Props) {
   return (
     <span className="buddy" aria-hidden="true">
       {import.meta.env.SSR
-        ? first && <img src={`${import.meta.env.BASE_URL}first/${who}.webp`} alt="" />
+        ? first && <img src={`${import.meta.env.BASE_URL}first/${first === true ? who : first}.webp`} alt="" />
         : <canvas ref={canvas} style={{ height: `${(room + 1.24) * 100}%` }} />}
     </span>
   );

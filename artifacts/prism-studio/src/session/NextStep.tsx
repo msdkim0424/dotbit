@@ -1,7 +1,7 @@
 // Under tonight's note: the one thing worth another minute of a grown-up's evening (lib/next.ts). Which one is settled when the
 // note opens, so it doesn't change under a finger.
 import React, { useState } from "react";
-import { CalendarPlus, CloudUpload, Download, Printer, Share, SquarePlus } from "lucide-react";
+import { CalendarPlus, CloudUpload, Download, Mail, Printer, Share, SquarePlus } from "lucide-react";
 import { FULL } from "../beads/wool";
 import { AddToHome } from "../components/AddToHome";
 import { beganAt, clock, reminded, reminderLink, setReminded } from "../lib/bedtime";
@@ -12,10 +12,12 @@ import { signedInHere, type StoredChild } from "./store";
 
 export function NextStep({ nora }: { nora: Pick<StoredChild, "nights" | "wool" | "buddy"> }) {
   const [showHow, setShowHow] = useState(false);
-  const [{ what, began }] = useState(() => ({
-    what: nextStep(nora.nights.length, { remind: reminded() === null && !inAnotherApp(), save: !signedInHere(), install: canInstall() !== null }),
-    began: beganAt(new Date()),
-  }));
+  const [{ what, began }] = useState(() => {
+    const now = new Date();
+    const can = { remind: reminded() === null && !inAnotherApp(), save: !signedInHere(), install: canInstall() !== null };
+    // Swedish writes a date as 2027-01-01.
+    return { what: nextStep(nora.nights.length, can, now.toLocaleDateString("sv")), began: beganAt(now) };
+  });
   switch (what) {
     case "remind": {
       const link = reminderLink(began);
@@ -42,6 +44,13 @@ export function NextStep({ nora }: { nora: Pick<StoredChild, "nights" | "wool" |
           </button>
           {showHow && <AddToHome onClose={() => setShowHow(false)} />}
         </>
+      );
+    case "card":
+      return (
+        <a className="step" href={`${import.meta.env.BASE_URL}2027/`}>
+          <Mail aria-hidden="true" />
+          <span>Send Nora to Grandma<small>It&apos;s the year of the sheep.</small></span>
+        </a>
       );
     case "chart":
       return (

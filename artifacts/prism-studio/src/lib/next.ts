@@ -1,13 +1,19 @@
 // What a grown-up is offered under tonight's note: one thing a night, while a habit is new, and then nearly nothing.
 import { FULL } from "../beads/wool.ts";
 
-export type Next = "remind" | "save" | "install" | "picture" | "chart";
+export type Next = "remind" | "save" | "install" | "picture" | "chart" | "card";
 
 /** The first few beads, a week, two, and a whole coat, are worth showing to someone. */
 const SHOW = [3, 7, 14, 25, 50, 75, 100];
 
-export function nextStep(nights: number, can: Record<"remind" | "save" | "install", boolean>): Next | null {
+/** New Year, and the days when the year of the sheep begins: February 6, and in Korea the 7th. */
+const CARD = ["2027-01-01", "2027-01-02", "2027-02-05", "2027-02-06", "2027-02-07"];
+
+/** `date` is today where they are, like 2027-01-01. */
+export function nextStep(nights: number, can: Record<"remind" | "save" | "install", boolean>, date = ""): Next | null {
   if (SHOW.includes(nights)) return "picture";
+  // After the first night a time for the next one matters more.
+  if (nights > 1 && CARD.includes(date)) return "card";
   // The fridge can remind a child too. A new coat needs a new sheet of paper.
   if (nights === 5 || (nights > FULL && nights % FULL === 1)) return "chart";
   // Beads that are only on this device can get lost with it, and the more there are, the worse that is.

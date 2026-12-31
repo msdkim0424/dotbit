@@ -148,3 +148,38 @@
 .w .w-stage b {
   font-size: 36px;
 }
+/* The words on the left, and Nora on her hill on the right */
+.y .site-header a:last-child,
+.y-text .key {
+  display: none;
+}
+.y .y-top {
+  --floor: 118px;
+  --nora: 430px;
+  display: grid;
+  grid-template: "head head" auto "text nora" 1fr / 600px 1fr;
+  height: 630px;
+  min-height: 0;
+}
+.y .site-header {
+  grid-area: head;
+}
+.y .y-text {
+  grid-area: text;
+  padding: 46px 0 0 60px;
+  text-align: left;
+}
+.y .y-text > div {
+  justify-items: start;
+}
+.y .y-text h1 {
+  font-size: 96px;
+}
+.y .y-text p {
+  font-size: 40px;
+}
+.y .y-nora {
+  grid-area: nora;
+  margin: 0 auto 74px;
+  align-self: end;
+}

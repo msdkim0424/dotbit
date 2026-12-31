@@ -31,12 +31,15 @@ const places = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll("main h1, main p, main a, main button, main .buddy")]
       .map((el) => ({ el, box: el.getBoundingClientRect() }))
-      .filter(({ box }) => box.width && box.top < innerHeight)
+      .filter(({ el, box }) => box.width && box.top < innerHeight && getComputedStyle(el).visibility === "visible")
       .map(({ el, box }) => `${el.tagName} ${el.className} ${(el.textContent ?? "").slice(0, 30)}: ${[box.x, box.y, box.width, box.height].map(Math.round).join(" ")}`),
   );
 
 const PAGES: [path: string, title: string, animals: number][] = [
   ["/", "Ten minutes a night.", 1],
+  ["/2027/", "It's the year of the sheep.", 1],
+  ["/2027/#Mina", "Mina sent you a sheep.", 1],
+  [`/2027-ko/#${encodeURIComponent("미나")}`, "미나님이 양을 보냈어요.", 1],
   ["/which/", "Which one is yours?", 5],
   ["/a-deb/", "Which one is yours?", 5],
   ["/hank/", "Hank counts everything from one.", 1],
@@ -50,13 +53,14 @@ for (const [path, title, animals] of PAGES) {
     const send = await open(page, path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toHaveText(title);
     await expect.poll(() => page.evaluate(() => document.fonts.check("800 40px Gabarito"))).toBe(true);
+    if (path.includes("-ko")) await expect.poll(() => page.evaluate(() => document.fonts.check("800 40px Jua", "새"))).toBe(true);
     const pictures = page.locator(".buddy > img");
     await expect.poll(() => pictures.evaluateAll((all) => (all as HTMLImageElement[]).filter((img) => {
       const { top, bottom } = img.parentElement!.getBoundingClientRect();
       return img.complete && img.naturalWidth > 0 && top < innerHeight && bottom > 0;
     }).length)).toBeGreaterThanOrEqual(animals);
     const before = await places(page);
-    await snap(page, info, `first${path.replace(/\//g, "-")}`);
+    await snap(page, info, `first${path.replace(/[^a-z0-9]/gi, "-")}`);
 
     send();
     await expect(page.locator(".buddy > canvas").first()).toBeVisible();
@@ -100,7 +104,7 @@ test("the pictures of the animals are what the app draws now (or: node src/landi
       return [who, a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length] as const;
     })));
   });
-  expect(Object.keys(far)).toHaveLength(5);
+  expect(Object.keys(far)).toHaveLength(7);
   // Saving them this small is about 1. One bead in another colour, or eyes that look a little to the side, is 1.5 or more.
   for (const [who, by] of Object.entries(far)) expect(by, who).toBeLessThan(1.3);
 });

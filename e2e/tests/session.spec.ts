@@ -185,7 +185,7 @@ test("with the last bead of a coat a lamb comes, and Nora gives it all 25. Then 
 });
 
 test("under the note there is one thing to do next: a time for it, then the beads kept safe, and now and then a picture", async ({ page }) => {
-  await page.clock.install();
+  await page.clock.install({ time: new Date(2027, 2, 2, 19) });
   await freshStart(page);
   await setUp(page, "Ida");
   const nights = async (before: number) => {
@@ -208,6 +208,19 @@ test("under the note there is one thing to do next: a time for it, then the bead
   const fourth = await nights(3);
   await fourth.click();
   await expect(page.getByRole("heading", { name: "Sign in or create an account" })).toBeVisible();
+});
+
+test("when the year of the sheep begins, it is a card for Grandma", async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 1, 6, 19) });
+  await freshStart(page);
+  await setUp(page, "Ida");
+  await playNight(page, 1);
+  await byeHold(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".step")).toHaveText("Send Nora to GrandmaIt's the year of the sheep.");
+  await page.locator(".step").click();
+  await page.getByRole("button", { name: "Tell her" }).click();
+  await expect(page.getByRole("textbox", { name: "From" })).toHaveValue("Ida");
 });
 
 test("a second session keeps the first one's progress", async ({ page }) => {

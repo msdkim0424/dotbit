@@ -14,6 +14,8 @@ for (const [path, name] of [
   ["/make/", "make"],
   ["/chart/", "chart"],
   ["/dream/", "dream"],
+  ["/2027/", "card"],
+  ["/2027-ko/", "card-ko"],
   ["/which/", "which"],
   ["/a-jeff/", "which-sent"],
   ["/hank/", "hank"],

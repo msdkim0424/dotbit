@@ -145,9 +145,9 @@ export async function playYawn() {
 
 const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
 
-export function playTapSound(index: number) {
+export function playTapSound(index: number, wait = 0) {
   const freq = PENTATONIC[index % PENTATONIC.length];
-  beep(freq, 0.09, "square", 0.05);
+  beep(freq, 0.09, "square", 0.05, wait);
 }
 
 export function playSuccessFanfare() {

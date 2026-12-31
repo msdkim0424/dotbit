@@ -40,6 +40,26 @@ child in one of them. Nobody laughs at them, and nobody corrects them.
 That is the question outside the app, because it has a new answer every night. `/dream` goes a hundred dreams down, and people
 can send how far they got. In the app she asks it at bedtime, and the note tells a parent to ask it in the morning.
 
+## 2027 is her year
+
+It is the year of the sheep, the only one until 2039, and nobody has told the sheep. That is the whole joke, in the films
+`year` and `year-ko` and on a card to send:
+
+- `/2027`: Nora is asleep. "Tell her" wakes her, it rains beads, and the card goes on to the next person. The sender's name is
+  behind the # of the link, which a browser never sends to a server. The page says that we don't see it, so keep it that way.
+- `/2027-ko` is the same card in Korean, with red beads: in Korea it is the year of the red sheep. Many people there send a
+  picture for the New Year and not a link, so it can be one ("그림으로 보내기").
+- **노라 sounds exactly like 놀아**, "play". "노라랑 놀아요" is "play with Nora" twice, and the one line in Korean to keep.
+
+| When | What |
+| --- | --- |
+| January 1 to 3 | Both films, and the card |
+| February 5 | The film again, in the United States as "her year starts tomorrow". The year of the sheep begins on Saturday, February 6 |
+| February 6 and 7 | The card, first in Korean: Seollal is Sunday the 7th, and everybody writes to everybody |
+
+On January 1 and 2 and from February 5 to 7 the note after a session offers the card too (`lib/next.ts`).
+For another year, or another language: `landing/card.ts`.
+
 ## Films
 
 All drawn by the app's own code, 1080 by 1920, with nothing important outside the middle: `node tools/film/shoot.mjs [names]`

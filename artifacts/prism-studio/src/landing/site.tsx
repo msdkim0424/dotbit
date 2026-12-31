@@ -21,9 +21,9 @@ export function SiteHeader({ children = <a href={href("parent")}>Parents</a> }: 
   );
 }
 
-export const PlayLink = () => (
+export const PlayLink = ({ children = "Play" }: { children?: React.ReactNode }) => (
   <a href={href("play")} className="key key-act k-play">
-    Play
+    {children}
   </a>
 );
 

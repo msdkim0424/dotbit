@@ -17,6 +17,16 @@ test("beads that are only on this device are said to be, now and then, until the
   assert.deepEqual(later(guest), ["10 save", "14 picture", "20 save", "25 picture", "26 chart", "30 save"]);
 });
 
+test("around New Year a card can go to Grandma, but not instead of the first reminder or a night worth showing", () => {
+  const all = { remind: true, save: true, install: true };
+  const on = (date: string) => [1, 2, 3, 5, 9, 25].map((nights) => nextStep(nights, all, date));
+  assert.deepEqual(on("2027-01-01"), ["remind", "card", "picture", "card", "card", "picture"]);
+  assert.deepEqual(on("2027-02-07"), on("2027-01-01"));
+  for (const date of ["2026-12-31", "2027-01-03", "2027-02-04", "2027-02-08", "2028-01-01", ""]) {
+    assert.deepEqual(on(date), ["remind", "remind", "picture", "chart", null, "picture"], date);
+  }
+});
+
 test("what is done isn't offered again", () => {
   assert.deepEqual(offers(false, true, true).slice(0, 7), ["save", "save", "picture", "save", "chart", "save", "picture"]);
   assert.deepEqual(offers(false, false, true).slice(0, 7), ["install", "install", "picture", "install", "chart", "install", "picture"]);

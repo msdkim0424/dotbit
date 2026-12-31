@@ -51,6 +51,17 @@ test("production: a link someone sent says what they got, and opens the question
   await expect(page.getByRole("button", { name: "Already outside. In socks." })).toBeVisible();
 });
 
+test("production: a card has a title and a picture in its own language", async ({ request }) => {
+  for (const [path, lang, title] of [["2027", "en", "Someone sent you a sheep."], ["2027-ko", "ko", "양 한 마리가 도착했어요."]]) {
+    const html = await (await request.get(`/${path}/`)).text();
+    expect(html).toContain(`<html lang="${lang}">`);
+    expect(html).toContain(`<meta property="og:title" content="${title}" />`);
+    expect(html).toContain(`<meta property="og:image" content="https://kids.fivestudy.com/share-${path}.jpg" />`);
+    expect(html).toContain(`<link rel="canonical" href="https://kids.fivestudy.com/${path}/" />`);
+    expect((await request.get(`/share-${path}.jpg`)).ok()).toBe(true);
+  }
+});
+
 test("offline after one visit to the landing page: /play opens, a child is set up, and the first puzzle plays", async ({ page, context }, info) => {
   const errors = watchErrors(page);
   await page.goto("/");

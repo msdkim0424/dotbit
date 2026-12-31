@@ -16,6 +16,8 @@ const FILES: Record<Page, string> = {
   make: "landing/Make.tsx",
   chart: "landing/Chart.tsx",
   dream: "landing/Dive.tsx",
+  "2027": "landing/Year.tsx",
+  "2027-ko": "landing/Year.tsx",
   which: "landing/Which.tsx",
   "a-hank": "landing/Which.tsx",
   "a-viv": "landing/Which.tsx",
