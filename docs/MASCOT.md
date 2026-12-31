@@ -19,6 +19,11 @@ The lambs have no names. Every child gives their own.
 The friends make the mistakes that children make (`session/engine.ts` tells the same four apart), so a parent sees their own
 child in one of them. Nobody laughs at them, and nobody corrects them.
 
+- `/which` asks a parent which one is theirs, in four things they say every day. `/a-hank`, `/a-viv`, `/a-deb` and `/a-jeff`
+  are the same page: what somebody got is in the picture of the link they send.
+- The parent page says it from what the child really did: "Mina is a bit like Deb", how often, and what helps. If nothing
+  happened often enough, it says nothing (`parent/like.ts`). The child is never told.
+
 ## How Nora behaves
 
 - **Asleep, awake, asleep.** A child wakes her by popping her bubble. After ten minutes she goes back to sleep, and that is
@@ -45,10 +50,53 @@ in `artifacts/prism-studio`.
   the picture comes. A picture of beads in `tools/film/pictures.ts` is all a new one needs.
 - `beads` and `lamb` belong together. The first one stops at night 24, and something looks out from behind her. The second one
   is night 25, and asks what the lamb should be called.
+- `shoes` is the one that parents know from home: "Shoes on, please." It ends on the question that `/which` answers.
 - `sheep`, `yawn` and `habits` are about her sleep, her yawn and her friends.
 
 They are drafts in the Promo Videos gallery until the owner says otherwise. No child is in any of them, by voice or by
 picture, and no emoji either: those drawings belong to Apple and Google.
+
+### Two weeks of them
+
+One a day, on TikTok, Instagram, YouTube Shorts and X, at 9:30 in the morning in Korea. In winter that is 7:30 in the evening
+in New York, when parents sit down. Put the question in the first comment.
+
+| Day | Film | The question | Link |
+| --- | --- | --- | --- |
+| 1 | `dreams` | How far did you get? | `/dream` |
+| 2 | `dream-frog` | What should she dream about tomorrow? | `/dream` |
+| 3 | `shoes` | Which one is yours? | `/which` |
+| 4 | `dream-sun` | What should she dream about tomorrow? | `/dream` |
+| 5 | `yawn` | Did you yawn? | `/` |
+| 6 | `dream-bee` | What should she dream about tomorrow? | `/dream` |
+| 7 | `beads` | What is behind her? | `/chart` |
+| 8 | `dream-duck` | What should she dream about tomorrow? | `/dream` |
+| 9 | `lamb` | What should the lamb be called? | `/chart` |
+| 10 | `dream-hat` | What should she dream about tomorrow? | `/dream` |
+| 11 | `habits` | Which one is yours? | `/which` |
+| 12 | `dream-egg` | What should she dream about tomorrow? | `/dream` |
+| 13 | `sheep` | How many did you count? | `/` |
+| 14 | `dream-sheep` | What should she dream about tomorrow? | `/dream` |
+
+After that, she dreams what people asked for. Every word a child reads in the app is recorded already, so a new dream needs
+a picture of beads and nothing else. Look at two numbers after a week: how many watched to the end, and how many opened the
+page. Pay to show only a film that did better than the others by itself.
+
+## Stickers
+
+`node tools/stickers/shoot.mjs` makes 18 short loops for chats: good night, psst, five more minutes, b or d.
+
+- Telegram takes the `.webm` from anybody: send them to its @Stickers bot. GIPHY takes the `.gif`, and from there people find
+  them in Instagram and in most chats.
+- The `.webp` are WhatsApp's kind. It takes a set of them from an app only, so they wait until we have one.
+- KakaoTalk's shop doesn't take drawings made with AI, or a brand's own characters. A `.gif` in a chat is fine.
+- The words on them have to be short enough to read at the size of a thumb.
+
+## The first second
+
+Most people who tap a film are on a phone, inside TikTok or Instagram. So the words, the buttons and the animals at the top are
+in each page's own file, and there before any script is (`tools/first`). After a change to how they look, make the pictures
+again: `node src/landing/tools/make-icons.mjs first`.
 
 ## What brings a family back
 

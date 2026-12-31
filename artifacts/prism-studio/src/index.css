@@ -196,11 +196,13 @@
   flex: none;
   aspect-ratio: 13 / 11;
 }
-.buddy > canvas {
+.buddy > canvas,
+.buddy > img {
   position: absolute;
   left: -15%;
   bottom: -24%;
   width: 130%;
+  max-width: none;
   pointer-events: none;
 }
 

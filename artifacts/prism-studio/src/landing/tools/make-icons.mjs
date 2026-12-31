@@ -1,8 +1,8 @@
-// Saves the app icons and the pictures people see when they share a link into public/. They are drawn by the app's own
-// code: ../og/icon.ts, ../og/og.html for the landing page, and for every other page its own top, laid out by
-// ../og/share.css.
-// Run: node src/landing/tools/make-icons.mjs [pages] (it needs Chrome, and the packages of e2e)
-import { readFileSync, writeFileSync } from "node:fs";
+// Saves the app icons, the pictures people see when they share a link, and the animals as they stand at the top of a page
+// before its scripts are there, into public/. They are drawn by the app's own code: ../og/icon.ts, ../og/first.ts, ../og/og.html for
+// the landing page, and for every other page its own top, laid out by ../og/share.css.
+// Run: node src/landing/tools/make-icons.mjs [first] [pages] (it needs Chrome, and the packages of e2e)
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
@@ -54,6 +54,18 @@ if (!only.length) {
   await page.waitForSelector("canvas");
   await page.waitForTimeout(600);
   save("opengraph.png", await page.screenshot());
+}
+
+if (!only.length || only.includes("first")) {
+  mkdirSync(`${root}public/first`, { recursive: true });
+  await page.goto("http://127.0.0.1:5199/src/landing/og/icon.html");
+  await page.waitForSelector("[data-ready]");
+  for (const who of await page.evaluate(async () => (await import("/src/landing/og/first.ts")).FIRST)) {
+    save(`first/${who}.webp`, bytes(await page.evaluate(async (who) => {
+      const { firstPicture } = await import("/src/landing/og/first.ts");
+      return (await firstPicture(who)).toDataURL("image/webp", 0.5);
+    }, who)));
+  }
 }
 
 for (const [name, { picture, like }] of Object.entries(HEADS)) {

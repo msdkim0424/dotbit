@@ -4,7 +4,7 @@ import "./index.css";
 import { keepOffer } from "./lib/install";
 
 // One small router: each page loads only its own code. Until that is here, a page to read shows what is in its index.html
-// already, which looks the same but for the animals (tools/first).
+// already, which looks the same but stands still (tools/first).
 //   /        landing page (parents)
 //   /play    the ten-minute nightly session (the product)
 //   /parent  parent page: the week, the notes, what the child knows, settings

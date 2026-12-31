@@ -388,7 +388,7 @@ test.describe("a bit like one of Nora's friends", () => {
     await expect(block).toContainText("Jeff answers before he counts.So did Mina, 4\u00a0times in the last 7\u00a0days.");
     await snap(page, info, "a-bit-like-jeff");
     await block.getByRole("link").click();
-    await expect(page).toHaveURL(/\/jeff$/);
+    await expect(page).toHaveURL(/\/jeff\/$/);
     await expect(page.getByRole("heading", { name: "What helps" })).toBeVisible();
     await page.goto("/play");
     await expect(page.getByText("Mina").first()).toBeVisible();

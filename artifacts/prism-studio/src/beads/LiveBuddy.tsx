@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef } from "react";
 import type { SpeciesKey } from "../lib/types";
 import { Actor, type Cue, type Mood, stillPose } from "./acting";
 import { isCalm } from "./buddy";
@@ -31,6 +31,8 @@ interface Props extends Partial<Cue> {
   onBreath?: () => void;
   /** So many beads of her wool are in the lamb's now. */
   onGive?: (beads: number) => void;
+  /** It is at the top of a page, where a picture of it stands still until its script is there (tools/first). */
+  first?: boolean;
 }
 
 /** How far up a friend comes from, in beads of its own. */
@@ -43,9 +45,10 @@ export function LiveBuddy(props: Props) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const stage = useRef<Stage | null>(null);
   const latest = useRef(props);
-  const { who, mood = "idle", tired, watch, snore, wool, lambs, soon, friends, room = 0.5 } = props;
+  const { who, mood = "idle", tired, watch, snore, wool, lambs, soon, friends, room = 0.5, first } = props;
 
-  useEffect(() => {
+  // Before the browser shows it, so that nobody sees it without its animal.
+  useLayoutEffect(() => {
     const calm = isCalm();
     const el = canvas.current!;
     const actor = new Actor(latest.current.mood, PACE[who]);
@@ -147,7 +150,9 @@ export function LiveBuddy(props: Props) {
 
   return (
     <span className="buddy" aria-hidden="true">
-      <canvas ref={canvas} style={{ height: `${(room + 1.24) * 100}%` }} />
+      {import.meta.env.SSR
+        ? first && <img src={`${import.meta.env.BASE_URL}first/${who}.webp`} alt="" />
+        : <canvas ref={canvas} style={{ height: `${(room + 1.24) * 100}%` }} />}
     </span>
   );
 }

@@ -39,6 +39,7 @@ for. All on Replit, like FiveStudy: the API server `artifacts/api-server`, the R
 | `/make` | Nora and her friends as patterns for real fuse beads, to print |
 | `/chart` | Nora for the fridge, to print: 25 beads to colour, one a night, with a code that opens `/play` |
 | `/hank`, `/viv`, `/deb`, `/jeff` | What each friend always does, and what helps a child who does it too |
+| `/which` | Which one is yours? Four things a parent says every day, and a picture of the answer to send (`/a-hank` and so on for the links) |
 | `/privacy`, `/terms` | Legal pages |
 
 A page has its title, words and link picture in `src/pages.ts`, and the build puts them into its own `index.html`.
@@ -50,8 +51,9 @@ A page has its title, words and link picture in `src/pages.ts`, and the build pu
 - **Speech model:** not in git. It has to be in `artifacts/prism-studio/tools/ear/whisper-base.en/` when the app is
   published, or the build stops (`docs/TALK.md`).
 - **Static files:** Replit's host redirects `/play` to `/play/` and has no fallback page, so the build writes an
-  `index.html` per page (`vite.config.ts`), and the offline worker keeps plain copies of them (`public/sw.js`).
-  The host can't send a file over 32 MB. `e2e/replit-static.mjs` behaves the same way; test production changes behind it,
+  `index.html` per page, and the offline worker keeps plain copies of them (`public/sw.js`). The host can't send a file
+  over 32 MB, and it compresses nothing: 200 KB of script is a second on a slow phone. So a page to read has its first look
+  in its `index.html` (`tools/first`), and loads nothing it can do without. `e2e/replit-static.mjs` behaves the same way; test production changes behind it,
   not `vite preview`.
 - **Database:** the app sleeps between visits and the database closes its connections meanwhile. Use `query` or
   `reconnecting` from `@workspace/db` for anything that is safe to run twice, which is every write so far.

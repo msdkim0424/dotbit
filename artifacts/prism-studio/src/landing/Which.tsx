@@ -59,7 +59,7 @@ export default function Which() {
           <div className="w-stack w-text">
             <div className="w-quiz" data-now={!done || undefined}>
               <h1>Which one is&nbsp;yours?</h1>
-              <LiveBuddy who="nora" wool={WOOL} mood={lit ? "celebrating" : "idle"} watch={{ x: 0.8, y: 0.2 }} />
+              <LiveBuddy first who="nora" wool={WOOL} mood={lit ? "celebrating" : "idle"} watch={{ x: 0.8, y: 0.2 }} />
               <div className="w-stack w-says" aria-live="polite">
                 {SCENES.map(({ say }, i) => <p key={say} data-now={i === at || undefined}>You say <b>“{say}”</b> And&nbsp;then?</p>)}
               </div>
@@ -100,7 +100,7 @@ export default function Which() {
               const up = name === lit || who.includes(name);
               return (
                 <div key={name} className={`w-${name}`} style={{ "--n": beads } as React.CSSProperties}>
-                  <LiveBuddy who={LOOK[name].who} mood={up ? "celebrating" : "idle"}
+                  <LiveBuddy first who={LOOK[name].who} mood={up ? "celebrating" : "idle"}
                     watch={up ? undefined : looksAt ? { x: Math.sign(NAMES.indexOf(looksAt) - i) * 0.9, y: -0.3 } : { x: 0, y: -0.9 }} />
                   {SCENES.map(({ say }, n) => <i key={say} className="bead" data-in={n < beads || undefined} style={{ "--at": n } as React.CSSProperties} />)}
                   <b>{named(name)}</b>

@@ -44,7 +44,7 @@ function Hank() {
       </div>
       <div ref={ref} className="k-who">
         <Says>{count || null}</Says>
-        <LiveBuddy who="bibo" mood={count && count < 8 ? "speaking" : count ? "celebrating" : "idle"} watch={{ x: 0.2, y: -1 }} />
+        <LiveBuddy first who="bibo" mood={count && count < 8 ? "speaking" : count ? "celebrating" : "idle"} watch={{ x: 0.2, y: -1 }} />
       </div>
     </>
   );
@@ -59,7 +59,7 @@ function Viv() {
       <div className="k-prop k-frog" aria-hidden="true"><b data-lit={(step >= 1 && step < 8) || undefined}>f</b>rog</div>
       <div ref={ref} className="k-who">
         <Says wrong={step === 6}>{said && <DotPicture picture="🐟" label="a fish" className="k-fish" />}</Says>
-        <LiveBuddy who="lumi" mood={said && step < 6 ? "celebrating" : "idle"} watch={{ x: 0, y: -1 }} />
+        <LiveBuddy first who="lumi" mood={said && step < 6 ? "celebrating" : "idle"} watch={{ x: 0, y: -1 }} />
       </div>
     </>
   );
@@ -73,7 +73,7 @@ function Deb() {
       <div className="k-prop k-name" aria-hidden="true">de<b data-turned={(step >= 2 && step < 4) || step === 5 || undefined}>d</b></div>
       <div ref={ref} className="k-who">
         <Says />
-        <LiveBuddy who="mochi" mood={step === 7 ? "celebrating" : "idle"} watch={{ x: 0.7, y: -1 }} />
+        <LiveBuddy first who="mochi" mood={step === 7 ? "celebrating" : "idle"} watch={{ x: 0.7, y: -1 }} />
       </div>
     </>
   );
@@ -90,7 +90,7 @@ function Jeff() {
       </div>
       <div ref={ref} className="k-who">
         <Says wrong={step === 6}>{step >= 1 && step < 9 && (step < 7 ? "9!" : "6?")}</Says>
-        <LiveBuddy who="pip" mood={step >= 1 && step < 4 ? "celebrating" : "idle"} watch={{ x: 0, y: shown ? -1 : 0 }} />
+        <LiveBuddy first who="pip" mood={step >= 1 && step < 4 ? "celebrating" : "idle"} watch={{ x: 0, y: shown ? -1 : 0 }} />
       </div>
     </>
   );

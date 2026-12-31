@@ -1,6 +1,6 @@
 // What each page shows first, drawn while building and kept in the page's own index.html: its words, buttons and colours,
-// where they belong. On a slow phone that is two seconds sooner, because Replit's host sends every script uncompressed.
-// main.tsx puts the real page in its place, and the animals come with that.
+// where they belong, and pictures of the animals at the top (beads/LiveBuddy.tsx). On a slow phone that is two seconds
+// sooner, because Replit's host sends every script uncompressed. main.tsx puts the real page in its place.
 import fs from "node:fs";
 import path from "node:path";
 import react from "@vitejs/plugin-react";
