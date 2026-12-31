@@ -18,7 +18,7 @@ const STEP = 0.8;
 /** How much it hurries from one dream to the next: 1 would stop at each. */
 const HURRY = 0.7;
 /** How far into a bubble its colour gets to the top of a phone, and to the bar above it. */
-const FILLS = 0.8;
+const FILLS = 0.87;
 
 /** Her beads after so many dreams. */
 const COAT = Array.from({ length: FULL }, (_, i) => WOOL_COLORS[(i * 2 + Math.floor(i / 5)) % 5]);

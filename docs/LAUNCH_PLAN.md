@@ -1,13 +1,13 @@
 # FiveStudy Kids: plan and status
 
-Started 2026-12-24 as DOTBIT; renamed 2026-12-26. Last checked against the code: 2026-12-30.
+Started 2026-12-24 as DOTBIT; renamed 2026-12-26. Last checked against the code: 2027-01-01.
 
 **Brand:** FiveStudy Kids (short name "FS Kids" on home screens), part of FiveStudy but its own website and its own
 app (installable web app now, a native App Store wrapper maybe later). Canonical URL: `https://kids.fivestudy.com/`.
 Internal names (`dotbit:` storage keys, `dotbit-` cache names) stay as they are, so saved progress on devices is kept.
 
-**Product:** the ten-minute nightly session at `/play` is the product. A child (4 to 8) plays ten
-minutes a night with a buddy made of beads: math, reading, writing. 63 skills with 3 levels each, from counting to
+**Product:** the ten-minute nightly session at `/play` is the product. A child (4 to 8) wakes Nora, a sheep made of beads,
+and plays ten minutes with her and a friend: math, reading, writing. 63 skills with 3 levels each, from counting to
 the end of 2nd grade. The tutor watches *how* the child answers (`session/engine.ts`), and the parent gets a short
 note at the end of each night. If a parent turns it on, the buddy also asks "How did you know?" once a night and listens:
 `docs/TALK.md`.
@@ -16,13 +16,17 @@ note at the end of each night. If a parent turns it on, the buddy also asks "How
 
 **Look:** `docs/DESIGN.md`. The ten rules in it hold for every screen.
 
+**Nora and her friends:** `docs/MASCOT.md`: who they are, how they behave, the films, and what brings a family back.
+
 **Platform:** a web app tuned for iPad first, then phones, that can be added to the home screen. It works with no
 account and no network (offline first: local save, sync when signed in).
 
 **Accounts:** parents sign in with an emailed link, or the six-digit code in the same email, so a child's progress
 follows them across devices. The code is the way in for the app on a home screen: iPads open links in Safari, which
-has its own sign-in. All on Replit, like FiveStudy: the API server `artifacts/api-server`, the Replit Postgres
-database (`lib/db/src/schema/families.ts`), and sign-in emails through Resend.
+has its own sign-in. Safari also forgets what a page saved after a week without a visit, and an app on a home screen
+starts empty, so a second cookie that the page can read (`fsk_here`) says that there is a family to ask the account
+for. All on Replit, like FiveStudy: the API server `artifacts/api-server`, the Replit Postgres database
+(`lib/db/src/schema/families.ts`), and sign-in emails through Resend.
 
 ## Routes (`src/main.tsx`)
 
@@ -31,7 +35,12 @@ database (`lib/db/src/schema/families.ts`), and sign-in emails through Resend.
 | `/` | Landing page for parents |
 | `/play` | Ten-minute session |
 | `/parent` | Parent page: the week, the notes, what the child knows, settings (`#add`, `#change`, `#sign-in` and `#talk` are its screens) |
+| `/dream` | What do sheep dream about? A dream inside a dream, to send to someone |
+| `/make` | Nora and her friends as patterns for real fuse beads, to print |
+| `/hank`, `/viv`, `/deb`, `/jeff` | What each friend always does, and what helps a child who does it too |
 | `/privacy`, `/terms` | Legal pages |
+
+A page has its title, words and link picture in `src/pages.ts`, and the build puts them into its own `index.html`.
 
 ## How it is hosted
 

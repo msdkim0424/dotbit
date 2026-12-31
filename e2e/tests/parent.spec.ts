@@ -456,7 +456,7 @@ test.describe("on an iPhone", () => {
     await page.reload();
     await home(page).click();
     const how = page.getByRole("dialog", { name: "Put Nora on the home screen" });
-    await expect(how.getByRole("listitem")).toHaveText([/^Press Share in your browser/, "Press Add to Home Screen."]);
+    await expect(how.getByRole("listitem")).toHaveText([/^Press Share in your browser/, /^Press Add to Home Screen/]);
     await snap(page, info, "55-add-to-home");
     await how.getByRole("button", { name: "Done" }).click();
     await expect(how).toBeHidden();

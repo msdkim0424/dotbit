@@ -1,6 +1,7 @@
 # How FiveStudy Kids looks
 
-For every screen people see: the landing page, the session, the parent page and the legal pages.
+For every screen people see: the landing page, the session, the parent page and the legal pages. Who Nora and her friends are,
+and how they behave: `MASCOT.md`.
 
 ## The ten rules
 
@@ -26,8 +27,8 @@ anything else in this file.
 | Ground | Where |
 | --- | --- |
 | Yellow | The landing page, choosing who plays |
-| Sky, pink, deep green | Math, reading, writing |
-| Night | The goodbye, the stairs, "After ten minutes, it stops." |
+| Sky, pink, deep green | Math, reading, writing, and the friends' own pages. Sky is `/make` too |
+| Night | The goodbye, the stairs, "After ten minutes, it stops.", `/dream` |
 | The buddy's own (`BUDDY_GROUND`) | "Hi Maya!", the top of the parent page, signing in |
 | White | Reading for grown-ups: notes, settings, privacy, terms |
 
@@ -40,6 +41,7 @@ just been touched, or is right. Red deletes. A wrong answer has no colour: it sh
   canvas `beads/paint.ts`, and both use `beads/bead.svg`, so the light always comes from the top left.
 - **Small beads** make one shape together: the buddies, the pictures, the stairs. 26 across, closed up so nothing shows
   through (`as: "dot"` in `beads/paint.ts`).
+- **Nora's wool** is big beads, white until a child puts a coloured one in (`beads/wool.ts`).
 
 No bead has a hole. The first ones did, and people told us the buddies looked frightening: a dark middle looks like a
 staring eye, and even [four-year-olds are uneasy looking at clusters of holes](https://www.nature.com/articles/s41598-023-29808-1).
@@ -57,6 +59,9 @@ title for each kind of screen, and `fitTo` (`lib/fit.ts`) so a long name gets sm
 
 **Motion.** Only what answers a touch or shows how: a bead pops in, a wrong one shakes, a buddy jumps. With reduced
 motion the buddies stay still and nothing slides.
+
+**The top edge.** Opened from the home screen of an iPhone or iPad, whatever is just under the clock is blurred. `--clear`
+(`index.css`) keeps the top row out of there: use it in place of `env(safe-area-inset-top)`.
 
 ## Before it ships
 
