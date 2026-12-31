@@ -128,7 +128,7 @@ export function Habits() {
           );
         })}
       </div>
-      <p>FiveStudy Kids can tell which mistake it was, and gives a hint that&nbsp;fits.</p>
+      <p>FiveStudy Kids can tell which mistake it was, and the hint&nbsp;fits.</p>
     </section>
   );
 }
