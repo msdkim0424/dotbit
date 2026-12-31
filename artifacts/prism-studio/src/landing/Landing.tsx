@@ -74,7 +74,7 @@ function Beads() {
   return (
     <section className="k-wool">
       <h2>A bead for every&nbsp;night.</h2>
-      <p>Your child picks one after the puzzles, and Nora keeps it in her&nbsp;wool.</p>
+      <p>Your child picks one, and it stays in Nora&apos;s&nbsp;wool.</p>
       <ol>
         {NIGHTS.map((n) => (
           <li key={n}>

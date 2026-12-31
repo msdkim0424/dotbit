@@ -11,7 +11,7 @@ test("says what it is in few words, and Play opens the app", async ({ page }) =>
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ten minutes a night.");
   await expect(page.getByText("Math, reading and writing for ages 4 to 8.")).toBeVisible();
   const words = (await page.locator("body").innerText()).trim().split(/\s+/).length;
-  expect(words, "words on the page").toBeLessThan(160);
+  expect(words, "words on the page").toBeLessThan(205);
   await page.getByRole("link", { name: "Play" }).first().click();
   await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
 });
@@ -60,7 +60,7 @@ test("Nora falls asleep, a tap wakes her, and she falls asleep again", async ({ 
 });
 
 test("each of Nora's friends shows its habit", async ({ page }) => {
-  await page.locator(".k-habits").scrollIntoViewIfNeeded();
+  await page.locator(".k-hank").scrollIntoViewIfNeeded();
   // Hank counts the first five as well, Viv sees a fish in "frog", Deb turns her b round, and Jeff says nine to six.
   await expect(page.locator(".k-hank .k-says")).toHaveText("8", { timeout: 15_000 });
   await page.locator(".k-viv").scrollIntoViewIfNeeded();

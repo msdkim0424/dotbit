@@ -106,7 +106,7 @@ export function Habits() {
         <Deb />
         <Jeff />
       </div>
-      <p>FiveStudy Kids can tell which mistake it was. Your&nbsp;child gets a hint that fits, and you read about it in a&nbsp;note.</p>
+      <p>FiveStudy Kids can tell which mistake it was, and gives a hint that&nbsp;fits.</p>
     </section>
   );
 }
