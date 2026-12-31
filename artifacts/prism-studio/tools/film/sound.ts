@@ -15,7 +15,8 @@ export interface Heard {
   rate?: number;
   voice?: Float32Array;
 }
-export interface Music { kind: "lullaby" | "bounce"; from: number; to: number }
+/** With `bars`, so many bars of the lullaby fill all of it, and lead to its first bar again. */
+export interface Music { kind: "lullaby" | "bounce"; from: number; to: number; bars?: number }
 
 const TAU = Math.PI * 2;
 const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n));
@@ -173,14 +174,16 @@ const LULLABY = (
 ).split(" | ").map((bar) => bar.split(" "));
 const UNDER = ["", "c3 e4 g4", "c3 e4 g4", "a2 e4 a4", "c3 e4 g4", "g2 d4 f4", "g2 d4 f4", "g2 d4 f4", "c3 e4 g4", "f2 c4 a4", "c3 e4 g4", "f2 c4 f4", "c3 e4 g4", "f2 c4 a4", "c3 e4 g4", "g2 d4 f4", "c3 e4 g4"];
 
-function lullaby(desk: Desk, from: number, to: number) {
-  const eighth = 0.325;
-  let at = from;
-  LULLABY.forEach((bar, n) => {
+function lullaby(desk: Desk, from: number, to: number, bars?: number) {
+  const eighth = bars ? (to - from) / bars / 6 : 0.325;
+  // Round and round, the two notes before the first bar belong to the end of the last one.
+  const early = bars ? eighth * 2 : 0;
+  let at = from - early;
+  LULLABY.slice(0, bars && bars + 1).forEach((bar, n) => {
     const start = at;
     for (let i = 0; i < bar.length; i += 2) {
       // Up an octave, where music boxes play, and never quite on time.
-      if (at < to) musicBox(desk, at + 0.008 * noise(), named(bar[i]) * 2, i ? 0.86 : 1, 0.18);
+      if (at < to - early - 0.01) musicBox(desk, at + 0.008 * (bars ? Math.sin(n * 7 + i * 3) : noise()), named(bar[i]) * 2, i ? 0.86 : 1, 0.18);
       at += Number(bar[i + 1]) * eighth;
     }
     if (n) UNDER[n].split(" ").forEach((name, i) => start + i * 2 * eighth < to && musicBox(desk, start + i * 2 * eighth + 0.012, named(name) * 2, i ? 0.26 : 0.44, -0.3));
@@ -207,11 +210,25 @@ function bounce(desk: Desk, from: number, to: number) {
   }
 }
 
+/** The sound of a film that goes round: played three times, and the middle one has the first one's echo in it. */
+export function mixLoop(seconds: number, heard: Heard[], music: Music[]): [Float32Array, Float32Array] {
+  const times = [0, 1, 2].map((n) => n * seconds);
+  const all = mix(
+    seconds * 3,
+    times.flatMap((late) => heard.map((h) => ({ ...h, at: h.at + late }))),
+    times.flatMap((late) => music.map((m) => ({ ...m, from: m.from + late, to: m.to + late }))),
+  );
+  return all.map((side) => side.slice(Math.round(seconds * RATE), Math.round(seconds * 2 * RATE))) as [Float32Array, Float32Array];
+}
+
 /** The whole film's sound, left and right. */
 export function mix(seconds: number, heard: Heard[], music: Music[]): [Float32Array, Float32Array] {
   const desk = new Desk(Math.ceil(seconds * RATE));
   const tune = new Desk(desk.length);
-  for (const { kind, from, to } of music) (kind === "lullaby" ? lullaby : bounce)(tune, from, to);
+  for (const { kind, from, to, bars } of music) {
+    if (kind === "lullaby") lullaby(tune, from, to, bars);
+    else bounce(tune, from, to);
+  }
   heard.forEach((h, i) => effect(desk, h, h.name === "say" ? 0 : ((i % 3) - 1) * 0.12));
   // The tune makes way for a voice.
   const dip = new Float32Array(desk.length).fill(1);

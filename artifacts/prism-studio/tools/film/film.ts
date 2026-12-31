@@ -1,12 +1,14 @@
 // The page shoot.mjs films. It goes on a frame when it is told to.
 import { beadReady } from "../../src/beads/paint";
-import { FILMS } from "./films";
+import { DREAMS } from "./dreams";
+import * as films from "./films";
 import { Stage } from "./stage";
 
 const canvas = document.querySelector("canvas")!;
 const ctx = canvas.getContext("2d")!;
 const icon = new Image();
 icon.src = "/icon-192.png";
+const FILMS = { ...films.FILMS, ...DREAMS };
 let stage: Stage;
 let draw: () => void;
 
@@ -17,8 +19,8 @@ const film = {
     stage = new Stage(ctx, icon);
     draw = FILMS[name].play(stage);
     draw();
-    const { seconds, cover, music = [] } = FILMS[name];
-    return { seconds, cover, music };
+    const { seconds, cover, music = [], loop = false } = FILMS[name];
+    return { seconds, cover, music, loop };
   },
   next(fps: number) {
     stage.dt = 1 / fps;

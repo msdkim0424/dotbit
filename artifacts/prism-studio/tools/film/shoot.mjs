@@ -7,9 +7,10 @@ import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { createServer as createNet } from "node:net";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { mix, RATE } from "./sound.ts";
+import { mix, mixLoop, RATE } from "./sound.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const out = fileURLToPath(new URL(".out/", import.meta.url));
@@ -23,13 +24,14 @@ const option = (name) => {
   const i = args.indexOf(`--${name}`);
   return i < 0 ? undefined : Number(args.splice(i, 2)[1]);
 };
-const [look, from, to, wide, columns, port = 5198] = ["look", "from", "to", "wide", "columns", "port"].map(option);
+const [look, from, to, wide, columns] = ["look", "from", "to", "wide", "columns"].map(option);
 mkdirSync(out, { recursive: true });
 
 const { clips } = JSON.parse(readFileSync(`${root}src/session/clips.json`, "utf8"));
 /** One of the app's recorded lines, or somebody's yawn, `rate` times as fast and as high. */
 function voice({ name, line, rate = 1 }) {
-  const file = name === "yawn" ? `tools/film/yawns/${line}.mp3` : clips[`normal|${line}`] && `public/voice/${clips[`normal|${line}`]}`;
+  const clip = clips[line] ?? clips[`normal|${line}`];
+  const file = name === "yawn" ? `tools/film/yawns/${line}.mp3` : clip && `public/voice/${clip}`;
   if (!file) throw new Error(`Nobody has recorded "${line}"`);
   const { stdout, stderr } = spawnSync(ffmpeg, ["-v", "error", "-i", `${root}${file}`, "-af", `aresample=48000,asetrate=${Math.round(RATE * rate)},aresample=${RATE}`, "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 1e9 });
   if (!stdout.length) throw new Error(String(stderr));
@@ -62,14 +64,22 @@ function level(file) {
   return `loudnorm=${goal}:measured_I=${m.input_i}:measured_TP=${m.input_tp}:measured_LRA=${m.input_lra}:measured_thresh=${m.input_thresh}:offset=${m.target_offset}:linear=true,aresample=${RATE},aformat=channel_layouts=stereo`;
 }
 
+/** A port nobody has. */
+const free = () => new Promise((done) => {
+  const probe = createNet().listen(0, "127.0.0.1", () => {
+    const { port } = probe.address();
+    probe.close(() => done(port));
+  });
+});
+
 process.chdir(root);
-const server = await createServer({ root, server: { port, host: "127.0.0.1", hmr: false }, logLevel: "error" });
+const server = await createServer({ root, server: { port: await free(), strictPort: true, host: "127.0.0.1", hmr: false }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("page error:", e.message));
 page.on("console", (m) => m.type() === "error" && console.log("page:", m.text()));
-await page.goto(`http://127.0.0.1:${port}/tools/film/film.html`);
+await page.goto(`http://127.0.0.1:${server.config.server.port}/tools/film/film.html`);
 await page.waitForFunction(() => window.film);
 const names = args.length ? args : await page.evaluate(() => window.film.names);
 
@@ -80,7 +90,7 @@ for (const name of names) {
     console.log(`${name}: ${out}${name}-sheet.jpg`);
     continue;
   }
-  const { seconds, cover, music } = await page.evaluate((name) => window.film.open(name), name);
+  const { seconds, cover, music, loop } = await page.evaluate((name) => window.film.open(name), name);
   const frames = Math.round(seconds * FPS);
   const silent = `${out}${name}-silent.mp4`;
   const encode = spawn(ffmpeg, [
@@ -101,7 +111,7 @@ for (const name of names) {
 
   const heard = await page.evaluate(() => window.film.heard());
   const sound = `${out}${name}.wav`;
-  writeFileSync(sound, wav(mix(seconds, heard.map((h) => (h.name === "say" || h.name === "yawn" ? { ...h, voice: voice(h) } : h)), music)));
+  writeFileSync(sound, wav((loop ? mixLoop : mix)(seconds, heard.map((h) => (h.name === "say" || h.name === "yawn" ? { ...h, voice: voice(h) } : h)), music)));
   spawnSync(ffmpeg, ["-v", "error", "-y", "-i", silent, "-channel_layout", "stereo", "-i", sound, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", level(sound), "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-shortest", `${out}${name}.mp4`], { stdio: "inherit" });
   rmSync(silent);
   console.log(`${name}: ${out}${name}.mp4, ${seconds} seconds`);

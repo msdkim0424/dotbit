@@ -25,6 +25,8 @@ export interface Film {
   music?: Music[];
   /** The second that shows what it is, for the cover. */
   cover: number;
+  /** It goes on from its end to its start, sound and all. */
+  loop?: boolean;
   /** Gets everyone ready, and returns what draws the stage's frame. */
   play: (stage: Stage) => () => void;
 }
