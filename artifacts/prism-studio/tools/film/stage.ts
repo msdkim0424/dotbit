@@ -191,12 +191,12 @@ export class Stage {
   }
 
   /** What it is, and where. The room between 600 and 1300 is for a picture. */
-  card(from: number, color: string) {
+  card(from: number, color: string, title = ["Ten minutes", "a night."], what = "Math, reading and writing for ages 4 to 8.") {
     const { ctx, t } = this;
-    this.words(["Ten minutes", "a night."], { color, from });
+    this.words(title, { color, from });
     const p = ease(t, from + 0.4, from + 0.7);
     if (!p) return;
-    this.plain("Math, reading and writing for ages 4 to 8.", W / 2, 574, 46, color, { weight: 600, alpha: p });
+    this.plain(what, W / 2, 574, 46, color, { weight: 600, alpha: p });
     ctx.save();
     ctx.globalAlpha = p;
     ctx.font = "800 66px Gabarito";
@@ -214,15 +214,15 @@ export class Stage {
 export class Pile {
   readonly nora: Actor;
   pose!: Pose;
-  private readonly others: { species: SpeciesKey; actor: Actor }[];
+  readonly others: { species: SpeciesKey; actor: Actor }[];
   private friends: Friend[] = [];
   private bubble = 0;
   private growing = false;
   private begun = false;
 
-  constructor(private readonly s: Stage, who: SpeciesKey[], mood: Cue["mood"] = "idle") {
+  constructor(private readonly s: Stage, who: SpeciesKey[], mood: Cue["mood"] = "idle", theirs = mood) {
     this.nora = s.actor("nora", mood);
-    this.others = who.map((species) => ({ species, actor: s.actor(species, mood) }));
+    this.others = who.map((species) => ({ species, actor: s.actor(species, theirs) }));
   }
   /** `theirs` says what each friend does. Nobody there yet: null, and it drops in from above as soon as it is. */
   step(cue: Cue, theirs: (i: number) => Cue | null = () => null, fast = 1) {

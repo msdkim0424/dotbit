@@ -5,19 +5,20 @@ import * as films from "./films";
 import { lamb } from "./lamb";
 import { shoes } from "./shoes";
 import { type Film, Stage } from "./stage";
+import { YEAR } from "./year";
 
 const canvas = document.querySelector("canvas")!;
 const ctx = canvas.getContext("2d")!;
 const icon = new Image();
 icon.src = "/icon-192.png";
-const FILMS: Record<string, Film> = { ...films.FILMS, lamb, shoes, ...DREAMS };
+const FILMS: Record<string, Film> = { ...films.FILMS, lamb, shoes, ...DREAMS, ...YEAR };
 let stage: Stage;
 let draw: () => void;
 
 const film = {
   names: Object.keys(FILMS),
   async open(name: string) {
-    await Promise.all([beadReady(), icon.decode(), document.fonts.load("800 100px Gabarito"), document.fonts.load("600 40px Gabarito")]);
+    await Promise.all([beadReady(), icon.decode(), document.fonts.load("800 100px Gabarito"), document.fonts.load("600 40px Gabarito"), document.fonts.load("800 100px Gabarito", "양")]);
     stage = new Stage(ctx, icon);
     draw = FILMS[name].play(stage);
     draw();
