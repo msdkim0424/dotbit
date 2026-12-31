@@ -11,6 +11,7 @@ const night = (ago: number) => ({
   points: [
     { label: "Going well", text: "Got the hang of telling which group has more." },
     { label: "Try this tomorrow", text: "Set the table together and count the plates out loud." },
+    { label: "Nora's dream", text: "“umbrella”. In the morning, ask Maximilian-Alexander what Nora dreamed about.", dream: { text: "umbrella", picture: "☂️" } },
   ],
 });
 const FAMILY = {
@@ -50,8 +51,14 @@ for (const [path, who] of [
   ["/play", "a child"],
   ["/parent", "nobody"],
   ["/parent", "a child"],
-  ["/privacy", "nobody"],
-  ["/terms", "nobody"],
+  ["/privacy/", "nobody"],
+  ["/terms/", "nobody"],
+  ["/make/", "nobody"],
+  ["/make/#jeff", "a child"],
+  ["/hank/", "nobody"],
+  ["/viv/", "nobody"],
+  ["/deb/", "nobody"],
+  ["/jeff/", "nobody"],
 ]) {
   test(`${path} with ${who} on this device: nothing jumps, nothing is cut off, every button is big enough`, async ({ page }) => {
     await freshStart(page, who === "nobody" ? undefined : FAMILY);
@@ -75,7 +82,7 @@ test("the right ground is there before the app has loaded", async ({ page }) => 
     page.evaluate(() => [document.documentElement.style.getPropertyValue("--ground"), document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content]);
   await page.goto("/parent");
   await expect(page.getByRole("heading", { name: "Maximilian-Alexander", level: 1 })).toBeVisible();
-  for (const path of ["/", "/play", "/parent", "/privacy", "/terms"]) {
+  for (const path of ["/", "/play", "/parent", "/privacy/", "/terms/", "/make/", "/hank/", "/viv/", "/deb/", "/jeff/"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
     const loaded = await grounds();

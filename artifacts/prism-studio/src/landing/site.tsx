@@ -1,11 +1,13 @@
 // Header, footer and links shared by the landing, parent and legal pages.
 import React from "react";
 import { Wordmark } from "../components/Wordmark";
+import type { HEADS } from "../pages";
 import "./site.css";
 
 const base = import.meta.env.BASE_URL;
-/** A link inside the app that respects the deploy's base path. */
-export const href = (path: "" | "play" | "parent" | "privacy" | "terms") => `${base}${path}`;
+/** A link inside the app that respects the deploy's base path. A page to read ends in a slash, as on the host. */
+export const href = (path: "" | "play" | "parent" | keyof typeof HEADS) =>
+  base + path + (path === "" || path === "play" || path === "parent" ? "" : "/");
 
 /** The name on the left, one thing on the right. */
 export function SiteHeader({ children = <a href={href("parent")}>Parents</a> }: { children?: React.ReactNode }) {
@@ -31,6 +33,7 @@ export function SiteFooter() {
       <a href="https://fivestudy.com">Part of FiveStudy</a>
       <nav aria-label="More">
         <a href={href("parent")}>Parents</a>
+        <a href={href("make")}>Make Nora</a>
         <a href={href("privacy")}>Privacy</a>
         <a href={href("terms")}>Terms</a>
       </nav>

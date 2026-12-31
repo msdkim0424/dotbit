@@ -9,8 +9,13 @@ for (const [path, name] of [
   ["/", "landing"],
   ["/parent", "parent"],
   ["/classic", "classic"],
-  ["/privacy", "privacy"],
-  ["/terms", "terms"],
+  ["/privacy/", "privacy"],
+  ["/terms/", "terms"],
+  ["/make/", "make"],
+  ["/hank/", "hank"],
+  ["/viv/", "viv"],
+  ["/deb/", "deb"],
+  ["/jeff/", "jeff"],
   ["/no-such-page", "unknown-path"],
 ] as const) {
   test(`${path} loads without console errors`, async ({ page }, info) => {

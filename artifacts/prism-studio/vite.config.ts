@@ -4,21 +4,25 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import fs from "fs";
 import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
+import { plain } from "./src/landing/plain.ts";
+import { HEADS, pageOf, SCREENS, sitemap } from "./src/pages.ts";
 import { ear } from "./tools/ear/plugin.ts";
 
 // Production is served as static files, so each page needs its own index.html for a direct visit or reload.
-const PAGES = ["play", "parent", "privacy", "terms"];
 function pageCopies() {
   return {
     name: "dotbit-page-copies",
     apply: "build" as const,
     closeBundle() {
       const dist = path.resolve(import.meta.dirname, "dist");
-      const html = fs.readFileSync(path.join(dist, "index.html"));
-      for (const page of PAGES) {
+      const html = fs.readFileSync(path.join(dist, "index.html"), "utf8");
+      const save = (page: string, text: string) => {
         fs.mkdirSync(path.join(dist, page), { recursive: true });
-        fs.writeFileSync(path.join(dist, page, "index.html"), html);
-      }
+        fs.writeFileSync(path.join(dist, page, "index.html"), text);
+      };
+      for (const page of SCREENS) save(page, html);
+      for (const page of Object.keys(HEADS) as (keyof typeof HEADS)[]) save(page, pageOf(html, page, plain(page)));
+      fs.writeFileSync(path.join(dist, "sitemap.xml"), sitemap());
     },
   };
 }

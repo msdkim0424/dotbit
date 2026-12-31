@@ -59,6 +59,12 @@ test("Nora falls asleep, a tap wakes her, and she falls asleep again", async ({ 
   await expect(sleeping).toBeVisible({ timeout: 25_000 });
 });
 
+test("after the ten minutes Nora dreams about a word, and the note asks about the same one", async ({ page }) => {
+  await page.locator(".k-sleeper").scrollIntoViewIfNeeded();
+  await expect(page.locator(".k-note")).toContainText("“frog”. In the morning, ask Leo what Nora dreamed about.");
+  await expect(page.locator(".k-sleeper").getByRole("button", { name: "Nora dreams about: frog" })).toBeVisible({ timeout: 25_000 });
+});
+
 test("each of Nora's friends shows its habit", async ({ page }) => {
   await page.locator(".k-hank").scrollIntoViewIfNeeded();
   // Hank counts the first five as well, Viv sees a fish in "frog", Deb turns her b round, and Jeff says nine to six.

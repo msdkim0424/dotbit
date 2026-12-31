@@ -1,10 +1,12 @@
-// Saves the app icons and the picture people see when they share a link into public/. Both are drawn by the app's own
-// code: ../og/icon.ts and ../og/og.html.
+// Saves the app icons and the pictures people see when they share a link into public/. They are drawn by the app's own
+// code: ../og/icon.ts, ../og/og.html for the landing page, and for every other page its own top, laid out by
+// ../og/share.css.
 // Run: node src/landing/tools/make-icons.mjs (it needs Chrome, and the packages of e2e)
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { HEADS } from "../../pages.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const { chromium } = createRequire(new URL("../../../../../e2e/package.json", import.meta.url))("@playwright/test");
@@ -18,6 +20,7 @@ process.chdir(root);
 const server = await createServer({ root, server: { port: 5199, host: "127.0.0.1" }, logLevel: "error" });
 await server.listen();
 const browser = await chromium.launch({ channel: "chrome" });
+const look = readFileSync(new URL("../og/share.css", import.meta.url), "utf8");
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
 
 await page.goto("http://127.0.0.1:5199/src/landing/og/icon.html");
@@ -48,6 +51,16 @@ await page.evaluate(() => document.fonts.ready);
 await page.waitForSelector("canvas");
 await page.waitForTimeout(600);
 save("opengraph.png", await page.screenshot());
+
+for (const [name, { picture }] of Object.entries(HEADS)) {
+  if (!picture) continue;
+  await page.goto(`http://127.0.0.1:5199/${name}`);
+  await page.waitForSelector("h1");
+  await page.addStyleTag({ content: look });
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(600);
+  save(picture, await page.screenshot({ type: "jpeg", quality: 82 }));
+}
 
 await browser.close();
 await server.close();

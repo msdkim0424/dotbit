@@ -243,6 +243,21 @@
   font-size: clamp(27px, 2.5vw, 38px);
   line-height: 1.05;
 }
+/* It leads to the friend's own page. */
+.k-habit h3 svg {
+  display: inline;
+  width: 0.86em;
+  height: 0.86em;
+  margin-left: 0.1em;
+  vertical-align: -0.1em;
+  stroke-width: 3;
+  transition: transform 200ms ease;
+}
+@media (hover: hover) {
+  .k-habit:hover h3 svg {
+    transform: translateX(5px);
+  }
+}
 .k-hank {
   background: var(--color-sun);
 }

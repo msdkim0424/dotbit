@@ -1,0 +1,135 @@
+// The pages around the app: patterns for real beads (/make), and one for each of Nora's friends about what they always do.
+// That they load, fit and don't move is in smoke.spec.ts and rules.spec.ts.
+import type { Page } from "@playwright/test";
+import { fakeSpeech, freshStart, watchErrors } from "./helpers";
+import { expect, test } from "./fixtures";
+
+const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+
+test.beforeEach(async ({ page }) => {
+  await fakeSpeech(page);
+});
+
+// ---------------------------------------------------------------------------
+// Patterns
+// ---------------------------------------------------------------------------
+
+const beads = (page: Page, color: string) => page.locator(".m-how ul li").filter({ hasText: new RegExp(`^\\s*${color} \\d+$`) });
+
+test("a pattern for each of them, and the page can start with any", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/make/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make Nora out of beads.");
+  await expect(page).toHaveTitle(/fuse bead patterns to print/);
+  await expect(page.getByRole("heading", { name: "466 beads" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Nora on a board of 29 by 29 pegs" })).toBeVisible();
+
+  await page.getByRole("group", { name: "Pattern" }).getByRole("button", { name: "Deb" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make Deb out of beads.");
+  await expect(page.getByRole("heading", { name: "341 beads" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How to make her" })).toBeVisible();
+  // Only Nora has wool to paint.
+  await expect(page.getByRole("group", { name: "Paint her wool" })).toHaveCount(0);
+  expect(new URL(page.url()).hash).toBe("#deb");
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make Deb out of beads.");
+
+  await page.goto("/make/#hank");
+  await expect(page.getByRole("group", { name: "Pattern" }).getByRole("button", { name: "Hank" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "How to make him" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("her wool starts as the coat of the child on this device, and a finger paints it", async ({ page }) => {
+  await page.addInitScript(([day]) => {
+    const id = "11111111-1111-4111-8111-111111111111";
+    localStorage.setItem("dotbit:device:v2", JSON.stringify({
+      version: 2, clock: 1, activeId: id, children: [{ id, name: "Mina", buddy: "pip", nights: [day], wool: { [day]: 4 }, progress: {}, notes: [] }],
+    }));
+  }, [today]);
+  await page.goto("/make/");
+  // One night, one pink bead.
+  await expect(beads(page, "Pink")).toBeVisible();
+  await expect(beads(page, "Green")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Green" }).click();
+  await page.locator(".m-board").scrollIntoViewIfNeeded();
+  const box = (await page.locator(".m-board").boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.3, box.y + box.height * 0.22);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.22, { steps: 12 });
+  await page.mouse.up();
+  await expect(beads(page, "Green")).toBeVisible();
+  // A painted board still has as many beads.
+  await expect(page.getByRole("heading", { name: "466 beads" })).toBeVisible();
+  // Nothing of it goes into the child's own coat.
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("dotbit:device:v2")!).children[0].wool)).toEqual({ [today]: 4 });
+
+  await page.getByRole("button", { name: "Mix" }).click();
+  // Only the light in her eyes stays white.
+  await expect(beads(page, "White")).toHaveText(/White 2/);
+});
+
+test("the board is printed at its real size", async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __prints: number }).__prints = 0;
+    window.print = () => void (window as unknown as { __prints: number }).__prints++;
+  });
+  await page.goto("/make/");
+  await page.getByRole("button", { name: "Print" }).click();
+  expect(await page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(1);
+
+  await page.setViewportSize({ width: 794, height: 1123 });
+  await page.emulateMedia({ media: "print" });
+  // 29 pegs of 5 mm, and the line to check it with. CSS has 96 px to 25.4 mm.
+  const mm = (px: number) => (px * 25.4) / 96;
+  expect(mm((await page.locator(".m-board").boundingBox())!.width)).toBeCloseTo(145, 0);
+  expect(mm((await page.locator(".m-foot i").boundingBox())!.width)).toBeCloseTo(50, 0);
+  await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
+  await expect(page.getByText("kids.fivestudy.com")).toBeVisible();
+});
+
+// ---------------------------------------------------------------------------
+// Nora's friends
+// ---------------------------------------------------------------------------
+
+for (const { path, h1, title, wrong, right, who } of [
+  { path: "hank", h1: "Hank counts everything from one.", title: /counts everything from one/, wrong: "3", right: "8", who: "Hank" },
+  { path: "viv", h1: "Viv reads the first letter and guesses.", title: /reads the first letter/, wrong: "fish", right: "frog", who: "Viv" },
+  { path: "deb", h1: "Deb mixes up b and d.", title: /mixes up b and d/, wrong: "b", right: "d", who: "Deb" },
+  { path: "jeff", h1: "Jeff answers before he counts.", title: /guesses instead of counting/, wrong: "9", right: "6", who: "Jeff" },
+]) {
+  test(`/${path}: what helps, a puzzle that is judged like in the app, and the way on`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await freshStart(page);
+    await page.goto("/");
+    await page.locator(`.k-${path}`).click();
+    await expect(page).toHaveURL(new RegExp(`/${path}/$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
+    await expect(page).toHaveTitle(title);
+    await expect(page.locator(".f-helps li")).toHaveCount(3);
+    for (const link of await page.locator(".f-from a").all()) expect(await link.getAttribute("href")).toMatch(/^https:\/\//);
+
+    const puzzle = page.locator(".p");
+    const says = puzzle.getByRole("status");
+    const key = (name: string) => puzzle.locator(".p-keys").getByRole("button", { name, exact: true });
+    const question = await says.textContent();
+    await key(wrong).click();
+    await expect(key(wrong)).toBeDisabled();
+    await expect(says).not.toHaveText(question!);
+    // A hint, and never the answer
+    expect(await says.textContent()).not.toMatch(new RegExp(`\\b(it's|is|says) ${right}\\b`, "i"));
+    const keys = await puzzle.locator(".p-keys").innerHTML();
+    await key(right).click();
+    // Praise, and then the next one by itself.
+    await expect.poll(() => puzzle.locator(".p-keys").innerHTML(), { timeout: 8000 }).not.toBe(keys);
+    await expect(puzzle.locator(".p-keys button:disabled")).toHaveCount(0, { timeout: 8000 });
+
+    await page.getByRole("link", { name: `Make ${who} out of beads.` }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Make ${who} out of beads.`);
+    await page.goBack();
+    await page.locator(".f-try").getByRole("link", { name: "Play" }).click();
+    await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

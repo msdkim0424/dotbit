@@ -1,0 +1,78 @@
+/* The top of a page as the picture of its link, 1200 by 630. ../tools/make-icons.mjs puts this over the page itself. */
+.k .site-header {
+  padding: 40px 60px 0;
+}
+.k .site-header a:first-child > span {
+  font-size: 32px;
+}
+.k .site-header a:last-child,
+.f-text p,
+.m-tools,
+.m-top > .m-board ~ svg {
+  display: none;
+}
+.f .f-top,
+.m .m-top {
+  height: 630px;
+  min-height: 0;
+  padding: 0;
+}
+.f .f-top {
+  grid-template-columns: 640px minmax(0, 1fr);
+  column-gap: 0;
+}
+.f .f-text {
+  padding: 0 0 40px 60px;
+}
+.f h1 {
+  font-size: 100px;
+}
+.f-top .k-prop {
+  padding: 0 110px 34px 0;
+  font-size: 150px;
+}
+.f-top .k-prop .bead {
+  font-size: 62px;
+}
+.f-top .k-eight {
+  width: 330px;
+}
+.f-top .k-six {
+  width: 206px;
+}
+.f-top .k-who {
+  height: 262px;
+  margin-right: 110px;
+}
+.f-top .k-who .buddy {
+  width: 300px;
+  margin: 0 0 -22px;
+}
+.f-top .k-says {
+  top: auto;
+  right: -62px;
+  bottom: 132px;
+  width: 124px;
+  height: 104px;
+  margin: 0;
+  font-size: 62px;
+}
+.m .m-top {
+  grid-template: "head board" auto "text board" 1fr / 570px 570px;
+  gap: 0 30px;
+}
+.m .m-text {
+  align-self: center;
+  padding: 0 0 16px 60px;
+}
+.m h1 {
+  font-size: 82px;
+}
+.m-text > p {
+  font-size: 27px;
+}
+.m .m-board {
+  grid-area: board;
+  width: 570px;
+  margin: 30px 0;
+}

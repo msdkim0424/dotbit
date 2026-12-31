@@ -6,8 +6,10 @@ import "./index.css";
 //   /        landing page (parents)
 //   /play    the ten-minute nightly session (the product)
 //   /parent  parent page: the week, the notes, what the child knows, settings
-//   (the older tutor-chat app in App.tsx is not routed; see the note below)
+//   /make    Nora and her friends as patterns for real beads
+//   /hank, /viv, /deb, /jeff  what each of Nora's friends always does, and what helps a child who does it too
 //   /privacy, /terms  legal pages
+// A new page needs its words in pages.ts too, and its ground in index.html.
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const path = window.location.pathname.replace(/\/$/, "").slice(base.length) || "/";
 
@@ -16,6 +18,11 @@ const pages: Record<string, () => Promise<{ default: React.ComponentType }>> = {
   "/play": () => import("./session/TenMinutes"),
   "/parent": () => import("./parent/ParentHome"),
   // /classic (the old tutor-chat app) is off: it sends a child's name to an outside AI service, which the privacy page rules out.
+  "/make": () => import("./landing/Make"),
+  "/hank": () => import("./landing/Friend"),
+  "/viv": () => import("./landing/Friend"),
+  "/deb": () => import("./landing/Friend"),
+  "/jeff": () => import("./landing/Friend"),
   "/privacy": () => import("./landing/Privacy"),
   "/terms": () => import("./landing/Terms"),
 };

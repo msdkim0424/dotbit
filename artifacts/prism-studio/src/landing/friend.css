@@ -1,0 +1,320 @@
+/* /hank, /viv, /deb and /jeff: the friend's stripe as a page, what helps, and a puzzle */
+.f .f-top {
+  position: relative;
+  grid-template: "head" auto "text" auto "prop" auto "who" auto / minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+}
+.f .site-header {
+  grid-area: head;
+}
+.f-text {
+  grid-area: text;
+  padding: 10px var(--pad) 0;
+}
+.f h1 {
+  font-size: clamp(46px, 12.5vw, 112px);
+}
+.f-text p {
+  max-width: 27em;
+  margin-top: 0.8em;
+  font-size: clamp(20px, 1.9vw, 25px);
+  font-weight: 600;
+  line-height: 1.36;
+}
+.f-top .k-prop {
+  grid-area: prop;
+  height: 172px;
+  font-size: 104px;
+}
+.f-top .k-prop .bead {
+  font-size: 44px;
+}
+.f-top .k-eight {
+  width: 260px;
+}
+.f-top .k-six {
+  width: 156px;
+}
+.f-top .k-who {
+  height: 230px;
+}
+.f-top .k-who .buddy {
+  width: 230px;
+}
+.f-top .k-says {
+  margin-bottom: 96px;
+}
+@media (min-width: 900px) {
+  .f .f-top {
+    grid-template: "head head" auto "text prop" 1fr "text who" auto / minmax(0, 1.25fr) minmax(0, 1fr);
+    column-gap: 4vw;
+    min-height: min(100svh, 860px);
+  }
+  .f-text {
+    align-self: center;
+    padding: 0 0 7svh var(--pad);
+  }
+  .f h1 {
+    font-size: clamp(64px, 7.2vw, 116px);
+  }
+  .f-top .k-prop {
+    align-self: end;
+    height: auto;
+    padding: 0 var(--pad) 28px 0;
+    font-size: clamp(110px, 12vw, 190px);
+  }
+  .f-top .k-prop .bead {
+    font-size: clamp(48px, 4.6vw, 70px);
+  }
+  .f-top .k-eight {
+    box-sizing: content-box;
+    width: clamp(260px, 25vw, 380px);
+  }
+  .f-top .k-six {
+    box-sizing: content-box;
+    width: clamp(170px, 15.6vw, 236px);
+  }
+  .f-top .k-who {
+    height: clamp(240px, 26vw, 400px);
+    margin-right: var(--pad);
+  }
+  .f-top .k-who .buddy {
+    width: clamp(240px, 26vw, 400px);
+    margin: 0 6% -22px 0;
+  }
+  .f-top .k-says {
+    right: 4%;
+    margin: 0;
+  }
+}
+
+/* What helps */
+.f-helps {
+  padding: clamp(48px, 6vw, 96px) var(--pad);
+}
+.f-helps h2,
+.f-try h2 {
+  font-size: clamp(40px, 5.4vw, 76px);
+}
+.f-helps ol {
+  display: grid;
+  gap: 30px 4vw;
+  margin-top: clamp(24px, 3vw, 44px);
+}
+.f-helps h3 {
+  font-size: clamp(24px, 2vw, 28px);
+}
+.f-helps li p {
+  max-width: 28em;
+  margin-top: 8px;
+  font-size: clamp(18px, 1.5vw, 20px);
+  line-height: 1.45;
+}
+.f-ask {
+  max-width: 32em;
+  margin-top: clamp(30px, 3.6vw, 52px);
+  font-size: clamp(20px, 1.9vw, 24px);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.f-from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 22px;
+  margin-top: clamp(18px, 2vw, 28px);
+  color: var(--color-ink-2);
+  font-size: 16px;
+}
+.f-from a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgb(27 28 33 / 0.28);
+}
+@media (min-width: 900px) {
+  .f-helps ol {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* A puzzle, on the ground it has in the app: a light one, also on Jeff's green page */
+.f-try {
+  --act: var(--color-ink);
+  --on-act: #fff;
+  padding: clamp(44px, 5.4vw, 88px) var(--pad) clamp(48px, 6vw, 96px);
+  background: var(--color-sky);
+}
+.f-try[data-of="viv"],
+.f-try[data-of="deb"] {
+  background: var(--color-pink);
+}
+/* Nora asks and helps in the same bubble, as in the app. Its height is kept, so nothing moves when she speaks. */
+.p {
+  display: grid;
+  grid-template: "nora says" auto "show show" auto "keys keys" auto / 112px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 18px;
+  margin-top: 22px;
+}
+.p > .buddy {
+  grid-area: nora;
+  width: 112px;
+}
+.p-says {
+  position: relative;
+  display: grid;
+  grid-area: says;
+  align-items: center;
+  min-height: 128px;
+  padding: 14px 18px;
+  border-radius: 26px;
+  background: #fff;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.28;
+}
+.p-says::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 4px);
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: inherit;
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+.p-show {
+  display: flex;
+  grid-area: show;
+  align-items: center;
+  gap: 22px;
+  height: 200px;
+  font-size: 58px;
+}
+.p-show b {
+  font-size: clamp(96px, 8.4vw, 128px);
+  font-weight: 800;
+  line-height: 1;
+}
+.p-show .p-picture {
+  width: 180px;
+  height: 180px;
+}
+.p-show .cup {
+  flex: none;
+  width: 2.5em;
+  height: 2.3em;
+  fill: var(--color-coral);
+  overflow: visible;
+}
+.p-show .cup text {
+  fill: var(--color-ink);
+  font-size: 40px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+.p-beads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  max-width: 270px;
+}
+.p-show .cup + .p-beads {
+  max-width: 130px;
+}
+.p-beads .bead {
+  background-color: var(--color-coral);
+  transition: background-color 160ms ease;
+}
+.p-beads .bead[aria-pressed="true"] {
+  background-color: var(--color-sun);
+}
+.p-keys {
+  display: flex;
+  grid-area: keys;
+  gap: 12px;
+}
+.p-keys .key {
+  width: clamp(88px, 7.4vw, 104px);
+  height: clamp(88px, 7.4vw, 104px);
+  padding: 8px;
+  border-radius: 24px;
+  font-size: clamp(42px, 3.6vw, 52px);
+}
+.p-keys .p-picture {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+@media (min-width: 760px) {
+  .p {
+    grid-template: "nora says" auto "nora show" auto "nora keys" auto / clamp(220px, 25vw, 340px) minmax(0, 1fr);
+    column-gap: 4vw;
+  }
+  .p > .buddy {
+    align-self: end;
+    width: 100%;
+  }
+  .p-says {
+    max-width: 25em;
+    min-height: 104px;
+    padding: 18px 26px;
+    font-size: clamp(21px, 1.9vw, 25px);
+  }
+  .p-show .cup + .p-beads {
+    max-width: 340px;
+  }
+}
+.f-play {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+  margin-top: 34px;
+}
+.f-play p {
+  max-width: 24em;
+  font-size: clamp(21px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+@media (min-width: 900px) {
+  .f-play {
+    margin-top: 56px;
+  }
+}
+
+/* The other three */
+.f-others {
+  position: relative;
+  padding: clamp(24px, 3vw, 44px) var(--pad) calc(var(--hill) + 40px);
+}
+.f-others a {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 0;
+  font-size: clamp(21px, 2.2vw, 30px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.f-others a + a {
+  border-top: 2px solid var(--color-line);
+}
+.f-others canvas {
+  flex: none;
+  width: clamp(74px, 7vw, 104px);
+}
+.f-others svg:not(.hill) {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+}
+.f-others .hill {
+  fill: var(--color-green);
+}

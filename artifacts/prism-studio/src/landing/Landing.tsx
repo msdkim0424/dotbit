@@ -4,11 +4,11 @@ import { BeadBuddy } from "../beads/BeadBuddy";
 import { BeadString } from "../beads/BeadString";
 import { EVERYONE } from "../beads/buddy";
 import type { Who } from "../beads/cast";
-import { LiveBuddy } from "../beads/LiveBuddy";
 import { AWAKE } from "../beads/pose";
 import { FULL, WOOL_COLORS } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { Points } from "../components/Points";
+import { DreamingNora } from "../session/DreamingNora";
 import { SESSION_PLAN } from "../session/engine";
 import type { ParentNote } from "../session/lines";
 import { CountToy } from "./CountToy";
@@ -20,12 +20,14 @@ import { WriteToy } from "./WriteToy";
 import "./landing.css";
 
 // Lines the app really writes (session/lines.ts). The name is made up.
+const DREAM = { text: "frog", picture: "🐸" };
 const NOTE: ParentNote = {
-  headline: "Noor played for 9 minutes and tried 12 puzzles.",
+  headline: "Leo played for 9 minutes and tried 12 puzzles.",
   points: [
-    { label: "Going well", text: "Already adds on from a number instead of counting everything from one." },
-    { label: "Still tricky", text: "Noor sometimes misses one when counting a scattered group." },
-    { label: "Try this tomorrow", text: "Scatter six coins and count them by sliding each one to the side." },
+    { label: "Going well", text: "Worked well on finding rhyming words." },
+    { label: "Still tricky", text: "Leo lands close when adding, usually one away." },
+    { label: "Try this tomorrow", text: "Set the table together and count the plates out loud." },
+    { label: "Nora's dream", text: "“frog”. In the morning, ask Leo what Nora dreamed about.", dream: DREAM },
   ],
 };
 
@@ -57,7 +59,7 @@ function Night() {
         </figure>
       </div>
       <div className="k-sleeper">
-        <LiveBuddy who="nora" wool={WOOL} tired={0.8} mood={seen ? "asleep" : "idle"}
+        <DreamingNora dream={DREAM} wool={WOOL} tired={0.8} mood={seen ? "asleep" : "idle"}
           friends={EVERYONE.map((species) => ({ species, mood: seen ? "asleep" : "idle" }))} />
       </div>
       <Hill side />

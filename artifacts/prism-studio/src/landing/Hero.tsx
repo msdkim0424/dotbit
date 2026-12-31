@@ -8,7 +8,7 @@ import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
 import { AWAKE } from "../beads/pose";
 import { WOOL_COLORS } from "../beads/wool";
 import { Hill } from "../components/Hill";
-import { playPop } from "../lib/sfx";
+import { playWoken } from "../lib/sfx";
 import { PlayLink, SiteHeader } from "./site";
 
 /** Her wool after a week or so. */
@@ -61,7 +61,7 @@ export function Hero() {
   }
   function tap() {
     if (!poured) return;
-    if (mood === "asleep") playPop();
+    if (mood === "asleep") playWoken();
     // Asleep, she wakes with a start of her own.
     setMood(mood === "asleep" ? "idle" : "celebrating");
     setTaps(taps + 1);
