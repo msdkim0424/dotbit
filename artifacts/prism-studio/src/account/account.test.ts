@@ -16,7 +16,7 @@ const skill = (days: [number, boolean][], step = -1, level = 1): SkillState => (
 });
 const note = (at: string, headline = "Counted to 7.", day = 20811): SavedNote => ({ headline, points: [{ label: "Good", text: "x" }], day, at });
 const kid = (over: Partial<StoredChild> = {}): StoredChild => ({
-  id: "k1", name: "Mina", buddy: "mochi", progress: {}, nights: [], notes: [], revs: {}, profileRev: 0, ...over,
+  id: "k1", name: "Mina", buddy: "mochi", progress: {}, nights: [], wool: {}, notes: [], revs: {}, profileRev: 0, ...over,
 });
 const withKids = (...children: StoredChild[]) => ({ ...emptyDevice(), activeId: children[0]?.id ?? null, children });
 
@@ -40,7 +40,7 @@ test("a one-child save from before accounts becomes the first child, with nothin
   assert.deepEqual(c.nights, [20800, 20801]);
   assert.equal(c.notes.length, 1);
   assert.equal(d.activeId, c.id);
-  assert.deepEqual(viewOf(d), { child: { name: "Mina", buddy: "lumi" }, progress: v1.progress, nights: [20800, 20801], notes: v1.notes });
+  assert.deepEqual(viewOf(d), { child: { name: "Mina", buddy: "lumi" }, progress: v1.progress, nights: [20800, 20801], wool: {}, notes: v1.notes });
 });
 
 test("regression #12: the same old save read twice gives the same child id", () => {
@@ -134,7 +134,7 @@ test("removals bump the epoch so a running sync gives way; a wipe keeps parked f
   assert.deepEqual([w.children, w.deletedIds, w.wipePending, w.epoch], [[], [], true, 2]);
   assert.deepEqual(Object.keys(w.parked), ["Q"]);
   // The old one-child API: a save with no child removes the active child.
-  const e = applyView(addChildIn(emptyDevice(), { name: "Leo", buddy: "pip" }, "leo"), { child: null, progress: {}, nights: [], notes: [] });
+  const e = applyView(addChildIn(emptyDevice(), { name: "Leo", buddy: "pip" }, "leo"), { child: null, progress: {}, nights: [], wool: {}, notes: [] });
   assert.deepEqual(e.children, []);
 });
 

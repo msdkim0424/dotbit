@@ -70,10 +70,10 @@ test("a child added on one device appears on the other; removed on one, removed 
   const server = new FakeServer();
   const ipad = new FakeStorage();
   const phone = new FakeStorage();
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], wool: {}, notes: [] }));
   await sync(ipad, server, "P");
   await sync(phone, server, "P");
-  on(phone, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [], notes: [], revs: {}, profileRev: 1 }] }));
+  on(phone, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [], wool: {}, notes: [], revs: {}, profileRev: 1 }] }));
   await sync(phone, server, "P");
   await sync(ipad, server, "P");
   assert.deepEqual(on(ipad, () => loadDevice().children.map((c) => c.name)).sort(), ["Leo", "Mina"]);
@@ -89,13 +89,13 @@ test("a child added on one device appears on the other; removed on one, removed 
 test("regression #2: another parent signing in keeps the first parent's unsynced work and sends it later", async () => {
   const server = new FakeServer();
   const ipad = new FakeStorage();
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], wool: {}, notes: [] }));
   await sync(ipad, server, "P");
   const mina = on(ipad, () => loadDevice().children[0].id);
 
   // P signs out. Mina plays two more nights; a cousin is added. None of it has reached P's account.
   on(ipad, () => updateChild(mina, (c) => ({ nights: [...c.nights, 20801, 20802], notes: [note(20802, "2026-12-24T20:00:00Z")] })));
-  on(ipad, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [20802], notes: [], revs: {}, profileRev: 1 }] }));
+  on(ipad, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [20802], wool: {}, notes: [], revs: {}, profileRev: 1 }] }));
 
   // Q signs in: Q sees Q's own (empty) family; P's is set aside, not thrown away.
   await sync(ipad, server, "Q");
@@ -115,7 +115,7 @@ test("regression #2: another parent signing in keeps the first parent's unsynced
 test("regression #6: a removal waiting to be sent survives another parent signing in", async () => {
   const server = new FakeServer();
   const ipad = new FakeStorage();
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], wool: {}, notes: [] }));
   await sync(ipad, server, "P");
   // P removes Mina while offline: the removal waits.
   on(ipad, () => deleteLocalChild(loadDevice().children[0].id));
@@ -132,7 +132,7 @@ test("regression #5: an answer saved while a sync is running is not undone by th
   const full = (ok: boolean, step: number) => ({
     recent: Array.from({ length: 10 }, (_, i) => ({ day: 20812, ok: i === 9 ? ok : true, finding: "knew-it" })), level: 3, step, due: null,
   });
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: { count: full(true, 0) }, nights: [], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: { count: full(true, 0) }, nights: [], wool: {}, notes: [] }));
   await sync(ipad, server, "P");
   const id = on(ipad, () => loadDevice().children[0].id);
   // The child slips while the next sync is waiting on the network.
@@ -149,8 +149,8 @@ test("regression #3: a child removed on another device mid-session gets none of 
   const ipad = new FakeStorage();
   const phone = new FakeStorage();
   on(ipad, () => {
-    save({ child: { name: "Ana", buddy: "pip" }, progress: {}, nights: [], notes: [] });
-    saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "ben", name: "Ben", buddy: "bibo", progress: {}, nights: [20800], notes: [], revs: {}, profileRev: 1 }] });
+    save({ child: { name: "Ana", buddy: "pip" }, progress: {}, nights: [], wool: {}, notes: [] });
+    saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "ben", name: "Ben", buddy: "bibo", progress: {}, nights: [20800], wool: {}, notes: [], revs: {}, profileRev: 1 }] });
   });
   const ana = on(ipad, () => loadDevice().activeId!);
   await sync(ipad, server, "P");
@@ -169,9 +169,9 @@ test("regression #3: a child removed on another device mid-session gets none of 
 test("regression #4: a removal on this device stops a running sync before it pushes or saves", async () => {
   const server = new FakeServer();
   const ipad = new FakeStorage();
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], wool: {}, notes: [] }));
   await sync(ipad, server, "P");
-  on(ipad, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [], notes: [], revs: {}, profileRev: 1 }] }));
+  on(ipad, () => saveDevice({ ...loadDevice(), children: [...loadDevice().children, { id: "leo", name: "Leo", buddy: "bibo", progress: {}, nights: [], wool: {}, notes: [], revs: {}, profileRev: 1 }] }));
   // While this pass pulls, the parent removes Leo (who isn't in the account yet).
   server.hooks["select:children"] = () => on(ipad, () => deleteLocalChild("leo"));
   await assert.rejects(onDevice(ipad, () => syncOnce(as(server, "P"))), SyncRestart);
@@ -186,7 +186,7 @@ test("regression #8: two devices pushing different skills at once keep both in t
   const server = new FakeServer();
   const ipad = new FakeStorage();
   const phone = new FakeStorage();
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], wool: {}, notes: [] }));
   await sync(ipad, server, "P");
   await sync(phone, server, "P");
   const id = on(ipad, () => loadDevice().children[0].id);
@@ -214,7 +214,7 @@ test("regression #9: a device with a fast clock doesn't win every later edit", a
   const server = new FakeServer();
   const ipad = new FakeStorage();
   const phone = new FakeStorage();
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [], wool: {}, notes: [] }));
   await sync(ipad, server, "P");
   await sync(phone, server, "P");
   const id = on(ipad, () => loadDevice().children[0].id);
@@ -247,6 +247,26 @@ test("regression #10: the same child on two devices from before accounts becomes
   assert.deepEqual(on(phone, () => load().nights), [20800, 20801, 20802]);
 });
 
+test("the bead picked for a night follows the child, and the first one picked stays", async () => {
+  const server = new FakeServer();
+  const ipad = new FakeStorage();
+  const phone = new FakeStorage();
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], wool: {}, notes: [] }));
+  // The night is saved, and sent, before its bead is picked.
+  await sync(ipad, server, "P");
+  const mina = on(ipad, () => loadDevice().children[0].id);
+  on(ipad, () => updateChild(mina, () => ({ wool: { 20800: 3 } })));
+  await sync(ipad, server, "P");
+  assert.equal(server.tables.child_nights[0].bead, 3);
+  await sync(phone, server, "P");
+  assert.deepEqual(on(phone, () => load().wool), { 20800: 3 });
+  // Another colour for the same night, here or on another device, changes nothing.
+  on(phone, () => updateChild(mina, () => ({ wool: { 20800: 1, 20801: 0 }, nights: [20800, 20801] })));
+  await sync(phone, server, "P");
+  await sync(ipad, server, "P");
+  for (const device of [ipad, phone]) assert.deepEqual(on(device, () => load().wool), { 20800: 3, 20801: 0 });
+});
+
 test("regression #11: one row the account refuses doesn't stop the rest from syncing", async () => {
   const server = new FakeServer();
   const ipad = new FakeStorage();
@@ -266,8 +286,8 @@ test("an 11th child the account refuses stays on the device and is never taken f
   const server = new FakeServer();
   const ipad = new FakeStorage();
   on(ipad, () => {
-    save({ child: { name: "Kid 0", buddy: "pip" }, progress: {}, nights: [], notes: [] });
-    const extra = Array.from({ length: 10 }, (_, i) => ({ id: `k${i + 1}`, name: `Kid ${i + 1}`, buddy: "pip" as const, progress: {}, nights: [], notes: [], revs: {}, profileRev: 1 }));
+    save({ child: { name: "Kid 0", buddy: "pip" }, progress: {}, nights: [], wool: {}, notes: [] });
+    const extra = Array.from({ length: 10 }, (_, i) => ({ id: `k${i + 1}`, name: `Kid ${i + 1}`, buddy: "pip" as const, progress: {}, nights: [], wool: {}, notes: [], revs: {}, profileRev: 1 }));
     saveDevice({ ...loadDevice(), children: [...loadDevice().children, ...extra] });
   });
   await sync(ipad, server, "P");
@@ -293,7 +313,7 @@ test("regression #12: a device that can't save anything sends nothing", async ()
 test("signed out, a sync does nothing at all", async () => {
   const server = new FakeServer();
   const ipad = new FakeStorage();
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], wool: {}, notes: [] }));
   const before = ipad.getItem("dotbit:device:v2");
   await sync(ipad, server, null);
   assert.equal(ipad.getItem("dotbit:device:v2"), before);
@@ -303,7 +323,7 @@ test("signed out, a sync does nothing at all", async () => {
 test("a removal stays removed: removeChild then sync deletes it from the account", async () => {
   const server = new FakeServer();
   const ipad = new FakeStorage();
-  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], notes: [] }));
+  on(ipad, () => save({ child: { name: "Mina", buddy: "pip" }, progress: {}, nights: [20800], wool: {}, notes: [] }));
   await sync(ipad, server, "P");
   on(ipad, () => saveDevice(removeChild(loadDevice(), loadDevice().children[0].id)));
   await sync(ipad, server, "P");

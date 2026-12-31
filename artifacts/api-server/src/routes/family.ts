@@ -4,7 +4,7 @@
 // POST /api/family/children            { rows: [{ id, name, buddy, profile_rev }] }  add or change
 // POST /api/family/children/delete     { ids: [...] }
 // POST /api/family/progress            { child_id, progress, revs }  merged skill by skill, larger stamp wins
-// POST /api/family/nights              { rows: [{ child_id, day }] }  already-known nights are skipped
+// POST /api/family/nights              { rows: [{ child_id, day, bead? }] }  a known night only gets a bead it didn't have
 // POST /api/family/notes               { rows: [{ child_id, day, ended_at, headline, points }] }  same
 // POST /api/family/wipe                deletes every child and everything about them
 //
@@ -31,7 +31,7 @@ const childRow = z.object({
   buddy: z.enum(["pip", "mochi", "bibo", "lumi"]),
   profile_rev: z.union([z.number(), z.string()]).transform(Number).pipe(z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)),
 });
-const nightRow = z.object({ child_id: uuid, day });
+const nightRow = z.object({ child_id: uuid, day, bead: z.number().int().min(0).max(4).nullish() });
 const noteRow = z.object({
   child_id: uuid,
   day,
@@ -94,7 +94,7 @@ router.get("/family", async (req, res, next) => {
     const [kids, progress, nights, noteRows] = await Promise.all([
       query(`select id, name, buddy, profile_rev from children where parent_id = $1`, [parentId]),
       query(`select child_id, progress, revs from child_progress where parent_id = $1`, [parentId]),
-      query(`select child_id, day from child_nights where parent_id = $1 and day >= $2`, [parentId, since]),
+      query(`select child_id, day, bead from child_nights where parent_id = $1 and day >= $2`, [parentId, since]),
       query(
         `select child_id, day, ended_at, headline, points from child_notes where parent_id = $1
           order by ended_at desc limit $2`,
@@ -202,10 +202,13 @@ router.post("/family/nights", async (req, res, next) => {
       await ownChildren(c, parentId, rows.map((r) => r.child_id));
       if (!rows.length) return;
       await c.query(
-        `insert into child_nights (child_id, parent_id, day)
-           select x.child_id, $1, x.day from unnest($2::uuid[], $3::int[]) as x(child_id, day)
-         on conflict (child_id, day) do nothing`,
-        [parentId, rows.map((r) => r.child_id), rows.map((r) => r.day)],
+        // The same night twice in one request would stop the whole insert, so each is taken once.
+        `insert into child_nights (child_id, parent_id, day, bead)
+           select x.child_id, $1, x.day, max(x.bead) from unnest($2::uuid[], $3::int[], $4::smallint[]) as x(child_id, day, bead)
+            group by x.child_id, x.day
+         on conflict (child_id, day) do update set bead = excluded.bead
+           where child_nights.bead is null and excluded.bead is not null`,
+        [parentId, rows.map((r) => r.child_id), rows.map((r) => r.day), rows.map((r) => r.bead ?? null)],
       );
     });
     res.json({ ok: true });

@@ -2,8 +2,9 @@
 // stairs with a number on each. The right one holds. The wrong one falls apart, and that ends the climb.
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
-import { buddyBeads, isCalm, SNUG } from "../beads/buddy";
+import { buddyBeads, isCalm } from "../beads/buddy";
 import { paintBeads, type Spot } from "../beads/paint";
+import { AWAKE, SNUG } from "../beads/pose";
 import { climbDirections, createStairsQuestion, stairsLevel, type StairSide, type StairsQuestion } from "../lib/numberStairs";
 import { playGentleBoop, playHatchChime, playSuccessFanfare, playTapSound } from "../lib/sfx";
 import type { SpeciesKey } from "../lib/types";
@@ -145,8 +146,11 @@ function paint(ctx: CanvasRenderingContext2D, w: number, h: number, scale: numbe
   if (!(calm && move && !move.right)) {
     const feet = -(level + (move ? hop : 0)) * RISE - Math.sin(Math.PI * hop) * (calm ? 0 : 4) + drop - (cheering && beat % 4 < 2 ? 1 : 0);
     const left = (lane + step) * LANE - 6.5;
-    const face = { shut: beat % 26 === 25, joy: cheering, talk: (cheering || falling) && beat % 2 === 0, look: { x: move ? to(move.side) : beat % 20 < 10 ? -1 : 1, y: -1 }, over: falling };
-    buddy.push(...buddyBeads(species, x(left), y(feet - 11), 13 * bead, face));
+    const pose = {
+      ...AWAKE, lid: beat % 26 === 25 ? 1 : 0, joy: cheering, talk: (cheering || falling) && beat % 2 === 0 ? 1 : 0,
+      lookX: move ? to(move.side) : beat % 20 < 10 ? -1 : 1, lookY: -1, over: falling,
+    };
+    buddy.push(...buddyBeads(species, x(left), y(feet - 11), 13 * bead, pose));
   }
   if (cheering) {
     const t = now - cheered;

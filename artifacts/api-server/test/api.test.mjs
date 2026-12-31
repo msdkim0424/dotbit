@@ -208,7 +208,10 @@ test("the sync round trip: children, a stamped rename, progress merged skill by 
   await b("POST", "/family/progress", { child_id: ids.mina, progress: { count: { level: 1 }, sounds: { level: 2 } }, revs: { count: 4, sounds: 4 } });
   await b("POST", "/family/progress", { child_id: ids.mina, progress: { count: { level: 0 }, sounds: { level: 3 } }, revs: { count: 2, sounds: 7 } });
   await b("POST", "/family/nights", { rows: [{ child_id: ids.mina, day: 20800 }, { child_id: ids.mina, day: 20801 }] });
-  await b("POST", "/family/nights", { rows: [{ child_id: ids.mina, day: 20800 }] });
+  // A bead picked later goes to its night once; the night isn't added again.
+  await b("POST", "/family/nights", { rows: [{ child_id: ids.mina, day: 20801, bead: 4 }] });
+  await b("POST", "/family/nights", { rows: [{ child_id: ids.mina, day: 20801, bead: 1 }, { child_id: ids.mina, day: 20800, bead: null }] });
+  assert.equal((await b("POST", "/family/nights", { rows: [{ child_id: ids.mina, day: 20801, bead: 5 }] })).status, 422);
   const note = { child_id: ids.mina, day: 20800, ended_at: "2026-12-12T19:00:00.000Z", headline: "Good night", points: [{ label: "a", text: "b" }] };
   await b("POST", "/family/notes", { rows: [note] });
   await b("POST", "/family/notes", { rows: [{ ...note, headline: "Changed" }] });
@@ -216,7 +219,7 @@ test("the sync round trip: children, a stamped rename, progress merged skill by 
   f = (await b("GET", "/family?since=20801&notes=10")).body;
   assert.deepEqual(f.children[0], { id: ids.mina, name: "Mina B", buddy: "mochi", profile_rev: 9 });
   assert.deepEqual(f.progress, [{ child_id: ids.mina, progress: { count: { level: 1 }, sounds: { level: 3 } }, revs: { count: 4, sounds: 7 } }]);
-  assert.deepEqual(f.nights, [{ child_id: ids.mina, day: 20801 }], "since= trims old nights");
+  assert.deepEqual(f.nights, [{ child_id: ids.mina, day: 20801, bead: 4 }], "since= trims old nights");
   assert.deepEqual(f.notes.map((n) => [n.headline, n.ended_at]), [["Good night", note.ended_at]]);
   const { rows } = await db.query(`select parent_id from child_nights`);
   assert.equal(rows.every((r) => r.parent_id === id), true);

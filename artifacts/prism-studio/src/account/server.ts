@@ -22,7 +22,8 @@ export type Result<T = null> = { data: T; error: null } | { data: null; error: S
 
 export interface ChildRow { id: string; name: string; buddy: string; profile_rev: number | string }
 export interface ProgressRow { child_id: string; progress: Progress; revs: Revs }
-export interface NightRow { child_id: string; day: number }
+/** `bead` is the one the child picked for Nora's wool that night, if any (session/store.ts). */
+export interface NightRow { child_id: string; day: number; bead?: number | null }
 export interface NoteRow { child_id: string; day: number; ended_at: string; headline: string; points: SavedNote["points"] }
 export interface Family { children: ChildRow[]; progress: ProgressRow[]; nights: NightRow[]; notes: NoteRow[] }
 

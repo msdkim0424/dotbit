@@ -55,3 +55,6 @@ Thumbs.db
 .local/
 .env.local
 **/.env.local
+
+# Scratch pictures from the drawing boards (tools/studio)
+artifacts/prism-studio/tools/studio/.scratch/

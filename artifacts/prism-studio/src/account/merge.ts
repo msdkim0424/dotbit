@@ -1,6 +1,6 @@
 // How two copies of a child (this device and the parent's account) become one.
 // Pure, so it can be tested. The rules:
-//   - Nights and notes are only ever added: the union of both sides, nothing dropped.
+//   - Nights, their beads and notes are only ever added: the union of both sides, nothing dropped.
 //   - Each skill keeps the copy with the larger stamp (store.ts: stamps only move forward,
 //     so the later answer wins whatever the device clocks say).
 //   - Name and buddy: the larger profile stamp wins.
@@ -98,6 +98,8 @@ export function mergeChild(local: StoredChild, remote: StoredChild, stamp?: () =
     progress,
     revs,
     nights: mergeNights(local.nights, remote.nights),
+    // A bead picked for the same night on two devices: the account's stays.
+    wool: { ...local.wool, ...remote.wool },
     notes: mergeNotes(local.notes, remote.notes),
     ...(local.synced || remote.synced ? { synced: true } : {}),
   };

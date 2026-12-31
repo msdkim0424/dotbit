@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import { SNUG } from "../beads/buddy";
 import { beadReady, paintBeads, type Spot } from "../beads/paint";
+import { SNUG } from "../beads/pose";
 
 /** Beads across a picture, as many as across a buddy. Fewer and a pig stops looking like a pig; more and they are too small to see. */
 const BEADS = 26;

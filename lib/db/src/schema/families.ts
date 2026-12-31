@@ -1,9 +1,9 @@
 // FiveStudy Kids families: a parent (signed in by an emailed link) and their children's nightly progress.
 //
 // What we keep about a child, and nothing more (COPPA: the least we can): a first name or nickname,
-// the buddy they picked, what the tutor has learned about their skills, which nights they played, and
-// the short notes written for the parent. No birth dates, photos, voice, location or contact details.
-// No child signs in.
+// the friend they picked, what the tutor has learned about their skills, which nights they played (with the
+// colour of the bead they gave Nora), and the short notes written for the parent. No birth dates, photos,
+// voice, location or contact details. No child signs in.
 //
 // Every child row carries parent_id, and the composite foreign keys make sure a child's rows always
 // belong to that child's parent. The API server (artifacts/api-server/src/routes/family.ts) only ever
@@ -14,7 +14,7 @@
 // copy can't undo a newer change.
 import { sql } from "drizzle-orm";
 import {
-  bigint, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, text, timestamp, unique, uuid,
+  bigint, check, foreignKey, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, unique, uuid,
 } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -109,6 +109,8 @@ export const childNightsTable = pgTable(
     parentId: uuid("parent_id").notNull(),
     // Whole local days since 1970 (engine.ts dayNumber).
     day: integer("day").notNull(),
+    // The bead the child picked for Nora's wool that night: its place in the app's list of five.
+    bead: smallint("bead"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -116,6 +118,7 @@ export const childNightsTable = pgTable(
     childOf(t, "child_nights_child_fk"),
     index("child_nights_parent_idx").on(t.parentId),
     check("child_nights_day_check", sql`${t.day} between 1 and 99999`),
+    check("child_nights_bead_check", sql`${t.bead} between 0 and 4`),
   ],
 );
 

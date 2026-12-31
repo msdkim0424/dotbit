@@ -213,10 +213,10 @@ export async function deleteChild(id: string): Promise<void> {
   if (signedIn()) await runSync();
 }
 
-export async function loadChildData(id: string, opts: ReadOptions = {}): Promise<{ progress: Progress; nights: number[]; notes: SavedNote[] }> {
+export async function loadChildData(id: string, opts: ReadOptions = {}): Promise<Pick<StoredChild, "progress" | "nights" | "wool" | "notes">> {
   await fresh(opts);
   const c = loadDevice().children.find((x) => x.id === id);
-  return c ? { progress: c.progress, nights: c.nights, notes: c.notes } : { progress: {}, nights: [], notes: [] };
+  return c ? { progress: c.progress, nights: c.nights, wool: c.wool, notes: c.notes } : { progress: {}, nights: [], wool: {}, notes: [] };
 }
 
 /** Pushes this device's saves and pulls the account's. Does nothing when signed out. Throws if the account can't be reached. */

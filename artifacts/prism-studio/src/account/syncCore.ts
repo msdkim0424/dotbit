@@ -12,7 +12,7 @@ import type { SpeciesKey } from "../lib/types";
 import type { AccountServer, ChildRow, NightRow, NoteRow, ProgressRow, Result } from "./server.ts";
 import type { Progress } from "../session/engine.ts";
 import {
-  canPersist, loadDevice, nextRev, notesOf, progressOf, revsOf, saveDevice,
+  canPersist, loadDevice, nextRev, notesOf, progressOf, revsOf, saveDevice, woolOf,
   type Device, type ParkedFamily, type Revs, type SavedNote, type StoredChild,
 } from "../session/store.ts";
 import { mergeChildren, noteKey } from "./merge.ts";
@@ -202,8 +202,12 @@ async function push(
   }
 
   const nightRows = merged.filter(ok).flatMap((c) => {
-    const have = new Set(remoteById.get(c.id)?.nights ?? []);
-    return c.nights.filter((d) => !have.has(d)).map((day): NightRow => ({ child_id: c.id, day }));
+    const have = remoteById.get(c.id);
+    const nights = new Set(have?.nights);
+    // A night the account doesn't have, or one whose bead was picked after it was sent.
+    return c.nights
+      .filter((d) => !nights.has(d) || (c.wool[d] !== undefined && have?.wool[d] === undefined))
+      .map((day): NightRow => ({ child_id: c.id, day, bead: c.wool[day] ?? null }));
   });
   await writeRows("child_nights", nightRows, (rows) => server.addNights(rows), onRefused);
 
@@ -255,6 +259,7 @@ function isRefusal(error: unknown): boolean {
 export function toChildren(kids: ChildRow[], progress: ProgressRow[], nights: NightRow[], notes: NoteRow[]): StoredChild[] {
   return kids.map((k) => {
     const p = progress.find((x) => x.child_id === k.id);
+    const theirs = nights.filter((n) => n.child_id === k.id);
     return {
       id: k.id,
       name: k.name,
@@ -263,7 +268,8 @@ export function toChildren(kids: ChildRow[], progress: ProgressRow[], nights: Ni
       synced: true,
       progress: progressOf(p?.progress),
       revs: revsOf(p?.revs),
-      nights: nights.filter((n) => n.child_id === k.id).map((n) => n.day).sort((a, b) => a - b),
+      nights: theirs.map((n) => n.day).sort((a, b) => a - b),
+      wool: woolOf(Object.fromEntries(theirs.map((n) => [n.day, n.bead]))),
       notes: notesOf(notes.filter((n) => n.child_id === k.id).map((n) => ({ ...n, at: n.ended_at })))
         .sort((a, b) => (a.at < b.at ? -1 : 1)),
     };

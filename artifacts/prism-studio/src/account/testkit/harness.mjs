@@ -91,7 +91,7 @@ export class FakeServer {
           // An older profile edit keeps what is there.
           if (table === "children" && Number(row.profile_rev) < Number(old.profile_rev)) continue;
           server.tables[table][at] = { ...old, ...row };
-        }
+        } else if (table === "child_nights") server.tables[table][at].bead ??= row.bead ?? null;
       }
       return ok;
     };
@@ -106,7 +106,7 @@ export class FakeServer {
         const [children, progress, nights, noteRows] = await Promise.all([
           select("children", (rows) => rows.map(({ id, name, buddy, profile_rev }) => ({ id, name, buddy, profile_rev }))),
           select("child_progress", (rows) => rows.map(({ child_id, progress, revs }) => ({ child_id, progress, revs }))),
-          select("child_nights", (rows) => rows.filter((r) => r.day >= since).map(({ child_id, day }) => ({ child_id, day }))),
+          select("child_nights", (rows) => rows.filter((r) => r.day >= since).map(({ child_id, day, bead = null }) => ({ child_id, day, bead }))),
           select("child_notes", (rows) => [...rows]
             .sort((a, b) => (String(a.ended_at) < String(b.ended_at) ? 1 : -1))
             .slice(0, notes)

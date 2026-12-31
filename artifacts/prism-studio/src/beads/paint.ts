@@ -3,8 +3,6 @@
 // class (index.css), canvases through paintBeads below, so they always match. Where many beads make one picture they are
 // smaller and close up. None has a hole: a dark middle looks like a staring eye, and a crowd of them is hard to look at.
 
-import beadUrl from "./bead.svg";
-
 export const INK = "#1b1c21";
 
 export interface Spot {
@@ -13,10 +11,14 @@ export interface Spot {
   /** Radius. */
   r: number;
   color: string;
-  /** A small solid bead that closes up with the ones around it, or a big smooth one. Left out: a bead to count. */
-  as?: "dot" | "ball";
+  /** A small solid bead that closes up with the ones around it, a big smooth one, or white wool. Left out: a bead to count. */
+  as?: "dot" | "ball" | "wool";
   /** Part of a face, drawn flat on top of the beads. */
   draw?: Draw;
+  /** What `draw` draws is turned by this, in radians. */
+  turn?: number;
+  /** Higher layers go on top of lower ones, shadows and all. */
+  layer?: number;
 }
 /** Draws something at x, y with radius r, in canvas pixels. */
 export type Draw = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number) => void;
@@ -38,7 +40,7 @@ const ready = new Promise<void>((done) => {
   };
   // Without the shading the beads are flat dots, and everything still works.
   img.onerror = () => done();
-  img.src = beadUrl;
+  img.src = new URL("./bead.svg", import.meta.url).href;
 });
 /** Resolves when beads can be painted with their shading. */
 export const beadReady = () => ready;
@@ -81,8 +83,29 @@ const shineStamp = (size: number, big: boolean) =>
     ctx.fillRect(0, 0, size, size);
   });
 
-/** Paints beads, with every shadow under every bead. `scale` turns the spots' units into canvas pixels. */
+/** The light on a white bead, with a warm shade: ink turns white wool grey. */
+const woolStamp = (size: number) =>
+  stamp("wool", size, (ctx) => {
+    const half = size / 2;
+    const shade = ctx.createRadialGradient(half * 0.72, half * 0.66, half * 0.5, half * 0.86, half * 0.82, half * 1.36);
+    shade.addColorStop(0, "rgb(255 255 255 / 0.9)");
+    shade.addColorStop(0.42, "rgb(255 250 240 / 0)");
+    shade.addColorStop(0.72, "rgb(176 128 96 / 0.16)");
+    shade.addColorStop(1, "rgb(150 100 76 / 0.46)");
+    disc(ctx, half, half, half, "#000");
+    ctx.globalCompositeOperation = "source-in";
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, size, size);
+  });
+
+/** Paints beads a layer at a time, with every shadow of a layer under its beads. `scale` turns the spots' units into canvas pixels. */
 export function paintBeads(ctx: CanvasRenderingContext2D, spots: Spot[], scale = 1) {
+  const layers = new Set(spots.map((s) => s.layer ?? 0));
+  if (layers.size < 2) return paintLayer(ctx, spots, scale);
+  for (const layer of [...layers].sort((a, b) => a - b)) paintLayer(ctx, spots.filter((s) => (s.layer ?? 0) === layer), scale);
+}
+
+function paintLayer(ctx: CanvasRenderingContext2D, spots: Spot[], scale: number) {
   const seen = spots.filter((s) => s.r > 0.3);
   const put = (made: HTMLCanvasElement, x: number, y: number) => ctx.drawImage(made, x * scale - made.width / 2, y * scale - made.width / 2);
   // Small beads stand on wider ones in their own colour, a shade darker, so the ground never shows between them.
@@ -102,7 +125,7 @@ export function paintBeads(ctx: CanvasRenderingContext2D, spots: Spot[], scale =
   ctx.fillStyle = "rgb(27 28 33 / 0.1)";
   ctx.fill(shadow);
   for (const { x, y, r, as, draw } of seen) {
-    if (!as && !draw) put(shadowStamp(Math.max(2, Math.round(r * 2.6 * scale))), x + r * 0.3, y + r * 0.42);
+    if ((!as || as === "wool") && !draw) put(shadowStamp(Math.max(2, Math.round(r * 2.6 * scale))), x + r * 0.3, y + r * 0.42);
   }
   for (const s of seen) if (s.as === "ball") bead(s);
   for (const [color, path] of under) {
@@ -112,14 +135,21 @@ export function paintBeads(ctx: CanvasRenderingContext2D, spots: Spot[], scale =
     }
   }
   for (const s of seen) {
-    if (s.draw) s.draw(ctx, s.x * scale, s.y * scale, s.r * scale);
+    if (s.draw && s.turn) {
+      ctx.save();
+      ctx.translate(s.x * scale, s.y * scale);
+      ctx.rotate(s.turn);
+      s.draw(ctx, 0, 0, s.r * scale);
+      ctx.restore();
+    } else if (s.draw) s.draw(ctx, s.x * scale, s.y * scale, s.r * scale);
     else if (s.as !== "ball") bead(s);
   }
 
   function bead({ x, y, r, color, as }: Spot) {
     disc(ctx, x * scale, y * scale, r * scale, color);
     const size = Math.max(2, Math.round(r * 2 * scale));
-    if (as) put(shineStamp(size, as === "ball"), x, y);
+    if (as === "wool") put(woolStamp(size), x, y);
+    else if (as) put(shineStamp(size, as === "ball"), x, y);
     else if (light) put(shadeStamp(size), x, y);
   }
 }

@@ -10,6 +10,7 @@
 // Merging keeps the copy with the larger stamp, so a newer answer is never undone by an older copy,
 // even if a device's clock is wrong.
 import type { Progress, SkillId, SkillState } from "./engine.ts";
+import { WOOL_COLORS } from "../beads/wool.ts";
 import type { SpeciesKey } from "../lib/types";
 import type { ParentNote } from "./lines.ts";
 
@@ -23,9 +24,13 @@ export interface SaveFile {
   progress: Progress;
   /** Day numbers of finished sessions. */
   nights: number[];
+  wool: Wool;
   /** Notes from finished sessions, newest last. */
   notes: SavedNote[];
 }
+
+/** The bead a child picked for Nora's wool each night: day number to its place in WOOL_COLORS (beads/wool.ts). */
+export type Wool = Record<number, number>;
 
 export interface SavedNote extends ParentNote {
   day: number;
@@ -41,6 +46,7 @@ export interface StoredChild extends Child {
   id: string;
   progress: Progress;
   nights: number[];
+  wool: Wool;
   notes: SavedNote[];
   /** When each skill last changed (device clock, see the top of this file). */
   revs: Revs;
@@ -88,7 +94,7 @@ const TONIGHT_KEY = "dotbit:ten-minutes:tonight:v1";
 const STAIRS_KEY = "dotbit:number-stairs:best:";
 const SELECTED_KEY = "dotbit:parent:selected";
 
-const EMPTY_FILE: SaveFile = { child: null, progress: {}, nights: [], notes: [] };
+const EMPTY_FILE: SaveFile = { child: null, progress: {}, nights: [], wool: {}, notes: [] };
 export const emptyDevice = (): Device => ({
   version: 2, activeId: null, accountId: null, children: [], deletedIds: [], wipePending: false, accountDeletePending: false,
   clock: 0, epoch: 0, parked: {},
@@ -135,6 +141,9 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const isDay = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0 && (n as number) < 100000;
 const days = (v: unknown): number[] =>
   Array.isArray(v) ? [...new Set(v.filter(isDay))].sort((a, b) => a - b) : [];
+export const woolOf = (v: unknown): Wool =>
+  isObj(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => isDay(Number(e[0])) && isBead(e[1]))) : {};
+const isBead = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < WOOL_COLORS.length;
 const buddyOf = (v: unknown): SpeciesKey => (BUDDIES.includes(v as SpeciesKey) ? (v as SpeciesKey) : "pip");
 export const cleanName = (v: unknown): string => (typeof v === "string" ? v.trim().slice(0, 40) : "");
 const rev = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0);
@@ -184,6 +193,7 @@ function childOf(v: unknown): StoredChild | null {
     buddy: buddyOf(v.buddy),
     progress,
     nights: days(v.nights),
+    wool: woolOf(v.wool),
     notes: notesOf(v.notes),
     revs: revsOf(v.revs),
     profileRev: rev(v.profileRev),
@@ -254,6 +264,7 @@ export function migrate(raw: { v1?: string | null; v2?: string | null }): Device
       buddy: buddyOf(v1.child.buddy),
       progress: progressOf(v1.progress),
       nights: days(v1.nights),
+      wool: {},
       notes: notesOf(v1.notes),
       revs: {},
       profileRev: 0,
@@ -272,7 +283,7 @@ function allRevs(d: Device): number[] {
 export function viewOf(device: Device): SaveFile {
   const c = device.children.find((x) => x.id === device.activeId);
   if (!c) return { ...EMPTY_FILE };
-  return { child: { name: c.name, buddy: c.buddy }, progress: c.progress, nights: c.nights, notes: c.notes };
+  return { child: { name: c.name, buddy: c.buddy }, progress: c.progress, nights: c.nights, wool: c.wool, notes: c.notes };
 }
 
 /** A child's id now, following any join with the account's copy of the same child. */
@@ -281,7 +292,7 @@ export function resolveId(device: Device, id: string): string {
   return id;
 }
 
-export type ChildChange = Partial<Pick<StoredChild, "name" | "buddy" | "progress" | "nights" | "notes">>;
+export type ChildChange = Partial<Pick<StoredChild, "name" | "buddy" | "progress" | "nights" | "wool" | "notes">>;
 
 /**
  * Changes one child, by id, and stamps what changed. Returns null if that child isn't on the device
@@ -313,6 +324,8 @@ export function updateChildIn(device: Device, childId: string, change: (c: Store
     next.progress = progress;
   }
   if (patch.nights) next.nights = days(patch.nights);
+  // A night's bead stays the one that was picked first.
+  if (patch.wool) next.wool = { ...woolOf(patch.wool), ...c.wool };
   if (patch.notes) next.notes = notesOf(patch.notes);
   return { ...device, clock, children: device.children.map((x) => (x.id === id ? next : x)) };
 }
@@ -321,7 +334,7 @@ export function updateChildIn(device: Device, childId: string, change: (c: Store
 export function addChildIn(device: Device, c: Child, id = newId(), now = Date.now()): Device {
   const profileRev = nextRev(device.clock, now);
   const child: StoredChild = {
-    id, name: cleanName(c.name) || "Friend", buddy: buddyOf(c.buddy), progress: {}, nights: [], notes: [], revs: {}, profileRev,
+    id, name: cleanName(c.name) || "Friend", buddy: buddyOf(c.buddy), progress: {}, nights: [], wool: {}, notes: [], revs: {}, profileRev,
   };
   return { ...device, clock: profileRev, activeId: id, children: [...device.children, child] };
 }
@@ -335,9 +348,9 @@ export function applyView(device: Device, file: SaveFile, now = Date.now()): Dev
   if (!file.child) return active ? removeChild(device, active.id) : device;
   if (!active) {
     const added = addChildIn(device, file.child, newId(), now);
-    return updateChildIn(added, added.activeId!, () => ({ progress: file.progress, nights: file.nights, notes: file.notes ?? [] }), now)!;
+    return updateChildIn(added, added.activeId!, () => ({ progress: file.progress, nights: file.nights, wool: file.wool, notes: file.notes ?? [] }), now)!;
   }
-  return updateChildIn(device, active.id, () => ({ ...file.child, progress: file.progress, nights: file.nights, notes: file.notes ?? [] }), now)!;
+  return updateChildIn(device, active.id, () => ({ ...file.child, progress: file.progress, nights: file.nights, wool: file.wool, notes: file.notes ?? [] }), now)!;
 }
 
 export function removeChild(device: Device, id: string): Device {

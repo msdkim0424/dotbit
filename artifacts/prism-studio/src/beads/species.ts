@@ -1,4 +1,5 @@
-// The four buddies: their names, their colours, and their shapes on a 26 by 22 pegboard.
+// Nora's four friends: their names, their colours, and their shapes on a 26 by 22 pegboard. A child picks one of them as
+// their own. The keys are the names they had first; they are in every child's save, so they stay.
 import type { SpeciesKey } from "../lib/types.ts";
 
 /*
@@ -7,14 +8,13 @@ import type { SpeciesKey } from "../lib/types.ts";
     2 = belly, muzzle, inside of an ear: a lighter tint
   Balls, eyes, nose and mouth are placed on the same grid, with 0, 0 its top left corner.
 */
-export const SPRITE_COLS = 26;
-export const SPRITE_ROWS = 22;
-
 export interface Look {
   label: string;
   color: string;
   glow: string;
   cheek: string;
+  /** What gives when it moves: everything above row `y` turns about a point `x` beads from the middle, on both sides. */
+  ears?: { x: number; y: number; give: number };
   /** Big smooth beads behind the body, for an antenna or a crest: x, y and radius. */
   balls: [number, number, number][];
   /** How far down the eyes are. */
@@ -26,10 +26,11 @@ export interface Look {
 
 export const SPECIES_META: Record<SpeciesKey, Look> = {
   pip: {
-    label: "Pip",
+    label: "Jeff",
     color: "#2AD69B",
     glow: "#B4F7DC",
     cheek: "#ff8f9c",
+    ears: { x: 0, y: 6, give: 0.34 },
     balls: [[13, 2.1, 1.95]],
     eyes: 13,
     mouth: "smile",
@@ -59,10 +60,11 @@ export const SPECIES_META: Record<SpeciesKey, Look> = {
     ],
   },
   mochi: {
-    label: "Mochi",
+    label: "Deb",
     color: "#FF7A6B",
     glow: "#FFD0C9",
     cheek: "#ffb9b0",
+    ears: { x: 6, y: 6, give: 0.22 },
     balls: [],
     eyes: 13.2,
     mouth: "cat",
@@ -92,7 +94,7 @@ export const SPECIES_META: Record<SpeciesKey, Look> = {
     ],
   },
   bibo: {
-    label: "Bibo",
+    label: "Hank",
     color: "#5AA2FF",
     glow: "#C6DDFF",
     cheek: "#ff9db0",
@@ -125,10 +127,11 @@ export const SPECIES_META: Record<SpeciesKey, Look> = {
     ],
   },
   lumi: {
-    label: "Lumi",
+    label: "Viv",
     color: "#FFDC6B",
     glow: "#FFF6D6",
     cheek: "#ff9f7a",
+    ears: { x: 5, y: 8, give: 0.6 },
     balls: [],
     eyes: 13.6,
     mouth: "nose",

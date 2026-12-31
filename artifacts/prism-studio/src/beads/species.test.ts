@@ -1,12 +1,13 @@
-// The buddies' grids are drawn by hand: a row that is one bead short, or an eye over a gap, is easy to miss.
+// The friends' grids are drawn by hand: a row that is one bead short, or an eye over a gap, is easy to miss.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SPECIES_META, SPRITE_COLS, SPRITE_ROWS } from "./species.ts";
+import { COLS, ROWS } from "./pose.ts";
+import { SPECIES_META } from "./species.ts";
 
 for (const [species, { grid, eyes }] of Object.entries(SPECIES_META)) {
   test(`${species}: every row of the grid is whole`, () => {
-    assert.equal(grid.length, SPRITE_ROWS);
-    for (const row of grid) assert.match(row, new RegExp(`^[.12]{${SPRITE_COLS}}$`));
+    assert.equal(grid.length, ROWS);
+    for (const row of grid) assert.match(row, new RegExp(`^[.12]{${COLS}}$`));
   });
 
   test(`${species}: the face is on the body, whichever way it looks`, () => {
@@ -17,7 +18,7 @@ for (const [species, { grid, eyes }] of Object.entries(SPECIES_META)) {
         for (const y of [-1, 0, 1]) {
           for (let n = 0; n < 16; n++) {
             const angle = (n / 16) * Math.PI * 2;
-            const col = Math.floor(SPRITE_COLS / 2 + c + x * 0.9 * turn + Math.cos(angle) * radius);
+            const col = Math.floor(COLS / 2 + c + x * 0.9 * turn + Math.cos(angle) * radius);
             const row = Math.floor(eyes + r + y * 0.6 * turn + Math.sin(angle) * radius);
             assert.notEqual(grid[row][col], ".", `a gap at column ${col}, row ${row}`);
           }
