@@ -41,6 +41,27 @@ for (const path of ["/", "/play", "/parent", "/chart", "/color", "/which", "/pri
   });
 }
 
+// Where two rules tie, the style file that comes later wins, and a build has to put them in order itself (tools/first/plugin.ts).
+test("production: every page looks the same as on the dev server", async ({ page }, info) => {
+  test.skip(!/chrome-(phone|ipad-landscape)/.test(info.project.name), "one narrow screen and one wide one are enough");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const looks = async (origin: string, path: string) => {
+    await page.goto(origin + path, { waitUntil: "networkidle" });
+    await expect(page.locator("h1").first()).toBeVisible();
+    await page.waitForTimeout(400);
+    return page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("#root *")].filter((n) => !n.closest("svg")).map((n) => {
+        const s = getComputedStyle(n);
+        const px = [s.width, s.height, s.paddingTop, s.paddingLeft, s.fontSize, s.columnGap, s.rowGap, s.borderTopLeftRadius].map((v) => Math.round(parseFloat(v) / 2));
+        return [n.tagName, n.className, s.display, s.position, s.backgroundColor, s.color, s.fontWeight, s.textAlign, ...px].join(" ");
+      }));
+  };
+  for (const path of ["/", "/make/", "/chart/", "/color/", "/dream/", "/2027/", "/2027-ko/", "/which/", "/hank/", "/jeff/", "/privacy/", "/play/", "/parent/"]) {
+    const [built, meant] = [await looks("http://localhost:5185", path), await looks("http://localhost:5184", path)];
+    expect(built.filter((line, i) => line !== meant[i]).slice(0, 5), path).toEqual([]);
+  }
+});
+
 test("production: a link someone sent says what they got, and opens the questions", async ({ page, request }) => {
   const html = await (await request.get("/a-jeff/")).text();
   expect(html).toContain('<meta property="og:title" content="We have a Jeff. Which one is yours?" />');

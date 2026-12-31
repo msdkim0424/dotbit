@@ -54,6 +54,29 @@ export function firstLook(): Plugin {
       const chunks = Object.values(bundle).filter((file): file is Rollup.OutputChunk => file.type === "chunk");
       const html = fs.readFileSync(path.join(dir!, "index.html"), "utf8");
 
+      /**
+       * A page's style files in the order its imports ask for them, what it shares with other pages first and its own last.
+       * Where two rules tie, the later file wins, so in any other order a page looks different here than in the dev server.
+       */
+      const stylesOf = (page: string) => {
+        const seen = new Set<string>();
+        const ids: string[] = [];
+        const walk = (id: string) => {
+          if (seen.has(id)) return;
+          seen.add(id);
+          this.getModuleInfo(id)?.importedIds.forEach(walk);
+          if (id.endsWith(".css")) ids.push(id);
+        };
+        walk(page);
+        // Vite names a style file after the script it goes with, or after itself where there is none.
+        return ids.map((id) => {
+          const name = `${chunks.find((c) => c.moduleIds.includes(id))?.name ?? path.basename(id, ".css")}.css`;
+          const file = Object.values(bundle).find((one) => one.type === "asset" && one.names.includes(name));
+          if (!file) throw new Error(`No style file for ${id}`);
+          return file.fileName;
+        });
+      };
+
       /** The scripts and styles of a page, asked for together with the page and not one after the other. */
       const files = (file: string) => {
         const links = new Set<string>();
@@ -66,9 +89,11 @@ export function firstLook(): Plugin {
         const start = chunks.find((c) => c.facadeModuleId === path.join(config.root, "src", file));
         if (!start) throw new Error(`No script starts with src/${file}`);
         add(start);
+        const styles = stylesOf(start.facadeModuleId!);
+        const isStyle = (name: string) => name.endsWith(".css");
         return [...links]
           .filter((name) => !html.includes(name))
-          .sort((a, b) => Number(b.endsWith(".css")) - Number(a.endsWith(".css")))
+          .sort((a, b) => Number(isStyle(b)) - Number(isStyle(a)) || styles.lastIndexOf(a) - styles.lastIndexOf(b))
           .map((name) => `<link rel="${name.endsWith(".css") ? "stylesheet" : "modulepreload"}" crossorigin href="${config.base}${name}">`)
           .join("\n    ");
       };
