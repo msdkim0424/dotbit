@@ -3,6 +3,8 @@
   left and what it says on the right.
 */
 .parent {
+  --hill: clamp(44px, 8.4vw, 128px);
+  --nora: min(62vw, 32svh);
   background: #fff;
   color: var(--color-ink);
 }
@@ -13,7 +15,6 @@
 /* ---------------------------------------------------------------- The child */
 
 .who {
-  --hill: clamp(44px, 8.4vw, 128px);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -68,13 +69,43 @@
 }
 /* Nora, as the child sees her. Friends on her back stick out above. */
 .who-nora {
-  --nora: min(62vw, 32svh);
   z-index: 1;
   width: var(--nora);
   margin: 20px auto 0;
   padding-top: calc(var(--nora) * 0.24);
 }
+/* On the hill, under her */
+.send {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0 auto;
+  padding: 0 14px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.send svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.5;
+}
+@media (hover: hover) {
+  .send:hover {
+    opacity: 0.68;
+  }
+}
 @media (min-width: 760px) {
+  .parent {
+    --nora: min(30vw, 420px);
+  }
+  .send {
+    width: max(var(--nora), 270px);
+    margin: calc(var(--hill) * -0.74) calc(26% - max(var(--nora), 270px) / 2) calc(var(--hill) * 0.74 - 48px) auto;
+  }
   .who {
     padding-bottom: calc(var(--hill) + 34px);
   }
@@ -83,7 +114,6 @@
   }
   /* On top of the hill */
   .who-nora {
-    --nora: min(30vw, 420px);
     position: absolute;
     right: calc(26% - var(--nora) / 2);
     bottom: calc(var(--hill) * 0.93);

@@ -1,6 +1,6 @@
 // The parent page: signed out (everything on this device), and signed in against the stubbed API server in fixtures.ts.
 import type { Page } from "@playwright/test";
-import { audit, DEVICE_KEY, fakeSpeech, playButton, playSession, snap, watchErrors } from "./helpers";
+import { audit, DEVICE_KEY, fakeSpeech, freshStart, playButton, playSession, snap, watchErrors } from "./helpers";
 import { AUTH_KEY, expect, test, type StubAccount } from "./fixtures";
 
 test.beforeEach(async ({ page }) => {
@@ -328,6 +328,50 @@ test("a child added while the first sync after sign-in is still running reaches 
   await expect
     .poll(() => account.family(parent.id).children.map((c) => c.name), { timeout: 20_000, message: "the new child never reached the account" })
     .toEqual(["Juno"]);
+});
+
+test.describe("a picture of Nora to send", () => {
+  const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  const written = (page: Page) => page.evaluate(() => (window as unknown as { __written: string[] }).__written.join(" | "));
+  test.beforeEach(async ({ page }) => {
+    // Every word that is put on a picture
+    await page.addInitScript(() => {
+      const all: string[] = [];
+      (window as unknown as { __written: string[] }).__written = all;
+      const put = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text: string, ...rest: [number, number, number?]) {
+        if (this.canvas.height === 1350) all.push(text);
+        return put.call(this, text, ...rest);
+      };
+    });
+    await freshStart(page, { child: { name: "Mina", buddy: "mochi" }, progress: {}, nights: [today - 2, today - 1, today], notes: [] });
+  });
+
+  test("on a phone it goes to the sheet that sends things, with how many nights and not whose", async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.canShare = () => true;
+      navigator.share = async (data) => void ((window as unknown as { __sent: File[] }).__sent = data!.files!);
+    });
+    await page.goto("/parent");
+    await page.getByRole("button", { name: "Share a picture of Nora" }).click();
+    const sent = () => page.evaluate(async () => {
+      const [file] = (window as unknown as { __sent?: File[] }).__sent ?? [];
+      if (!file) return null;
+      const { width, height } = await createImageBitmap(file);
+      return { name: file.name, type: file.type, width, height, big: file.size > 50_000 };
+    });
+    await expect.poll(sent).toEqual({ name: "nora-3-nights.png", type: "image/png", width: 1080, height: 1350, big: true });
+    expect(await written(page)).toContain("3 nights | A bead for each one.");
+    expect(await written(page)).not.toContain("Mina");
+  });
+
+  test("elsewhere it is saved", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: undefined }));
+    await page.goto("/parent");
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save a picture of Nora" }).click();
+    expect((await saved).suggestedFilename()).toBe("nora-3-nights.png");
+  });
 });
 
 test("every skill has plain words, a name's tails aren't cut, the Privacy link is 48px", async ({ page }) => {

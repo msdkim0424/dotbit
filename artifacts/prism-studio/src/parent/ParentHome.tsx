@@ -1,7 +1,7 @@
 // The parent page: how the week went, what last night's note said, what the child knows, and the account.
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Download, Share } from "lucide-react";
 import { BeadBuddy } from "../beads/BeadBuddy";
 import { STRAND_COLOR } from "../beads/BeadString";
 import { BUDDY_GROUND } from "../beads/buddy";
@@ -21,6 +21,7 @@ import { canListen } from "../session/ear";
 import { dayNumber, type Progress } from "../session/engine";
 import { resolveId, type Child, type Device, type SavedNote, type StoredChild } from "../session/store";
 import { listChildren, loadDevice, onDeviceChange, onSyncState, saveChild, setActiveChild, syncState, useAccount, type AccountStatus } from "./account";
+import { canSend, noraPicture, sendPicture } from "./picture";
 import { parkedNotice, pendingNotice } from "./safety";
 import { Settings } from "./Settings";
 import { SignIn } from "./SignIn";
@@ -103,6 +104,7 @@ export default function ParentHome() {
         {child ? (
           <>
             <Who child={child} kids={kids} header={header} onPick={setSelected} />
+            {child.nights.length > 0 && <Send child={child} />}
             {notices}
             <Notes key={child.id} notes={child.notes} />
             <Knows name={child.name} progress={child.progress} />
@@ -226,6 +228,17 @@ function Who({ child, kids, header, onPick }: { child: StoredChild; kids: Stored
       </div>
       <Hill side />
     </section>
+  );
+}
+
+/** A picture of Nora in the beads this child picked. */
+function Send({ child }: { child: StoredChild }) {
+  const sends = canSend();
+  return (
+    <button type="button" className="send" onClick={() => void noraPicture(child).then(sendPicture)}>
+      {sends ? <Share aria-hidden="true" /> : <Download aria-hidden="true" />}
+      {sends ? "Share" : "Save"} a picture of Nora
+    </button>
   );
 }
 
