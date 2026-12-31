@@ -2,6 +2,7 @@
 
 /** The five beads to pick from. A save keeps a bead as its place in this list, so the order stays. */
 export const WOOL_COLORS = ["#5aa2ff", "#ff7a6b", "#ffc233", "#2ad69b", "#f9a8b4"];
+export const WOOL_NAMES = ["Blue", "Red", "Yellow", "Green", "Pink"];
 /** Nights until her wool is full: the beads nora.ts draws. */
 export const FULL = 25;
 

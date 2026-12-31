@@ -33,6 +33,8 @@ const YAWN = 2.2;
 const LIE_AT = YAWN + 0.9;
 const SNORE_AT = LIE_AT + 1.3;
 const NOD = 6.5;
+/** When a yawn starts to close. */
+const CLOSING = 1.45;
 
 const clamp = (n: number, low = 0, high = 1) => Math.min(high, Math.max(low, n));
 /** From 0 to 1 between two moments, gently. */
@@ -40,6 +42,9 @@ const rise = (t: number, from: number, to: number) => {
   const p = clamp((t - from) / (to - from));
   return p * p * (3 - 2 * p);
 };
+
+/** How far the mouth is open, so long into a yawn. */
+const yawnAt = (t: number) => (t < YAWN ? rise(t, 0.05, 0.6) * (1 - rise(t, CLOSING, 2)) : 0);
 
 export class Actor {
   /** Beads of a bubble that burst. */
@@ -59,7 +64,7 @@ export class Actor {
   private jumpAt = -60;
   /** How fast the next jump starts. */
   private jumpSpeed = 0;
-  private next: { blink: number; look: number; flick: number };
+  private next: { blink: number; look: number; flick: number; yawn: number };
   private blinked = -60;
   private look = { x: 0, y: 0 };
   private readonly pace: number;
@@ -72,7 +77,7 @@ export class Actor {
     this.random = random;
     const pose = mood === "asleep" ? ASLEEP : AWAKE;
     this.at = Object.fromEntries(MOVES.map((m) => [m, m === "bubble" ? 0 : pose[m]])) as Goal;
-    this.next = { blink: this.between(0.8, 3), look: this.between(1, 3), flick: this.between(2, 7) };
+    this.next = { blink: this.between(0.8, 3), look: this.between(1, 3), flick: this.between(2, 7), yawn: this.between(9, 20) };
   }
 
   private between(low: number, high: number) {
@@ -81,6 +86,19 @@ export class Actor {
 
   yawn() {
     if (this.now - this.yawned > YAWN) this.yawned = this.now;
+  }
+  /** Comes down from `high` beads up. */
+  fall(high: number) {
+    this.hop = high;
+    this.hopSpeed = -4;
+  }
+  /** Something landed on it. */
+  bump() {
+    this.speed.squash += 1.5;
+  }
+  /** Up in the air. */
+  get flying() {
+    return this.hop > 0;
   }
   /** A jump, after bending its knees. `high` in beads. */
   jump(high = 2) {
@@ -102,10 +120,18 @@ export class Actor {
     const before = this.mood;
     this.mood = mood;
     this.since = this.now;
+    const yawn = this.now - this.yawned;
     if (mood === "asleep") this.yawned = this.now;
+    else if (yawn < CLOSING) {
+      // Something to say: the mouth shuts from however far it was open.
+      let t = CLOSING;
+      while (yawnAt(t) > yawnAt(yawn)) t += 0.02;
+      this.yawned = this.now - t;
+    }
     if (before !== "asleep") return;
     // Woken up: the bubble bursts, and it jumps.
     this.woke = this.now;
+    this.next.blink = this.now + this.between(1.3, 2.6);
     const r = this.at.bubble;
     if (r > 0.6) {
       const { x, y } = bubbleAt({ ...AWAKE, ...this.at });
@@ -203,6 +229,10 @@ export class Actor {
         goal.headX = look.x * 0.5;
         goal.headY += look.y * 0.35;
         goal.tilt = look.x * 0.035;
+        if (tired > 0.15 && now > next.yawn) {
+          this.yawn();
+          next.yawn = now + this.between(22, 40);
+        }
         // So tired that the head sinks, until it notices.
         const nod = (cue.tired ?? 0) > 0.9 ? t % NOD : 0;
         if (nod > 1.4) {
@@ -276,7 +306,7 @@ export class Actor {
       wink: 0,
       joy,
       talk,
-      yawn: yawning ? rise(yawn, 0.05, 0.6) * (1 - rise(yawn, 1.45, 2)) : 0,
+      yawn: yawnAt(yawn),
       hop: this.hop,
       over: false,
     };

@@ -55,6 +55,35 @@ function beep(freq: number, duration: number, type: OscillatorType = "square", g
   osc.stop(now + duration + 0.02);
 }
 
+/** A bubble bursting: two quick blips on their way up. */
+export function playPop() {
+  if (quiet) return;
+  const ctx = getCtx();
+  if (!ctx) return;
+  [[0, 320, 980, 0.16], [0.045, 700, 1700, 0.07]].forEach(([delay, from, to, loud]) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const now = ctx.currentTime + delay;
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(from, now);
+    osc.frequency.exponentialRampToValueAtTime(to, now + 0.05);
+    gain.gain.setValueAtTime(loud, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.1);
+  });
+}
+
+/** Five notes down to the first one of the scale, as Nora falls asleep. */
+export function playGoodNight() {
+  [392, 329.63, 349.23, 293.66, 261.63].forEach((note, i) => {
+    beep(note, i === 4 ? 1.6 : 0.7, "sine", 0.09, i * 0.42);
+    beep(note * 2, i === 4 ? 1.1 : 0.45, "sine", 0.02, i * 0.42);
+  });
+}
+
 const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];
 
 export function playTapSound(index: number) {

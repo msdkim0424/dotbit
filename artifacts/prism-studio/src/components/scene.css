@@ -8,7 +8,9 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+  /* clip, so that nothing can scroll it either */
   overflow: hidden;
+  overflow: clip;
   text-align: center;
 }
 .scene h1 {
@@ -26,7 +28,7 @@
   padding: 62px 16px 12px;
 }
 .scene-top p {
-  font-size: 20px;
+  font-size: clamp(20px, 2.6vw, 26px);
   font-weight: 700;
 }
 .stand {
@@ -38,6 +40,26 @@
 .stand .buddy {
   z-index: 1;
   width: min(58vw, 33dvh);
+}
+/* Nora, with room above her box for the friends on her back */
+.stand-nora {
+  --nora: min(79vw, 40dvh, 520px);
+}
+.stand-nora > div {
+  position: relative;
+  z-index: 1;
+  width: var(--nora);
+  padding-top: calc(var(--nora) * 0.24);
+}
+.stand-nora .buddy {
+  width: 100%;
+}
+.at-night .hill {
+  fill: #30323a;
+}
+.at-night .on-hill {
+  background: #30323a;
+  color: #fff;
 }
 /* The hill's own colour goes on down to the bottom of the screen. */
 .on-hill {
@@ -191,6 +213,12 @@
   }
   .scene .stand .buddy {
     width: min(80%, 60dvh);
+  }
+  .scene .stand-nora {
+    --nora: min(36vw, 58dvh);
+  }
+  .scene .stand-nora .buddy {
+    width: 100%;
   }
   .scene .stand .hill {
     left: -14vw;

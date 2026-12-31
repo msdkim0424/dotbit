@@ -5,8 +5,10 @@ import { ChevronDown } from "lucide-react";
 import { BeadBuddy } from "../beads/BeadBuddy";
 import { STRAND_COLOR } from "../beads/BeadString";
 import { BUDDY_GROUND } from "../beads/buddy";
+import { sleepers } from "../beads/cast";
 import { LiveBuddy } from "../beads/LiveBuddy";
 import { SPECIES_META } from "../beads/species";
+import { coat } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { Points } from "../components/Points";
 import { Setup } from "../components/Setup";
@@ -196,6 +198,8 @@ function Who({ child, kids, header, onPick }: { child: StoredChild; kids: Stored
   useGround(BUDDY_GROUND[child.buddy]);
   const today = dayNumber();
   const week = nightsThisWeek(child.nights, today);
+  const beads = coat(child.nights, child.wool);
+  const mood = child.nights.includes(today) ? "asleep" as const : "idle" as const;
   return (
     <section className="who" aria-labelledby="who">
       {header}
@@ -203,7 +207,7 @@ function Who({ child, kids, header, onPick }: { child: StoredChild; kids: Stored
         <nav className="kids" aria-label="Children">
           {kids.map((c) => (
             <button key={c.id} type="button" className="key" aria-pressed={c === child} onClick={() => onPick(c.id)}>
-              <BeadBuddy species={c.buddy} />
+              <BeadBuddy who={c.buddy} />
               {c.name}
             </button>
           ))}
@@ -214,10 +218,12 @@ function Who({ child, kids, header, onPick }: { child: StoredChild; kids: Stored
         <p>{week ? `${week} of the last 7 nights` : "No sessions yet this week"}</p>
         <Week nights={child.nights} color={SPECIES_META[child.buddy].color} />
         <a className="key key-act go" href={`${href("play")}?child=${encodeURIComponent(child.id)}`} onClick={() => setActiveChild(child.id)}>
-          {child.nights.includes(today) ? "Play again tonight" : "Start tonight's session"}
+          {mood === "asleep" ? "Play again tonight" : "Start tonight's session"}
         </a>
       </div>
-      <LiveBuddy key={child.id} species={child.buddy} />
+      <div className="who-nora">
+        <LiveBuddy key={child.id} who="nora" mood={mood} wool={beads} friends={sleepers(child.nights.length, child.buddy).map((species) => ({ species, mood }))} />
+      </div>
       <Hill side />
     </section>
   );
@@ -315,7 +321,7 @@ function Quiet({ title, text }: { title: string; text?: string | null }) {
         {text && <p role="status">{text}</p>}
       </div>
       <div className="stand">
-        <LiveBuddy species="bibo" />
+        <LiveBuddy who="nora" />
         <Hill />
       </div>
     </main>

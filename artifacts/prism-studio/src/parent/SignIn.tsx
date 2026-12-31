@@ -38,7 +38,7 @@ export function SignIn({ buddy, linkError, onBack }: { buddy: SpeciesKey; linkEr
         )}
       </div>
       <div className="stand">
-        <LiveBuddy species={buddy} />
+        <LiveBuddy who="nora" />
         <Hill />
       </div>
     </main>

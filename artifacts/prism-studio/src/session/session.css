@@ -38,16 +38,38 @@
   overflow-wrap: anywhere;
 }
 
+/* The bubble Nora snores is the play button. The button keeps still, a little bigger than the bubble (drawn by
+   beads/LiveBuddy.tsx), and what is on it goes in and out with the bubble. */
 .play-key {
-  width: clamp(112px, 17dvh, 176px);
-  height: clamp(112px, 17dvh, 176px);
+  position: absolute;
+  z-index: 2;
+  left: 64.7%;
+  bottom: calc(var(--nora) * 0.035);
+  display: grid;
+  place-items: center;
+  width: 44%;
+  aspect-ratio: 1;
   border-radius: 50%;
+  transform: translate(-50%, 50%);
+  -webkit-tap-highlight-color: transparent;
+}
+.play-key span {
+  font-size: var(--size);
+  transform: translate(calc(var(--x) - var(--nora) * 0.647), calc(var(--y) - var(--nora) * 0.812));
 }
 .play-key svg {
-  width: 46%;
-  height: 46%;
-  margin-left: 8%;
+  width: 0.46em;
+  height: 0.46em;
+  margin-left: 0.07em;
   fill: currentColor;
+  color: var(--color-ink);
+}
+/* Room under the bubble */
+.ready .on-hill {
+  min-height: 64px;
+}
+.play-key[data-popped] {
+  visibility: hidden;
 }
 
 .hold-key {
@@ -127,19 +149,43 @@
   font-size: clamp(22px, 4.6vw, 58px);
 }
 .bye .scene-top {
-  padding-top: calc(clamp(56px, 10dvh, 120px) + 40px);
+  padding-top: calc(clamp(56px, 10dvh, 120px) + min(40px, 4dvh));
+}
+/* Smaller on a small phone, where the beads need the room */
+.bye .stand-nora {
+  --nora: min(79vw, 40dvh, 52dvh - 145px, 520px);
 }
 .bye h1 span {
   display: block;
 }
 .bye h1 {
-  font-size: clamp(30px, min(10vw, 8dvh, 86vw / (var(--len, 9) * 0.56)), 84px);
+  font-size: clamp(26px, min(9vw, 5.4dvh, 86vw / (var(--len, 9) * 0.56)), 76px);
 }
-.bye .hill {
-  fill: #30323a;
+/* A bead on its way to Nora goes over her. */
+.bye .scene-top {
+  z-index: 2;
 }
-.bye .on-hill {
-  background: #30323a;
+/* Five beads to pick from */
+.bead-row {
+  display: flex;
+  gap: clamp(6px, 2vw, 18px);
+}
+.bead-row button {
+  padding: 4px;
+  border-radius: 50%;
+  font-size: clamp(42px, min(13.4vw, 8.4dvh), 80px);
+  transition: opacity 200ms ease;
+}
+.bead-row [data-left] {
+  opacity: 0;
+}
+.bye .scene-top .key {
+  min-height: 56px;
+  padding: 0 24px;
+  font-size: 20px;
+}
+.at-night .grown-ups > .hold-key::before {
+  background: rgb(255 255 255 / 0.2);
 }
 .broken,
 .stairs-over {
@@ -218,13 +264,6 @@
 }
 .veil .hold-key {
   background: var(--color-line);
-}
-
-@media (max-height: 520px) and (orientation: landscape) {
-  .play-key {
-    width: 88px;
-    height: 88px;
-  }
 }
 
 /* ---------------------------------------------------------------- Playing */

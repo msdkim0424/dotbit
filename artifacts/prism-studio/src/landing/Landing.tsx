@@ -3,12 +3,17 @@ import React, { useEffect, useRef, useState } from "react";
 import { BeadBuddy } from "../beads/BeadBuddy";
 import { BeadString } from "../beads/BeadString";
 import { EVERYONE } from "../beads/buddy";
+import type { Who } from "../beads/cast";
+import { LiveBuddy } from "../beads/LiveBuddy";
+import { AWAKE } from "../beads/pose";
+import { FULL, WOOL_COLORS } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { Points } from "../components/Points";
 import { SESSION_PLAN } from "../session/engine";
 import type { ParentNote } from "../session/lines";
 import { CountToy } from "./CountToy";
-import { Hero } from "./Hero";
+import { Habits } from "./Habits";
+import { Hero, WOOL } from "./Hero";
 import { ReadToy } from "./ReadToy";
 import { PlayLink, SiteFooter, useTitle } from "./site";
 import { WriteToy } from "./WriteToy";
@@ -36,26 +41,53 @@ function useSeen<T extends Element>() {
   return [ref, seen] as const;
 }
 
-/** A whole night on a string. When its last bead is on, the buddy is asleep. */
+/** A whole night on a string. When its last bead is on, everyone is asleep. */
 function Night() {
   const [ref, seen] = useSeen<HTMLElement>();
   return (
     <section ref={ref} className="k-night">
       <BeadString done={seen ? SESSION_PLAN.length : 0} over delay={170} />
-      <h2>After ten minutes, it&nbsp;stops.</h2>
+      <h2>After ten minutes, Nora falls&nbsp;asleep.</h2>
       <div className="k-after">
-        <p>Then you get a note.</p>
+        <p>The puzzles stop, and you get a&nbsp;note.</p>
         <figure className="k-note">
           <h3>{NOTE.headline}</h3>
           <Points note={NOTE} />
           <figcaption>Example</figcaption>
         </figure>
       </div>
-      <BeadBuddy species="lumi" shut={seen} className="k-sleeper" />
+      <div className="k-sleeper">
+        <LiveBuddy who="nora" wool={WOOL} tired={0.8} mood={seen ? "asleep" : "idle"}
+          friends={EVERYONE.map((species) => ({ species, mood: seen ? "asleep" : "idle" }))} />
+      </div>
       <Hill side />
     </section>
   );
 }
+
+/** Nora after so many nights. No two beads next to each other are alike. */
+const NIGHTS = [1, 9, FULL];
+const COAT = Array.from({ length: FULL }, (_, i) => WOOL_COLORS[(i * 2 + Math.floor(i / 5)) % WOOL_COLORS.length]);
+const HAPPY = { ...AWAKE, joy: true };
+
+function Beads() {
+  return (
+    <section className="k-wool">
+      <h2>A bead for every&nbsp;night.</h2>
+      <p>Your child picks one after the puzzles, and Nora keeps it in her&nbsp;wool.</p>
+      <ol>
+        {NIGHTS.map((n) => (
+          <li key={n}>
+            <BeadBuddy who="nora" wool={COAT.slice(0, n)} pose={n === FULL ? HAPPY : undefined} />
+            <span>{n === 1 ? "1 night" : `${n} nights`}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+const FACES: Who[] = ["pip", "mochi", "nora", "bibo", "lumi"];
 
 export default function Landing() {
   useTitle("FiveStudy Kids: ten minutes a night of math, reading and writing for ages 4 to 8");
@@ -68,14 +100,14 @@ export default function Landing() {
           <ReadToy />
           <WriteToy />
         </section>
+        <Habits />
         <Night />
+        <Beads />
         <section className="k-end">
           <h2><span>Every puzzle is read out loud.</span> <span>No ads, no&nbsp;tracking.</span> <span>Works&nbsp;offline.</span></h2>
           <PlayLink />
           <div className="k-everyone">
-            {EVERYONE.map((species) => (
-              <BeadBuddy key={species} species={species} />
-            ))}
+            {FACES.map((who) => <BeadBuddy key={who} who={who} wool={WOOL} />)}
           </div>
           <Hill />
         </section>

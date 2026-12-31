@@ -17,7 +17,7 @@ export default function Privacy() {
           <li>If a parent signs in, we keep the child's progress so it follows them to other devices.</li>
           <li>No ads. No third-party trackers or analytics. We never sell or rent anyone's information.</li>
           <li>
-            The microphone stays off unless a parent turns on talking to the buddy. Then a child's voice is turned into
+            The microphone stays off unless a parent turns on talking to Nora, the sheep. Then a child's voice is turned into
             words on the device itself, and it never reaches us. FiveStudy Kids never uses the camera.
           </li>
           <li>You can delete everything at any time.</li>
@@ -28,7 +28,8 @@ export default function Privacy() {
         <p>
           When your child plays without a parent account, FiveStudy Kids saves these things in your browser's own storage on
           that device: the first name or nickname you typed, the buddy they chose, which puzzles they've done and how
-          they answered, which nights they played, and the notes written for you after each session.
+          they answered, which nights they played, the bead they picked each night, and the notes written for you after
+          each session.
         </p>
         <p>
           This stays on the device. It is not sent to us. To remove it, delete your child's data on the parent page,
@@ -41,7 +42,10 @@ export default function Privacy() {
         <ul>
           <li>The parent's email address, so you can sign in.</li>
           <li>For each child you add: the first name or nickname you choose, and their buddy.</li>
-          <li>Their progress: puzzles tried, how they answered, which nights they played, and their nightly notes.</li>
+          <li>
+            Their progress: puzzles tried, how they answered, which nights they played, the bead they picked each night,
+            and their nightly notes.
+          </li>
         </ul>
         <p>
           To keep you signed in, your browser holds one sign-in cookie. It is used for nothing else: no tracking,
@@ -66,10 +70,10 @@ export default function Privacy() {
         </p>
       </Part>
 
-      <Part title="Talking to the buddy">
+      <Part title="Talking to Nora">
         <p>
           This is off until a parent or legal guardian turns it on, on the parent page, for that one device. Then, once
-          a night, after a sum your child gets right, the buddy asks "How did you know?" and listens to the answer.
+          a night, after a sum your child gets right, Nora asks "How did you know?" and listens to the answer.
         </p>
         <ul>
           <li>The microphone is on only while the big microphone button is lit.</li>
@@ -86,12 +90,12 @@ export default function Privacy() {
         </ul>
       </Part>
 
-      <Part title="The buddy's voice">
+      <Part title="Nora's voice">
         <p>
-          The buddy talks using short recordings that ship with FiveStudy Kids, or the voice built into your device. We
+          Nora talks using short recordings that ship with FiveStudy Kids, or the voice built into your device. We
           made the recordings ahead of time from our own script, with a computer voice we designed. It isn't a copy of
           a real person, and no child's name, voice or answers were used to make it. We only use voices that work on the
-          device itself, so what the buddy says to your child isn't sent anywhere.
+          device itself, so what Nora says to your child isn't sent anywhere.
         </p>
       </Part>
 
@@ -124,7 +128,7 @@ export default function Privacy() {
           FiveStudy Kids follows Korea's Personal Information Protection Act. A child under 14 never gives us information
           directly: their information is kept in an account only when a parent or legal guardian signs in and chooses
           to keep it, and doing so is the guardian's consent. A guardian can see, correct, stop or delete it at any
-          time on the parent page or by email. Talking to the buddy needs the guardian's yes on each device, and what the
+          time on the parent page or by email. Talking to Nora needs the guardian's yes on each device, and what the
           child says never leaves it.
         </p>
         <p>

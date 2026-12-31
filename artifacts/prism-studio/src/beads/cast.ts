@@ -1,6 +1,6 @@
 // Everyone in FiveStudy Kids, and all of them together: Nora's friends sleep on her, half in her wool.
 import type { SpeciesKey } from "../lib/types.ts";
-import { buddyBeads } from "./buddy.ts";
+import { buddyBeads, EVERYONE } from "./buddy.ts";
 import { LAYER, noraBeads } from "./nora.ts";
 import type { Spot } from "./paint.ts";
 import { AWAKE, COLS, type Pose, ROWS } from "./pose.ts";
@@ -11,6 +11,10 @@ export const nameOf = (who: Who) => (who === "nora" ? "Nora" : SPECIES_META[who]
 
 /** How quick each of them is: Jeff can't wait, Hank takes his time. */
 export const PACE: Record<Who, number> = { nora: 0.94, pip: 1.3, mochi: 1, bibo: 0.85, lumi: 1.12 };
+
+/** Who sleeps on Nora after so many nights: a child's own buddy from the first one, and one more each night after it. */
+export const sleepers = (nights: number, own: SpeciesKey): SpeciesKey[] =>
+  [own, ...EVERYONE.filter((s) => s !== own)].slice(0, Math.max(1, nights));
 
 export interface Friend {
   species: SpeciesKey;
@@ -24,16 +28,18 @@ const PLACES = [[], [0.34], [-0.42, 0.42], [-0.86, 0, 0.86], [-1.12, -0.38, 0.38
 
 /**
  * Nora, or one of her friends, `width` wide with the top left corner of the box at x, y. Friends on Nora stick out of the
- * top of her box by about a third of it.
+ * top of her box by about a third of it. `seats` keeps room for some who aren't there yet.
  */
-export function castBeads(who: Who, x: number, y: number, width: number, pose: Pose = AWAKE, wool: readonly string[] = [], friends: Friend[] = []): Spot[] {
+export function castBeads(
+  who: Who, x: number, y: number, width: number, pose: Pose = AWAKE, wool: readonly string[] = [], friends: Friend[] = [], seats = friends.length,
+): Spot[] {
   if (who !== "nora") return buddyBeads(who, x, y, width, pose);
   const nora = noraBeads(x, y, width, pose, wool);
   const step = width / COLS;
   const wide = 1 + pose.squash * 0.55;
   const tall = 1 - pose.squash;
   const riders = friends.slice(0, 4).flatMap(({ species, pose: own }, i) => {
-    const turn = PLACES[Math.min(friends.length, 4)][i];
+    const turn = PLACES[Math.min(seats, 4)][i];
     const size = COLS * SMALL;
     // On the edge of her wool, which is a little wider than it is high.
     const c = COLS / 2 + Math.sin(turn) * 10.1 * wide;

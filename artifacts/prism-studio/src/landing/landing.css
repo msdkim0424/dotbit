@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   min-height: min(100svh, 1040px);
-  transition: background-color 500ms ease;
+  background: var(--color-sun);
 }
 .k-hero > canvas {
   position: absolute;
@@ -42,6 +42,9 @@
   font-weight: 600;
   line-height: 1.25;
 }
+.k-hero p span {
+  display: block;
+}
 .k-start {
   display: flex;
   flex-wrap: wrap;
@@ -51,14 +54,30 @@
   font-size: 17px;
   font-weight: 600;
 }
+/* Nora's box, with room above it for the friends on her back */
 .k-stand {
+  --nora: min(74vw, 38svh, 560px);
   position: relative;
   z-index: 1;
-  width: min(74vw, 40svh, 560px);
+  width: var(--nora);
+  margin: auto auto calc(var(--hill) * 0.72);
+  padding-top: calc(var(--nora) * 0.26);
+}
+/* Its box is there before the beads are. */
+.k-stand::before {
+  content: "";
+  display: block;
   aspect-ratio: 13 / 11;
-  margin: auto auto calc(var(--hill) * 0.82);
+}
+.k-stand .buddy {
+  position: absolute;
+  inset: auto 0 0;
+}
+.k-stand button {
+  position: absolute;
+  inset: 0;
   border-radius: 24px;
-  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 @media (min-width: 900px) {
   .k-hero-text {
@@ -70,10 +89,10 @@
     font-size: clamp(84px, 9.6vw, 164px);
   }
   .k-stand {
+    --nora: min(37vw, 62svh, 620px);
     position: absolute;
     right: calc(var(--pad) + 1vw);
-    bottom: calc(var(--hill) * 0.93);
-    width: min(36vw, 68svh, 620px);
+    bottom: calc(var(--hill) * 0.86);
     margin: 0;
   }
 }
@@ -192,6 +211,215 @@
   user-select: none;
   -webkit-user-select: none;
 }
+
+/* Nora's friends: four stripes from side to side */
+.k-habits {
+  padding-top: clamp(20px, 3vw, 44px);
+}
+.k-habits > h2 {
+  padding: 0 var(--pad);
+  font-size: clamp(48px, 7.9vw, 120px);
+}
+.k-habits > p {
+  max-width: 34em;
+  padding: clamp(28px, 3.4vw, 52px) var(--pad) clamp(56px, 7vw, 110px);
+  box-sizing: content-box;
+  font-size: clamp(21px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.k-four {
+  display: grid;
+  margin-top: clamp(30px, 4vw, 64px);
+}
+.k-habit {
+  display: grid;
+  grid-template: "text prop" auto "who who" auto / 1fr 1fr;
+  gap: 10px 16px;
+  padding: 28px 20px 0;
+  overflow: hidden;
+}
+.k-habit h3 {
+  font-size: clamp(27px, 2.5vw, 38px);
+  line-height: 1.05;
+}
+.k-hank {
+  background: var(--color-sun);
+}
+.k-viv {
+  background: var(--color-pink);
+}
+.k-deb {
+  background: var(--color-sky);
+}
+.k-jeff {
+  background: var(--color-green);
+  color: #fff;
+}
+.k-prop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 118px;
+  font-size: 74px;
+  font-weight: 800;
+  line-height: 1;
+}
+.k-prop .bead {
+  font-size: 30px;
+}
+.k-eight,
+.k-six {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 5px;
+}
+.k-eight {
+  width: 175px;
+  justify-self: center;
+}
+.k-eight .bead {
+  background-color: #fff;
+  transition: background-color 140ms ease;
+}
+.k-eight .bead[data-lit] {
+  background-color: var(--color-coral);
+}
+.k-six {
+  width: 105px;
+  justify-self: center;
+}
+.k-six .bead {
+  background-color: var(--color-sun);
+  opacity: 0;
+}
+.k-six[data-shown] .bead {
+  opacity: 1;
+  animation: pop 260ms calc(var(--i) * 60ms) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+.k-frog b {
+  border-radius: 0.12em;
+  transition: background-color 160ms ease;
+}
+.k-frog b[data-lit] {
+  background: var(--color-sun);
+}
+.k-name b {
+  display: inline-block;
+  transition: transform 260ms ease;
+}
+.k-name b[data-turned] {
+  transform: scaleX(-1);
+}
+/* A friend at the foot of its stripe, and what it says */
+.k-who {
+  grid-area: who;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 18px;
+  height: 190px;
+}
+.k-who .buddy {
+  width: 196px;
+  margin-bottom: -14px;
+}
+.k-says {
+  position: relative;
+  display: grid;
+  place-items: center;
+  order: 2;
+  width: 92px;
+  height: 78px;
+  margin-bottom: 74px;
+  border-radius: 26px;
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 46px;
+  font-weight: 800;
+  transition: opacity 160ms ease;
+}
+.k-says::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  bottom: 16px;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: inherit;
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+.k-says[data-quiet] {
+  opacity: 0;
+}
+.k-says[data-wrong] {
+  animation: shake 200ms ease-in-out 2;
+}
+.k-fish {
+  width: 60px;
+  height: 60px;
+}
+@media (min-width: 620px) {
+  .k-four {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (min-width: 1080px) {
+  .k-four {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .k-habit {
+    grid-template: "text" auto "prop" 1fr "who" auto / 1fr;
+    gap: 0;
+    min-height: min(46vw, 680px);
+    padding: clamp(26px, 2.4vw, 44px) clamp(20px, 2vw, 36px) 0;
+  }
+  .k-habit:first-child {
+    padding-left: max(var(--pad), 20px);
+  }
+  .k-prop {
+    height: auto;
+    font-size: clamp(90px, 8.4vw, 140px);
+  }
+  .k-prop .bead {
+    font-size: clamp(36px, 3.2vw, 52px);
+  }
+  .k-eight {
+    width: clamp(210px, 18.6vw, 300px);
+  }
+  .k-six {
+    width: clamp(126px, 11.4vw, 180px);
+  }
+  .k-who {
+    position: relative;
+    height: clamp(190px, 17.4vw, 280px);
+  }
+  .k-who .buddy {
+    width: clamp(180px, 17.4vw, 280px);
+    margin: 0 9% -18px 0;
+  }
+  .k-says {
+    position: absolute;
+    z-index: 1;
+    right: 0;
+    bottom: 78%;
+    width: clamp(74px, 6.8vw, 112px);
+    height: clamp(64px, 5.8vw, 96px);
+    margin: 0;
+    font-size: clamp(34px, 3.4vw, 56px);
+  }
+  .k-says::before {
+    left: 18px;
+    bottom: -7px;
+  }
+  .k-fish {
+    width: 74%;
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
 /* Night */
 .k-night {
   position: relative;
@@ -241,16 +469,18 @@
   font-size: 15px;
   font-weight: 600;
 }
-/* Its feet are on the hill, which is not equally high everywhere. */
+/* She lies on the hill, which is not equally high everywhere. */
 .k-sleeper {
+  --nora: clamp(230px, 27vw, 400px);
   position: relative;
   z-index: 1;
   place-self: end center;
-  width: clamp(190px, 25vw, 380px);
+  width: var(--nora);
   margin-bottom: calc(var(--hill) * -0.1);
+  padding-top: calc(var(--nora) * 0.24);
 }
 .k-night .hill {
-  fill: var(--color-pink);
+  fill: var(--color-sky);
   transform: scaleX(-1);
 }
 @media (min-width: 640px) {
@@ -275,7 +505,7 @@
   }
   .k-night h2 {
     grid-column: 1;
-    max-width: 5.2em;
+    max-width: 6.2em;
   }
   .k-after {
     grid-column: 2;
@@ -285,6 +515,37 @@
   .k-sleeper {
     margin-bottom: calc(var(--hill) * -0.12);
   }
+}
+
+/* A bead for every night */
+.k-wool {
+  padding: clamp(56px, 7.4vw, 120px) var(--pad) clamp(48px, 6vw, 96px);
+  background: var(--color-sky);
+}
+.k-wool h2 {
+  font-size: clamp(48px, 7.9vw, 120px);
+}
+.k-wool p {
+  margin-top: 0.7em;
+  font-size: clamp(21px, 2.4vw, 30px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.k-wool ol {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(4px, 4vw, 72px);
+  margin: clamp(34px, 5vw, 80px) max(-12px, var(--pad) * -1) 0;
+  text-align: center;
+}
+.k-wool canvas {
+  width: 100%;
+}
+.k-wool span {
+  display: block;
+  margin-top: 0.5em;
+  font-size: clamp(18px, 2.4vw, 32px);
+  font-weight: 800;
 }
 
 /* The end */
@@ -305,8 +566,9 @@
 }
 .k-everyone {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4vw;
+  grid-template-columns: 1fr 1fr 1.5fr 1fr 1fr;
+  align-items: end;
+  gap: 2.4vw;
   margin-top: clamp(56px, 7vw, 110px);
 }
 /* They look over the hill, with their smiles above it. */
@@ -315,6 +577,9 @@
   transform: translateY(calc(var(--hill) * -0.26));
 }
 .k-everyone canvas:nth-child(2),
+.k-everyone canvas:nth-child(4) {
+  transform: translateY(calc(var(--hill) * -0.56));
+}
 .k-everyone canvas:nth-child(3) {
   transform: translateY(calc(var(--hill) * -0.6));
 }

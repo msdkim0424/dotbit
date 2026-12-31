@@ -1,9 +1,8 @@
-// Letting the buddy listen (docs/TALK.md): what that means, a grown-up's yes, and the one download it needs.
+// Letting Nora listen (docs/TALK.md): what that means, a grown-up's yes, and the one download it needs.
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { BUDDY_GROUND } from "../beads/buddy";
 import { LiveBuddy } from "../beads/LiveBuddy";
-import { SPECIES_META } from "../beads/species";
 import { Hill } from "../components/Hill";
 import { useGround } from "../lib/ground";
 import { EAR_MB, earSaved, sayNo, sayYes, saidYes, saveEar } from "../session/ear";
@@ -18,7 +17,6 @@ export function Talk({ child, kids, onBack }: { child: StoredChild; kids: Stored
   useGround(BUDDY_GROUND[child.buddy]);
   /** Turning it on is for the device, so for every child on it. */
   const several = kids.length > 1;
-  const buddy = several ? "their buddy" : SPECIES_META[child.buddy].label;
   const [on, setOn] = useState(saidYes);
   /** The browser can throw the download away when it is short of space. */
   const [saved, setSaved] = useState(true);
@@ -64,9 +62,9 @@ export function Talk({ child, kids, onBack }: { child: StoredChild; kids: Stored
     <main className="scene talk">
       <button type="button" className="tool back" aria-label="Back" onClick={onBack}><ArrowLeft aria-hidden="true" /></button>
       <div className="scene-top">
-        <h1>{ready ? `${several ? "They" : child.name} can talk to ${buddy}` : `Let ${several ? "them" : child.name} talk to ${buddy}?`}</h1>
+        <h1>{ready ? `${several ? "They" : child.name} can talk to Nora` : `Let ${several ? "them" : child.name} talk to Nora?`}</h1>
         <ul>
-          <li>Once a night, after a sum they get right, {buddy} asks &quot;How did you know?&quot; and listens.</li>
+          <li>Once a night, after a sum they get right, Nora asks &quot;How did you know?&quot; and listens.</li>
           <li>The microphone is on only while the big microphone button is lit.</li>
           <li>Their voice is turned into words on this device, then it&apos;s gone. It is never saved or sent to anyone.</li>
           <li>Your note may tell you how they did it.</li>
@@ -92,7 +90,7 @@ export function Talk({ child, kids, onBack }: { child: StoredChild; kids: Stored
         )}
       </div>
       <div className="stand">
-        <LiveBuddy species={child.buddy} />
+        <LiveBuddy who="nora" mood={ready ? "listening" : "idle"} />
         <Hill />
       </div>
     </main>

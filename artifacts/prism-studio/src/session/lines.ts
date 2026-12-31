@@ -284,7 +284,8 @@ export const line = {
   sameAgain: "Let's try one more like that.",
   showMe: "Ooh, how did you know? Show me. Touch each one as you count.",
   wasSure: "You really did know it!",
-  bye: (child: string) => `Great thinking, ${child}! See you tomorrow!`,
+  bye: (child: string) => `Great thinking, ${child}! Pick a bead for my wool.`,
+  goodNight: (child: string) => `Good night, ${child}! See you tomorrow!`,
   letGo: "That was a tricky one. We'll try it again another day.",
 };
 

@@ -44,7 +44,7 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
         {child && <Row label={`Change ${child.name}'s name or buddy`} opens onPress={() => open("change")} />}
         {child && kids.length < MOST_KIDS && <Row label="Add a child" opens onPress={() => open("add")} />}
         {child && canListen() && (
-          <Row label="Talking to the buddy" detail={talking ? "On, for this device" : "Off"} opens onPress={() => open("talk")} />
+          <Row label="Talking to Nora" detail={talking ? "On, for this device" : "Off"} opens onPress={() => open("talk")} />
         )}
         {child && (
           <Row label={`Delete ${child.name}'s data`} deletes

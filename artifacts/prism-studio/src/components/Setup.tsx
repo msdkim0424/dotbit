@@ -1,8 +1,8 @@
 import React, { useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { BUDDY_GROUND, EVERYONE } from "../beads/buddy";
+import { nameOf } from "../beads/cast";
 import { LiveBuddy } from "../beads/LiveBuddy";
-import { SPECIES_META } from "../beads/species";
 import { useGround } from "../lib/ground";
 import type { SpeciesKey } from "../lib/types";
 import type { Child } from "../session/store";
@@ -47,8 +47,8 @@ export function Setup({ title, action, start, header, notice, onDone, onBack }: 
         <legend className="sr-only">Pick a buddy</legend>
         {EVERYONE.map((species) => (
           <button key={species} type="button" aria-pressed={buddy === species} onClick={() => setBuddy(species)}>
-            <LiveBuddy species={species} mood={buddy === species ? "idle" : "asleep"} />
-            <span>{SPECIES_META[species].label}</span>
+            <LiveBuddy who={species} mood={buddy === species ? "idle" : "asleep"} />
+            <span>{nameOf(species)}</span>
           </button>
         ))}
         <Hill />

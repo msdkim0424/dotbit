@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, X } from "lucide-react";
 import { BeadString } from "../beads/BeadString";
 import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
+import { coat } from "../beads/wool";
 import { Setup } from "../components/Setup";
 import { GROUND, setGround, useGround } from "../lib/ground";
 import { playGentleBoop, playHatchChime, playSuccessFanfare } from "../lib/sfx";
@@ -36,6 +37,9 @@ const OVERTIME_MS = 90 * 1000;
 const NOTE_AFTER = 3;
 /** Each subject has its own ground, the same three as on the landing page. */
 export const STRAND_GROUND: Record<Strand, string> = { math: GROUND.sky, read: GROUND.pink, write: GROUND.green };
+
+/** Where the puzzle is from where Nora stands. */
+const BOARD = { x: 0.5, y: 1 };
 
 const oneOf = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -243,6 +247,7 @@ function Night() {
     return (
       <Session
         child={playingChild}
+        beads={coat(playingChild.nights, playingChild.wool)}
         before={before}
         canTalk={playing.canTalk}
         resume={readTonight(playingId)}
@@ -256,7 +261,8 @@ function Night() {
           setUsedMs(activeMs);
           setGreeted(false);
           updateChild(playingId, (c) => ({
-            nights: [...new Set([...c.nights, dayNumber()])].slice(-60),
+            // Nora's wool counts every one of them.
+            nights: [...new Set([...c.nights, dayNumber()])],
             notes: [...c.notes, { ...result, day: dayNumber(), at: new Date().toISOString() }].slice(-120),
           }));
           setScreen("bye");
@@ -268,10 +274,15 @@ function Night() {
     return (
       <Bye
         child={playingChild ?? child}
+        nights={(playingChild ?? file).nights}
+        wool={(playingChild ?? file).wool}
         played={played}
         greet={!greeted}
         msLeft={LONGEST_MS - usedMs}
         onGreeted={() => setGreeted(true)}
+        onBead={(bead) => {
+          if (playingId) updateChild(playingId, (c) => ({ wool: { [c.nights[c.nights.length - 1]]: bead } }));
+        }}
         onStairs={() => setScreen("stairs")}
         onNote={() => setScreen(note ? "note" : "ready")}
       />
@@ -295,6 +306,7 @@ function Night() {
     <Ready
       child={child}
       nights={file.nights}
+      wool={file.wool}
       done={readTonight(activeId)?.turnId ?? 0}
       others={children.length > 1}
       onPlay={() => void startPlaying()}
@@ -319,9 +331,11 @@ interface Turn {
 }
 
 function Session({
-  child, before: progressSoFar, canTalk, resume: resumeProp, onKeep, onProgress, onEnd, onQuit,
+  child, beads, before: progressSoFar, canTalk, resume: resumeProp, onKeep, onProgress, onEnd, onQuit,
 }: {
   child: Child;
+  /** The colours in Nora's wool. */
+  beads: string[];
   before: Progress;
   /** A grown-up turned talking on, and the microphone is allowed. */
   canTalk: boolean;
@@ -627,7 +641,8 @@ function Session({
           {quiet ? <VolumeX aria-hidden="true" /> : <Volume2 aria-hidden="true" />}
         </button>
         <button type="button" className="say" aria-label="Hear it again" disabled={!canAnswer(phase) || !bubble} onClick={hearAgain}>
-          <LiveBuddy species={child.buddy} mood={mood} />
+          <LiveBuddy who="nora" mood={mood} watch={BOARD} tired={Math.max(turn.id / SESSION_PLAN.length, elapsed() / LONGEST_MS)} wool={beads}
+            friends={[{ species: child.buddy, mood: mood === "celebrating" ? mood : "idle" }]} />
           <span className="bubble" data-long={bubble.length > 62 || undefined} aria-hidden="true">{bubble}</span>
         </button>
       </header>

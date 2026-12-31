@@ -178,7 +178,8 @@
   animation: shake 200ms ease-in-out 2;
 }
 
-/* A buddy that moves (beads/LiveBuddy.tsx): its box is 26 by 22 beads, and the canvas has room above for a jump. */
+/* An animal that moves (beads/LiveBuddy.tsx): its box is 26 by 22 beads, with room around it on the canvas for a jump
+   and for Nora's bubble. */
 .buddy {
   position: relative;
   display: block;
@@ -187,10 +188,9 @@
 }
 .buddy > canvas {
   position: absolute;
-  left: -8%;
-  bottom: -10%;
-  width: 116%;
-  height: 160%;
+  left: -15%;
+  bottom: -24%;
+  width: 130%;
   pointer-events: none;
 }
 

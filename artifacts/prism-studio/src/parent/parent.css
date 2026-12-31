@@ -66,10 +66,13 @@
   padding: 0 34px;
   font-size: clamp(21px, 2vw, 26px);
 }
-.who > .buddy {
+/* Nora, as the child sees her. Friends on her back stick out above. */
+.who-nora {
+  --nora: min(62vw, 32svh);
   z-index: 1;
-  width: min(46vw, 26svh);
-  margin: 26px auto 0;
+  width: var(--nora);
+  margin: 20px auto 0;
+  padding-top: calc(var(--nora) * 0.24);
 }
 @media (min-width: 760px) {
   .who {
@@ -79,11 +82,11 @@
     font-size: clamp(56px, min(10vw, 52vw / (var(--len) * 0.58)), 128px);
   }
   /* On top of the hill */
-  .who > .buddy {
+  .who-nora {
+    --nora: min(30vw, 420px);
     position: absolute;
-    right: calc(26% - min(28vw, 400px) / 2);
+    right: calc(26% - var(--nora) / 2);
     bottom: calc(var(--hill) * 0.93);
-    width: min(28vw, 400px);
     margin: 0;
   }
   .who .hill path:first-child {

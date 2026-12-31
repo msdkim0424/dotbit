@@ -31,7 +31,7 @@ export function runStage(canvas: HTMLCanvasElement, calm: boolean, frame: (dt: n
   };
   const step = (now: number) => {
     raf = requestAnimationFrame(step);
-    const dt = last ? (now - last) / 1000 : 1 / 60;
+    const dt = last ? (now - last) / 1000 : 1 / 30;
     if (quiet && dt < 1 / 40) return;
     last = now;
     paint(dt);

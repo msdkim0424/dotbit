@@ -1,104 +1,94 @@
+// Nora drops in bead by bead, her friends land on her, and after a while she falls asleep, as she does in the app. Popping
+// her bubble wakes everyone.
 import React, { useEffect, useRef, useState } from "react";
-import { blinking, BUDDY_GROUND, buddyBeads, isCalm, type Face } from "../beads/buddy";
-import { BeadField } from "../beads/field";
-import { SPECIES_META } from "../beads/species";
+import { EVERYONE, isCalm } from "../beads/buddy";
+import { castBeads } from "../beads/cast";
+import { pour } from "../beads/field";
+import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
+import { AWAKE } from "../beads/pose";
+import { WOOL_COLORS } from "../beads/wool";
 import { Hill } from "../components/Hill";
-import { setGround } from "../lib/ground";
-import type { SpeciesKey } from "../lib/types";
+import { playPop } from "../lib/sfx";
 import { PlayLink, SiteHeader } from "./site";
 
-/** Who comes next. */
-const CAST: SpeciesKey[] = ["bibo", "lumi", "mochi", "pip"];
+/** Her wool after a week or so. */
+export const WOOL = [0, 1, 2, 4, 3, 2, 0].map((i) => WOOL_COLORS[i]);
+/** How long she stays awake. In the app it is ten minutes. */
+const AWAKE_FOR = 11_000;
+const HAPPY = 1100;
 
 export function Hero() {
   const hero = useRef<HTMLElement | null>(null);
-  const stand = useRef<HTMLButtonElement | null>(null);
+  const stand = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const field = useRef<BeadField | null>(null);
-  const face = useRef<Face>({});
-  const [turn, setTurn] = useState(0);
-  const species = CAST[turn % CAST.length];
-  const who = useRef(species);
-
-  function spots() {
-    const { offsetLeft, offsetTop, offsetWidth } = stand.current!;
-    return buddyBeads(who.current, offsetLeft, offsetTop, offsetWidth, face.current);
-  }
+  const [poured, setPoured] = useState(isCalm);
+  /** How many of her friends have landed on her. */
+  const [here, setHere] = useState(isCalm() ? 4 : 0);
+  const [mood, setMood] = useState<Mood>("idle");
+  const [watch, setWatch] = useState<{ x: number; y: number }>();
+  /** Goes up with every tap, so she stays awake for a while again. */
+  const [taps, setTaps] = useState(0);
 
   useEffect(() => {
-    const section = hero.current!;
-    const calm = isCalm();
-    const beads = (field.current = new BeadField(canvas.current!));
-    beads.fit();
-    if (calm) beads.set(spots());
-    else beads.pour(spots());
-
-    // The buddy moves with its place on the page: a turned iPad, a new window size, a font that arrived late.
-    const resized = new ResizeObserver(() => {
-      beads.fit();
-      beads.adjust(spots(), calm);
-    });
-    resized.observe(section);
-    resized.observe(stand.current!.previousElementSibling!);
-    const seen = new IntersectionObserver(([entry]) => beads.show(entry.isIntersecting));
-    seen.observe(section);
-    const undo = () => {
-      resized.disconnect();
-      seen.disconnect();
-      beads.stop();
-    };
-    if (calm) return undo;
-
-    // It turns its face to the pointer.
-    const lookAt = (look: Face["look"]) => {
-      face.current.look = look;
-      beads.adjust(spots(), false);
-    };
-    function follow(e: PointerEvent) {
-      if (e.pointerType !== "mouse") return;
-      const { left, top, width, height } = stand.current!.getBoundingClientRect();
-      const turn = (far: number) => Math.max(-1, Math.min(1, far / (width * 0.6)));
-      lookAt({ x: turn(e.clientX - left - width / 2), y: turn(e.clientY - top - height * 0.6) });
-    }
-    const leave = () => lookAt(undefined);
-    section.addEventListener("pointermove", follow);
-    section.addEventListener("pointerleave", leave);
-
-    const stopBlinking = blinking(face.current, () => beads.adjust(spots(), false), () => beads.hop());
-    return () => {
-      undo();
-      stopBlinking();
-      section.removeEventListener("pointermove", follow);
-      section.removeEventListener("pointerleave", leave);
-    };
+    if (poured) return;
+    const box = stand.current!;
+    const width = box.offsetWidth;
+    const top = box.offsetTop + box.offsetHeight - (width * 11) / 13;
+    return pour(canvas.current!, castBeads("nora", box.offsetLeft, top, width, AWAKE, WOOL), () => setPoured(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (!poured || here === EVERYONE.length) return;
+    const t = setTimeout(() => setHere(here + 1), here ? 330 : 120);
+    return () => clearTimeout(t);
+  }, [poured, here]);
+  useEffect(() => {
+    if (!poured || isCalm()) return;
+    const sleep = setTimeout(() => setMood("asleep"), AWAKE_FOR);
+    const calm = setTimeout(() => setMood("idle"), HAPPY);
+    return () => {
+      clearTimeout(sleep);
+      clearTimeout(calm);
+    };
+  }, [poured, taps]);
 
-  function next() {
-    const to = CAST[(turn + 1) % CAST.length];
-    who.current = to;
-    setTurn(turn + 1);
-    setGround(BUDDY_GROUND[to]);
-    if (isCalm()) field.current?.set(spots());
-    else field.current?.become(spots());
+  /** She looks at the pointer. */
+  function follow(e: React.PointerEvent) {
+    if (e.pointerType !== "mouse") return;
+    const { left, bottom, width } = stand.current!.getBoundingClientRect();
+    const turn = (far: number) => Math.max(-1, Math.min(1, far / (width * 0.55)));
+    setWatch({ x: turn(e.clientX - left - width / 2), y: turn(e.clientY - bottom + width * 0.36) });
+  }
+  function tap() {
+    if (!poured) return;
+    if (mood === "asleep") playPop();
+    // Asleep, she wakes with a start of her own.
+    setMood(mood === "asleep" ? "idle" : "celebrating");
+    setTaps(taps + 1);
   }
 
   return (
-    <section ref={hero} className="k-hero" style={{ backgroundColor: BUDDY_GROUND[species] }}>
+    <section ref={hero} className="k-hero" onPointerMove={follow} onPointerLeave={() => setWatch(undefined)}>
       <SiteHeader />
       <div className="k-hero-text">
         <h1>
           Ten minutes <br />a night.
         </h1>
-        <p>Math, reading and writing for&nbsp;ages&nbsp;4&nbsp;to&nbsp;8.</p>
+        <p><span>Math, reading and writing for&nbsp;ages&nbsp;4&nbsp;to&nbsp;8.</span> <span>Then Nora falls asleep.</span></p>
         <div className="k-start">
           <PlayLink />
           <span>Free to try. No account needed.</span>
         </div>
       </div>
-      <button ref={stand} type="button" className="k-stand" onClick={next} aria-label={`${SPECIES_META[species].label}. Meet the next buddy`} />
+      <div ref={stand} className="k-stand">
+        {poured && (
+          <LiveBuddy who="nora" wool={WOOL} mood={mood} watch={watch} snore={4.4} room={1.4} seats={EVERYONE.length}
+            friends={EVERYONE.slice(0, here).map((species) => ({ species, mood: mood === "idle" && taps ? "idle" : mood }))} />
+        )}
+        <button type="button" onClick={tap} aria-label={mood === "asleep" ? "Wake Nora" : "Nora and her friends"} />
+      </div>
       <Hill side />
-      <canvas ref={canvas} aria-hidden="true" />
+      {!poured && <canvas ref={canvas} aria-hidden="true" />}
     </section>
   );
 }

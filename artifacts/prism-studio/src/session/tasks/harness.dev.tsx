@@ -31,7 +31,7 @@ function Harness({ item }: { item: Item }) {
       {/* As big as the top of the real screen, so a puzzle gets the space it will really have. */}
       <header className="play-top">
         <div className="say">
-          <LiveBuddy species="bibo" />
+          <LiveBuddy who="nora" friends={[{ species: "bibo", mood: "idle" }]} />
           <span className="bubble" data-long={askLine(item).length > 62 || undefined}>{askLine(item)}</span>
         </div>
       </header>

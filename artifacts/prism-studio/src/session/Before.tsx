@@ -1,16 +1,21 @@
 // Before playing: who is it, and are you ready?
 import React, { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
-import { BUDDY_GROUND } from "../beads/buddy";
+import { BUDDY_GROUND, isCalm } from "../beads/buddy";
+import { sleepers } from "../beads/cast";
 import { LiveBuddy } from "../beads/LiveBuddy";
+import { coat } from "../beads/wool";
 import { Hill } from "../components/Hill";
-import { Week } from "../components/Week";
 import { fitTo } from "../lib/fit";
 import { GROUND, useGround } from "../lib/ground";
+import { playPop } from "../lib/sfx";
 import { dayNumber, SESSION_PLAN } from "./engine";
 import { HoldButton } from "./HoldButton";
-import type { Child, StoredChild } from "./store";
+import type { Child, StoredChild, Wool } from "./store";
 import { unlockAudio } from "./voice";
+
+/** From the bubble's burst to the first puzzle: long enough to see Nora jump. */
+const WAKING = 1150;
 
 /** Several children on one device: each taps their own buddy. No typing, no reading needed. */
 export function Pick({ kids, onPick, onAdd }: { kids: StoredChild[]; onPick: (id: string) => void; onAdd: () => void }) {
@@ -28,7 +33,8 @@ export function Pick({ kids, onPick, onAdd }: { kids: StoredChild[]; onPick: (id
                   unlockAudio();
                   onPick(c.id);
                 }}>
-                <LiveBuddy species={c.buddy} />
+                {/* Asleep: this one has played tonight. */}
+                <LiveBuddy who={c.buddy} mood={c.nights.includes(dayNumber()) ? "asleep" : "idle"} />
                 <span>{c.name}</span>
               </button>
             </li>
@@ -39,9 +45,11 @@ export function Pick({ kids, onPick, onAdd }: { kids: StoredChild[]; onPick: (id
   );
 }
 
-export function Ready({ child, nights, done, others, onPlay, onSwitch, onEdit, onAdd }: {
+/** Nora is asleep, and the bubble she snores is the play button. After tonight's puzzles there is no bubble to press. */
+export function Ready({ child, nights, wool, done, others, onPlay, onSwitch, onEdit, onAdd }: {
   child: Child;
   nights: number[];
+  wool: Wool;
   /** Puzzles already done tonight, when it was stopped in the middle. */
   done: number;
   /** Someone else plays here too. */
@@ -51,28 +59,43 @@ export function Ready({ child, nights, done, others, onPlay, onSwitch, onEdit, o
   onEdit: () => void;
   onAdd: () => void;
 }) {
-  useGround(BUDDY_GROUND[child.buddy]);
-  const hello = `Hi ${child.name}!`;
+  const over = !done && nights.includes(dayNumber());
+  useGround(over ? GROUND.night : BUDDY_GROUND[child.buddy]);
+  const [awake, setAwake] = useState(false);
+  const bubble = useRef<HTMLSpanElement | null>(null);
+  const waking = useRef(0);
+  useEffect(() => () => clearTimeout(waking.current), []);
+  const wake = () => {
+    if (awake) return;
+    unlockAudio();
+    setAwake(true);
+    playPop();
+    waking.current = window.setTimeout(onPlay, isCalm() ? 0 : WAKING);
+  };
+  const hello = over ? `Good night, ${child.name}!` : `Hi ${child.name}!`;
+  const friends = sleepers(nights.length, child.buddy).map((species, i) => ({
+    species,
+    mood: awake ? "celebrating" as const : i === 0 && !over ? "idle" as const : "asleep" as const,
+  }));
   return (
-    <main className="scene ready">
-      <GrownUps onEdit={onEdit} onAdd={onAdd} />
+    <main className={`scene ready ${over ? "at-night" : ""}`}>
+      <GrownUps onWake={over ? wake : undefined} onEdit={onEdit} onAdd={onAdd} />
       <div className="scene-top">
         <h1 style={fitTo(hello)}>{hello}</h1>
-        <button type="button" className="key key-act play-key" aria-label={done ? "Keep playing" : nights.includes(dayNumber()) ? "Play again" : "Play"}
-          onClick={() => {
-            unlockAudio();
-            onPlay();
-          }}>
-          <Play aria-hidden="true" />
-        </button>
-        {done > 0 && <p>{done} of {SESSION_PLAN.length} done tonight</p>}
+        <p>{over ? "Nora is asleep. See you tomorrow!" : done ? `${done} of ${SESSION_PLAN.length} done tonight` : "Pop the bubble to wake Nora."}</p>
       </div>
-      <div className="stand">
-        <LiveBuddy species={child.buddy} />
+      <div className="stand stand-nora">
+        <div>
+          <LiveBuddy who="nora" wool={coat(nights, wool)} friends={friends} mood={awake ? "idle" : "asleep"} snore={over ? undefined : 4.7} inBubble={bubble} />
+          {!over && (
+            <button type="button" className="play-key" aria-label={done ? "Keep playing" : "Play"} data-popped={awake || undefined} onClick={wake}>
+              <span ref={bubble}><Play aria-hidden="true" /></span>
+            </button>
+          )}
+        </div>
         <Hill />
       </div>
       <div className="on-hill">
-        <Week nights={nights} />
         {others && <button type="button" className="link" onClick={onSwitch}>Not {child.name}?</button>}
       </div>
     </main>
@@ -80,7 +103,7 @@ export function Ready({ child, nights, done, others, onPlay, onSwitch, onEdit, o
 }
 
 /** The grown-ups' corner: press and hold, then the parent page and the settings for this device. */
-function GrownUps({ onEdit, onAdd }: { onEdit?: () => void; onAdd: () => void }) {
+function GrownUps({ onWake, onEdit, onAdd }: { onWake?: () => void; onEdit?: () => void; onAdd: () => void }) {
   const [open, setOpen] = useState(false);
   const corner = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -99,6 +122,7 @@ function GrownUps({ onEdit, onAdd }: { onEdit?: () => void; onAdd: () => void })
       <HoldButton label="Grown-ups" onDone={() => setOpen(true)} />
       {open && (
         <nav aria-label="For grown-ups">
+          {onWake && <button type="button" onClick={onWake}>Play again tonight</button>}
           <a href={`${import.meta.env.BASE_URL}parent`}>Parent page</a>
           {onEdit && <button type="button" onClick={onEdit}>Change name or buddy</button>}
           <button type="button" onClick={onAdd}>Add a child</button>
