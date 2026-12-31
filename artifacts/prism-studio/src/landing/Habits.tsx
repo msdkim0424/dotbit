@@ -56,7 +56,7 @@ function Viv() {
       <h3>Viv reads the first letter and&nbsp;guesses.</h3>
       <div className="k-prop k-frog" aria-hidden="true"><b data-lit={(step >= 1 && step < 8) || undefined}>f</b>rog</div>
       <div className="k-who">
-        <Says>{said && <DotPicture picture="🐟" label="a fish" className="k-fish" />}</Says>
+        <Says wrong={step === 6}>{said && <DotPicture picture="🐟" label="a fish" className="k-fish" />}</Says>
         <LiveBuddy who="lumi" mood={said && step < 6 ? "celebrating" : "idle"} watch={{ x: 0, y: -1 }} />
       </div>
     </article>

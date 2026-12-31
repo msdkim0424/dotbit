@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>FiveStudy Kids: ten minutes a night of math, reading and writing for ages 4 to 8</title>
     <meta name="description" content="FiveStudy Kids, from the makers of FiveStudy: a ten-minute nightly session of math, reading and writing for ages 4 to 8. No ads, no AI chat, works offline. You get a short note after every night." />
-    <!-- Canonical home is kids.fivestudy.com (DNS still to be pointed at the deployment): change these URLs together. -->
+    <!-- The site lives at kids.fivestudy.com: change these URLs together. -->
     <link rel="canonical" href="https://kids.fivestudy.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="FiveStudy Kids" />
@@ -15,12 +15,12 @@
     <meta property="og:image" content="https://kids.fivestudy.com/opengraph.png" />
     <meta property="og:image:width" content="2400" />
     <meta property="og:image:height" content="1260" />
-    <meta property="og:image:alt" content="Ten minutes a night. Math, reading and writing for ages 4 to 8. A blue buddy made of beads stands on a hill." />
+    <meta property="og:image:alt" content="Ten minutes a night. Math, reading and writing for ages 4 to 8. Then Nora falls asleep: a sheep made of beads, snoring on a hill with four friends asleep in her wool." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="FiveStudy Kids: ten minutes a night of math, reading and writing" />
     <meta name="twitter:description" content="From the makers of FiveStudy. For ages 4 to 8, with a short note for you after every night. No ads, no AI chat, works offline." />
     <meta name="twitter:image" content="https://kids.fivestudy.com/opengraph.png" />
-    <meta name="twitter:image:alt" content="Ten minutes a night. Math, reading and writing for ages 4 to 8. A blue buddy made of beads stands on a hill." />
+    <meta name="twitter:image:alt" content="Ten minutes a night. Math, reading and writing for ages 4 to 8. Then Nora falls asleep: a sheep made of beads, snoring on a hill with four friends asleep in her wool." />
 
     <!-- Installable app -->
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -49,14 +49,15 @@
         try {
           if (page === "play" || page === "parent") {
             var kids = JSON.parse(localStorage.getItem("dotbit:device:v2")).children;
-            var id = new URLSearchParams(location.search).get("child") || (page === "parent" && localStorage.getItem("dotbit:parent:selected"));
+            var asked = new URLSearchParams(location.search);
+            var id = asked.get("child") || (page === "parent" && localStorage.getItem("dotbit:parent:selected"));
             var kid = kids.filter(function (k) { return k.id === id; })[0] || (page === "parent" || kids.length === 1 ? kids[0] : null);
             if (kid) ground = { bibo: "#ffc233", lumi: "#f9a8b4", mochi: "#bfe1fb", pip: "#f9a8b4" }[kid.buddy] || ground;
             // Tonight's puzzles are done: Nora is asleep, and it is dark (Ready in src/session/Before.tsx).
             var day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
             var tonight = JSON.parse(localStorage.getItem("dotbit:ten-minutes:tonight:v1"));
             var going = tonight && tonight.day === day && kid && tonight.child === kid.id;
-            if (page === "play" && kid && kid.nights.indexOf(day) >= 0 && !going) {
+            if (page === "play" && kid && kid.nights.indexOf(day) >= 0 && !going && !asked.has("again")) {
               ground = "#1b1c21";
               document.documentElement.setAttribute("data-dark", "");
             }

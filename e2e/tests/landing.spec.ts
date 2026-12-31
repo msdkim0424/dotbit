@@ -51,7 +51,23 @@ test("the three puzzles can be played", async ({ page }) => {
   await expect(write).toHaveAttribute("aria-label", "Trace the letter u");
 });
 
-test("touching the buddy brings the next one", async ({ page }) => {
-  await page.getByRole("button", { name: "Bibo. Meet the next buddy" }).click();
-  await expect(page.getByRole("button", { name: "Lumi. Meet the next buddy" })).toBeVisible();
+test("Nora falls asleep, a tap wakes her, and she falls asleep again", async ({ page }) => {
+  const sleeping = page.getByRole("button", { name: "Wake Nora" });
+  await expect(sleeping).toBeVisible({ timeout: 25_000 });
+  await sleeping.click();
+  await expect(page.getByRole("button", { name: "Nora and her friends" })).toBeVisible();
+  await expect(sleeping).toBeVisible({ timeout: 25_000 });
+});
+
+test("each of Nora's friends shows its habit", async ({ page }) => {
+  await page.locator(".k-habits").scrollIntoViewIfNeeded();
+  // Hank counts the first five as well, Viv sees a fish in "frog", Deb turns her b round, and Jeff says nine to six.
+  await expect(page.locator(".k-hank .k-says")).toHaveText("8", { timeout: 15_000 });
+  await page.locator(".k-viv").scrollIntoViewIfNeeded();
+  await expect(page.getByRole("img", { name: "a fish" })).toBeVisible({ timeout: 15_000 });
+  await page.locator(".k-deb").scrollIntoViewIfNeeded();
+  await expect(page.locator(".k-name b[data-turned]")).toBeVisible({ timeout: 15_000 });
+  await page.locator(".k-jeff").scrollIntoViewIfNeeded();
+  await expect(page.locator(".k-jeff .k-says")).toHaveText("9!", { timeout: 15_000 });
+  await expect(page.locator(".k-jeff .k-says")).toHaveText("6?", { timeout: 15_000 });
 });

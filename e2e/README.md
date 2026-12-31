@@ -42,7 +42,7 @@ npm ci && npm test` in its Shell. Delete `node_modules`, `.app` and `test-result
   nothing was sent.
 - **Nothing makes a sound.** `silence` in `tests/fixtures.ts` runs in every page and keeps whatever the app plays from
   reaching the speakers, in WebKit too, which can't be muted from outside.
-- **Speech is faked** (`fakeSpeech`): every line ends after 40 ms, and a test can read what the buddy said.
+- **Speech is faked** (`fakeSpeech`): every line ends after 40 ms, and a test can read what Nora said.
 - **The session driver** (`playSession`, `answer` in `tests/helpers.ts`) reads the puzzle from `data-item` and asks
   the engine's own `answerOf()` for the right answer, so a new item kind needs no driver change. Sounds and writing
   are answered by hand: lighting dots, and tracing every stroke with the mouse.
@@ -60,7 +60,7 @@ npm ci && npm test` in its Shell. Delete `node_modules`, `.app` and `test-result
 | File | What it covers |
 | --- | --- |
 | `tests/rules.spec.ts` | The ten rules in `docs/DESIGN.md` that a browser can measure, on every page: nothing jumps while it loads, no coloured side strips, a clean layout audit, and the right ground before the app has loaded |
-| `tests/landing.spec.ts` | The landing page: how many words it has, Play opens the app, the three puzzles can be played, touching the buddy brings the next one |
+| `tests/landing.spec.ts` | The landing page: how many words it has, Play opens the app, the three puzzles can be played, Nora falls asleep and wakes at a tap, each friend shows its habit |
 | `tests/session.spec.ts` | First night end to end (right, wrong once, wrong twice), all-right session, second session, reload mid-session, stopping, sound off, the grown-ups' corner and several children |
 | `tests/strict.spec.ts` | Mute after stop and replay, the ten-minute limit, phone held sideways, keyboard and real-touch press-and-hold (Chrome only), Number Stairs |
 | `tests/curriculum.spec.ts` | Every skill: right at levels 1 to 3, wrong, "let me show you" to the end, right after, and the layout |

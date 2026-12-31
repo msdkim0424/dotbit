@@ -8,18 +8,18 @@
 
 // Cache names keep the old "dotbit-" prefix on purpose: it is internal, and activate() below only clears names
 // with that prefix. Bump VERSION to have pages and files fetched fresh once.
-const VERSION = "4";
+const VERSION = "5";
 const PAGES = `dotbit-pages-v${VERSION}`;
 const FILES = `dotbit-files-v${VERSION}`;
 const MAX_FILES = 250;
-// The buddy's recorded lines (public/voice/). Their names are content hashes, so a saved clip never goes stale.
+// Nora's recorded lines (public/voice/). Their names are content hashes, so a saved clip never goes stale.
 // Nothing is fetched ahead: a clip is kept once it has been played or fetched for the next puzzle. They get their
 // own cache, capped at a few weeks of nights (about 10 MB), so they never push the app's own files out of FILES.
 // They keep their own version and survive a VERSION bump. "2" is the voice recorded in December 2026.
 const VOICE_VERSION = "2";
 const VOICE = `dotbit-voice-v${VOICE_VERSION}`;
 const MAX_VOICE = 800;
-// The speech model for talking to the buddy. src/session/ear.ts puts it here when a grown-up turns talking on, and
+// The speech model for talking to Nora. src/session/ear.ts puts it here when a grown-up turns talking on, and
 // takes it away when they turn it off. This worker leaves all of it alone.
 const EAR = "dotbit-ear-v1";
 const SLOW_MS = 3500;

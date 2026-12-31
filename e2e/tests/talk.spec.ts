@@ -1,4 +1,4 @@
-// "How did you know? Tell me!": a grown-up turns it on, a real child's voice goes in at the microphone, and the buddy
+// "How did you know? Tell me!": a grown-up turns it on, a real child's voice goes in at the microphone, and Nora
 // answers what they said.
 //
 // Needs two folders that aren't in the repo (docs/TALK.md): EAR_DIR, the speech model, and TALK_CLIPS, recordings from
@@ -109,7 +109,7 @@ async function sitDown(account: { attach: (c: any) => Promise<void> }, info: { p
   return { page, context, errors };
 }
 
-const row = (page: Page) => page.getByRole("button", { name: /^Talking to the buddy/ });
+const row = (page: Page) => page.getByRole("button", { name: /^Talking to Nora/ });
 
 /** What a grown-up does on the parent page. */
 async function turnOn(page: Page) {
@@ -129,7 +129,7 @@ const now = (page: Page) =>
   });
 const micsOn = (page: Page) => page.evaluate(() => ((window as any).__mics as MediaStream[]).filter((s) => s.getTracks().some((t) => t.readyState === "live")).length);
 
-/** Answers right until the buddy asks how they knew. */
+/** Answers right until Nora asks how they knew. */
 async function untilAsked(page: Page) {
   for (let i = 0; i < 400; i++) {
     const s = await now(page);
@@ -140,7 +140,7 @@ async function untilAsked(page: Page) {
     }
     await page.waitForTimeout(60);
   }
-  throw new Error("The buddy never asked");
+  throw new Error("Nora never asked");
 }
 
 for (const [clip, reply, note] of [
@@ -171,7 +171,7 @@ for (const [clip, reply, note] of [
     const bubble = page.locator("main [aria-live=polite]");
     await expect(bubble).toHaveText(reply, { timeout: 25_000 });
     console.log("   heard:", await page.evaluate(() => (window as any).__heard.at(-1)), ((Date.now() - t0) / 1000).toFixed(1), "s");
-    // The microphone is off before the buddy says a word.
+    // The microphone is off before Nora says a word.
     expect(await micsOn(page)).toBe(0);
     await page.screenshot({ path: path.join(dir, `talk-${clip}-reply.png`) });
     await expect.poll(async () => (await now(page))?.turn).toBe(asked.turn + 1);

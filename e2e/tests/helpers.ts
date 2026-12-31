@@ -198,7 +198,7 @@ export async function hold(page: Page, name: RegExp | string, ms = 1700) {
   await page.mouse.up();
 }
 
-export const playButton = (page: Page) => page.getByRole("button", { name: /^(Play|Keep playing|Play again)$/ });
+export const playButton = (page: Page) => page.getByRole("button", { name: /^(Play|Keep playing)$/ });
 export const byeHold = (page: Page) => page.getByRole("button", { name: /Grown-ups: press and hold/ });
 
 /** The X button asks first; a grown-up holds to stop. */
@@ -208,20 +208,26 @@ export async function stopSession(page: Page) {
   await hold(page, /Grown-ups: hold to stop/);
 }
 
-/** From the bye screen (if that's where stopping or finishing left us) through the note, back to "Hi <name>!". */
+/** From the bye screen (if that's where stopping or finishing left us) through the note, back to where Nora is asleep. */
 export async function backToReady(page: Page) {
   await page.waitForTimeout(300);
   if (await byeHold(page).isVisible().catch(() => false)) {
     await hold(page, /Grown-ups: press and hold/);
     await page.getByRole("button", { name: "Done" }).click();
   }
-  await expect(page.getByRole("heading", { name: /^Hi .+!$/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^(Hi|Good night,) .+!$/ })).toBeVisible();
 }
 
 /** Opens the grown-ups' corner on the ready or pick screen. */
 export async function openGrownUps(page: Page) {
   await hold(page, /^Grown-ups\. Press and hold\.$/);
   await expect(page.getByRole("navigation", { name: "For grown-ups" })).toBeVisible();
+}
+
+/** After tonight's puzzles a child can't start again. A grown-up can. */
+export async function playAgain(page: Page) {
+  await openGrownUps(page);
+  await page.getByRole("button", { name: "Play again tonight" }).click();
 }
 
 export async function setUp(page: Page, name = "Maya", buddy?: RegExp) {

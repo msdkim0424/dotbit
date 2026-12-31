@@ -46,12 +46,14 @@ export function Pick({ kids, onPick, onAdd }: { kids: StoredChild[]; onPick: (id
 }
 
 /** Nora is asleep, and the bubble she snores is the play button. After tonight's puzzles there is no bubble to press. */
-export function Ready({ child, nights, wool, done, others, onPlay, onSwitch, onEdit, onAdd }: {
+export function Ready({ child, nights, wool, done, again, others, onPlay, onSwitch, onEdit, onAdd }: {
   child: Child;
   nights: number[];
   wool: Wool;
   /** Puzzles already done tonight, when it was stopped in the middle. */
   done: number;
+  /** A grown-up wants a second time tonight. */
+  again: boolean;
   /** Someone else plays here too. */
   others: boolean;
   onPlay: () => void;
@@ -59,7 +61,7 @@ export function Ready({ child, nights, wool, done, others, onPlay, onSwitch, onE
   onEdit: () => void;
   onAdd: () => void;
 }) {
-  const over = !done && nights.includes(dayNumber());
+  const over = !done && !again && nights.includes(dayNumber());
   useGround(over ? GROUND.night : BUDDY_GROUND[child.buddy]);
   const [awake, setAwake] = useState(false);
   const bubble = useRef<HTMLSpanElement | null>(null);

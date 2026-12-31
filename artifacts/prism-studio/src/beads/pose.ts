@@ -110,9 +110,9 @@ export const eye = (lid: number, side: number, lidColor: string): Draw => (ctx, 
 };
 
 /** A line as wide as the spot that hangs down in the middle: a smile, or an eye that is shut. Two waves make a cat's mouth. */
-export const curve = (dip: number, waves = 1): Draw => (ctx, x, y, r) => {
+export const curve = (dip: number, waves = 1, weight = 0.33): Draw => (ctx, x, y, r) => {
   const wide = (r * 2) / waves;
-  line(ctx, r * 0.33);
+  line(ctx, r * weight);
   ctx.beginPath();
   ctx.moveTo(x - r, y);
   for (let left = x - r, n = 0; n < waves; n++, left += wide) ctx.quadraticCurveTo(left + wide / 2, y + r * dip * 2, left + wide, y);

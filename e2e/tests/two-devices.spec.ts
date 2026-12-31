@@ -25,10 +25,13 @@ test("one night on the iPad, seen and continued on the phone, and back again", a
   await playButton(page).click();
   await playSession(page, () => "right");
   await expect(byeHold(page)).toBeVisible();
+  await page.getByRole("button", { name: "Green" }).click();
+  await expect(page.getByRole("heading", { name: /^Good night, Mina!/ })).toBeVisible();
   const ipadMina = await active(page);
   await expect
     .poll(() => account.family(parent.id).nights.length, { timeout: 20_000, message: "tonight's night never reached the account from /play" })
     .toBe(1);
+  await expect.poll(() => account.family(parent.id).nights[0].bead, { timeout: 20_000, message: "the bead Mina picked never reached the account" }).toBe(3);
   await expect.poll(() => account.family(parent.id).notes.length, { timeout: 20_000 }).toBe(1);
   await expect.poll(() => Object.keys(account.family(parent.id).progress[0]?.progress ?? {}).sort(), { timeout: 20_000 })
     .toEqual(Object.keys(ipadMina.progress).sort());
@@ -46,10 +49,11 @@ test("one night on the iPad, seen and continued on the phone, and back again", a
   await expect(phone.page.getByText(headline).first()).toBeVisible();
   const phoneMina = await active(phone.page);
   expect(phoneMina.progress, "the phone got different progress than the iPad saved").toEqual(ipadMina.progress);
+  expect(phoneMina.wool, "Nora has another bead on the phone").toEqual(ipadMina.wool);
 
   await phone.page.getByRole("link", { name: /Play again tonight/ }).click();
   await expect(phone.page.getByRole("heading", { name: "Hi Mina!" })).toBeVisible();
-  await phone.page.getByRole("button", { name: "Play again" }).click();
+  await playButton(phone.page).click();
   await playSession(phone.page, () => "right", { stopAtTurn: 3 });
   await stopSession(phone.page);
   await backToReady(phone.page);
@@ -73,7 +77,7 @@ test("one night on the iPad, seen and continued on the phone, and back again", a
 
   // The iPad's /play, opened again, greets the renamed child and carries the progress from both devices.
   await page.goto("/play");
-  await expect(page.getByRole("heading", { name: "Hi Mina Jo!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Good night, Mina Jo!" })).toBeVisible();
   const merged = account.family(parent.id).progress[0].progress;
   expect(Object.keys((await active(page)).progress).sort()).toEqual(Object.keys(merged).sort());
 

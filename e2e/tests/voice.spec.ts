@@ -1,4 +1,4 @@
-// The recorded buddy voice (public/voice/, c4a18fb). Clips are off in automated browsers unless
+// Nora's recorded voice (public/voice/, c4a18fb). Clips are off in automated browsers unless
 // localStorage "dotbit:voice" = "clips". This spec turns them on and watches Web Audio itself: which clip file each
 // AudioBufferSourceNode plays, when it starts and stops, and when the device voice speaks.
 import type { Page } from "@playwright/test";
@@ -178,7 +178,7 @@ test("stopping with clips: nothing keeps playing after a grown-up stops", async 
   const clips = await clipsOf(page);
   const late = clips.filter((c) => c.start > at || c.end > at + 50);
   // The bye screen says goodbye (with the child's name, so the device voice). Nothing from the puzzle may carry on.
-  expect(late.filter((c) => !/bye|tomorrow/i.test(c.bubble)), "a puzzle clip kept playing after stopping").toEqual([]);
+  expect(late.filter((c) => !/pick a bead|good night/i.test(c.bubble)), "a puzzle clip kept playing after stopping").toEqual([]);
   await backToReady(page);
 });
 
@@ -204,7 +204,7 @@ test.describe("offline, production build", () => {
     await context.setOffline(true);
     await page.reload();
     await expect(page.getByRole("heading", { name: "Hi Oskar!" })).toBeVisible();
-    await page.getByRole("button", { name: /^(Play|Keep playing|Play again)$/ }).click();
+    await page.getByRole("button", { name: /^(Play|Keep playing)$/ }).click();
     await expect.poll(async () => (await clipsOf(page)).length, { timeout: 15_000, message: "no clip played offline" }).toBeGreaterThan(0);
     const offline = await clipsOf(page);
     info.annotations.push({ type: "offline-clips", description: `online: ${online.map((c) => c.file).join(",")} / offline: ${offline.map((c) => c.file).join(",")}` });

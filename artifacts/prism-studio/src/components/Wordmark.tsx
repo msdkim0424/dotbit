@@ -1,9 +1,6 @@
 import React from "react";
 
-/**
- * FiveStudy's "5" on a bright teal-to-blue tile with a sun dot: the same drawing as the app icon
- * (src/landing/tools/make-icons.mjs prints these paths with --print-svg).
- */
+/** FiveStudy's "5" on a bright teal-to-blue tile with a sun dot. The app icon is Nora (src/landing/og/icon.ts). */
 export function BrandMark({ size = "1.4em", className = "" }: { size?: number | string; className?: string }) {
   const id = React.useId();
   return (

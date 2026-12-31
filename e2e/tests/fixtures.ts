@@ -230,7 +230,7 @@ export class StubAccount {
         return json(200, structuredClone({
           children: mine.children.map(({ id, name, buddy, profile_rev }) => ({ id, name, buddy, profile_rev })),
           progress: mine.progress.map(({ child_id, progress, revs }) => ({ child_id, progress, revs })),
-          nights: mine.nights.filter((n) => n.day >= since).map(({ child_id, day }) => ({ child_id, day })),
+          nights: mine.nights.filter((n) => n.day >= since).map(({ child_id, day, bead }) => ({ child_id, day, bead: bead ?? null })),
           notes: [...mine.notes].sort((a, b) => (a.ended_at < b.ended_at ? 1 : -1)).slice(0, limit)
             .map(({ child_id, day, ended_at, headline, points }) => ({ child_id, day, ended_at, headline, points })),
         }));
@@ -274,7 +274,12 @@ export class StubAccount {
         const same = key.endsWith("nights")
           ? (a: Row, b: Row) => a.child_id === b.child_id && a.day === b.day
           : (a: Row, b: Row) => a.child_id === b.child_id && a.ended_at === b.ended_at;
-        for (const r of rows) if (!table.some((t) => same(t, r))) table.push({ ...r, parent_id: user.id });
+        for (const r of rows) {
+          const saved = table.find((t) => same(t, r));
+          if (!saved) table.push({ ...r, parent_id: user.id });
+          // A night can get its bead later, and keeps the first one.
+          else if (saved.bead == null && r.bead != null) saved.bead = r.bead;
+        }
         return ok();
       }
       case "POST /api/family/wipe":

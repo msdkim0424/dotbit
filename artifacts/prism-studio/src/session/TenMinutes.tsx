@@ -136,15 +136,20 @@ const viewDevice = (): DeviceView => {
   return { file: viewOf(d), children: d.children, activeId: d.activeId };
 };
 
-/** /play?child=<id> (links from the parent page) plays that child. The param is then dropped from the address. */
-function takeChildParam(): boolean {
+/**
+ * /play?child=<id> (links from the parent page) plays that child, and &again wakes Nora for a second time tonight. Both are
+ * then dropped from the address.
+ */
+function takeParams(): { chose: boolean; again: boolean } {
   const url = new URL(window.location.href);
   const id = url.searchParams.get("child");
-  if (!id) return false;
+  if (!id) return { chose: false, again: false };
+  const again = url.searchParams.has("again");
   setActiveChild(id);
   url.searchParams.delete("child");
+  url.searchParams.delete("again");
   window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  return loadDevice().activeId === id;
+  return { chose: loadDevice().activeId === id, again };
 }
 
 function firstScreen(view: DeviceView, chose: boolean): Screen {
@@ -155,10 +160,10 @@ function firstScreen(view: DeviceView, chose: boolean): Screen {
 function Night() {
   usePageSetup();
   const [start] = useState(() => {
-    const chose = takeChildParam();
+    const { chose, again } = takeParams();
     load(); // Opening the page also pulls the family from the account once, when signed in.
     const view = viewDevice();
-    return { view, screen: firstScreen(view, chose) };
+    return { view, screen: firstScreen(view, chose), again };
   });
   const [view, setView] = useState<DeviceView>(start.view);
   const [screen, setScreen] = useState<Screen>(start.screen);
@@ -169,6 +174,8 @@ function Night() {
   /** Playing time used tonight, so Number Stairs never takes the night past ten minutes. */
   const [usedMs, setUsedMs] = useState(0);
   const [greeted, setGreeted] = useState(false);
+  /** A grown-up asked for a second time tonight. */
+  const [again, setAgain] = useState(start.again);
   const { file, children, activeId } = view;
   const child = file.child;
 
@@ -236,6 +243,7 @@ function Night() {
         kids={children}
         onPick={(id) => {
           setActiveChild(id);
+          setAgain(false);
           setScreen("ready");
         }}
         onAdd={addChild}
@@ -260,6 +268,7 @@ function Night() {
           setPlayed(done);
           setUsedMs(activeMs);
           setGreeted(false);
+          setAgain(false);
           updateChild(playingId, (c) => ({
             // Nora's wool counts every one of them.
             nights: [...new Set([...c.nights, dayNumber()])],
@@ -308,6 +317,7 @@ function Night() {
       nights={file.nights}
       wool={file.wool}
       done={readTonight(activeId)?.turnId ?? 0}
+      again={again}
       others={children.length > 1}
       onPlay={() => void startPlaying()}
       onSwitch={() => setScreen("pick")}

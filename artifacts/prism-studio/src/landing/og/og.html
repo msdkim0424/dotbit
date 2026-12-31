@@ -3,26 +3,42 @@
   <head>
     <meta charset="UTF-8" />
     <title>FiveStudy Kids link preview</title>
-    <!-- The picture people see when they share a link: the top of the landing page without its buttons.
-         With the dev server running on PORT, `pnpm og:render` photographs this page into public/opengraph.png. -->
+    <!-- The picture people see when they share a link: the top of the landing page, with everyone asleep.
+         ../tools/make-icons.mjs photographs this page into public/opengraph.png. -->
     <style>
       @font-face { font-family: "Gabarito"; font-weight: 400 900; src: url("/fonts/gabarito-latin.woff2") format("woff2"); }
       body .k-hero { height: 630px; min-height: 0; }
       body .site-header { padding-top: 42px; }
       body .site-header a:first-child > span { font-size: 32px; }
-      body .site-header a:last-child, body .k-start { display: none; }
-      body .k-stand { width: 430px; }
+      body .site-header a:last-child { display: none; }
+      body .k-hero h1 { font-size: 112px; }
+      body .k-hero p { font-size: 29px; }
+      body .k-stand { --nora: 440px; right: 64px; }
     </style>
   </head>
   <body>
     <div id="root"></div>
     <script type="module">
-      import { createElement } from "react";
+      import { createElement as h } from "react";
       import { createRoot } from "react-dom/client";
       import "/src/index.css";
       import "/src/landing/landing.css";
-      import { Hero } from "/src/landing/Hero.tsx";
-      createRoot(document.getElementById("root")).render(createElement("div", { className: "k" }, createElement(Hero)));
+      import { EVERYONE } from "/src/beads/buddy.ts";
+      import { LiveBuddy } from "/src/beads/LiveBuddy.tsx";
+      import { Hill } from "/src/components/Hill.tsx";
+      import { WOOL } from "/src/landing/Hero.tsx";
+      import { SiteHeader } from "/src/landing/site.tsx";
+      createRoot(document.getElementById("root")).render(
+        h("div", { className: "k" },
+          h("section", { className: "k-hero" },
+            h(SiteHeader),
+            h("div", { className: "k-hero-text" },
+              h("h1", null, "Ten minutes", h("br"), "a night."),
+              h("p", null, h("span", null, "Math, reading and writing for ages 4 to 8."), " ", h("span", null, "Then Nora falls asleep."))),
+            h("div", { className: "k-stand" },
+              h(LiveBuddy, { who: "nora", wool: WOOL, mood: "asleep", snore: 3.5, room: 1.4, friends: EVERYONE.map((species) => ({ species, mood: "asleep" })) })),
+            h(Hill, { side: true }))),
+      );
     </script>
   </body>
 </html>

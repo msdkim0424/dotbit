@@ -130,6 +130,6 @@ test("touch-holding 'hold to stop' ends the session without tapping what appears
   await snap(page, info, "34-after-touch-stop");
   expect(new URL(page.url()).pathname).toBe("/play");
   // Stopping goes to the bye screen; nothing on it may have been pressed by the release.
-  await expect(byeHold(page).or(page.getByRole("heading", { name: /^Hi Bo!$/ }))).toBeVisible();
+  await expect(byeHold(page).or(page.getByRole("heading", { name: "Hi Bo!" }))).toBeVisible();
   info.annotations.push({ type: "screen-after-stop", description: String(await page.locator("h1").first().textContent()) });
 });

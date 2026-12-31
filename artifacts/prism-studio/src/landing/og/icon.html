@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>FiveStudy Kids icons</title>
+  </head>
+  <body style="background: #8f8f8f">
+    <script type="module">
+      import * as icon from "./icon.ts";
+      window.icon = icon;
+      for (const [size, options] of [[512, { round: 0.22 }], [192, { round: 0.22 }], [180, {}], [512, { wide: 26 }]]) {
+        const img = new Image();
+        img.src = await icon.png(size, options);
+        document.body.append(img);
+      }
+      for (const size of [128, 48, 32, 16]) {
+        const img = new Image(size, size);
+        img.src = `data:image/svg+xml,${encodeURIComponent(icon.svg())}`;
+        document.body.append(img);
+      }
+      document.body.dataset.ready = "1";
+    </script>
+  </body>
+</html>

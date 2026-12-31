@@ -500,12 +500,12 @@
 }
 @media (min-width: 900px) {
   .k-night {
-    grid-template-columns: 1fr minmax(0, 520px);
-    column-gap: 6vw;
+    grid-template-columns: 1.1fr minmax(0, 0.9fr);
+    column-gap: 5vw;
   }
   .k-night h2 {
     grid-column: 1;
-    max-width: 6.2em;
+    font-size: clamp(54px, 6.4vw, 104px);
   }
   .k-after {
     grid-column: 2;

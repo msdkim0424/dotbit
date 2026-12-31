@@ -217,7 +217,7 @@ function Who({ child, kids, header, onPick }: { child: StoredChild; kids: Stored
         <h1 id="who" style={fitTo(child.name)}>{child.name}</h1>
         <p>{week ? `${week} of the last 7 nights` : "No sessions yet this week"}</p>
         <Week nights={child.nights} color={SPECIES_META[child.buddy].color} />
-        <a className="key key-act go" href={`${href("play")}?child=${encodeURIComponent(child.id)}`} onClick={() => setActiveChild(child.id)}>
+        <a className="key key-act go" href={`${href("play")}?child=${encodeURIComponent(child.id)}${mood === "asleep" ? "&again" : ""}`} onClick={() => setActiveChild(child.id)}>
           {mood === "asleep" ? "Play again tonight" : "Start tonight's session"}
         </a>
       </div>

@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 
 const device = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), DEVICE_KEY);
 
-async function addChild(page: Page, name: string, buddy = "Mochi") {
+async function addChild(page: Page, name: string, buddy = "Deb") {
   await page.getByLabel("Child's first name").fill(name);
   await page.getByRole("button", { name: new RegExp(`^${buddy}`) }).click();
   await page.getByRole("button", { name: "Add child" }).click();
@@ -66,8 +66,11 @@ test.describe("signed out", () => {
     await playSession(page, () => "right");
     await page.goto("/parent");
     await expect(page.getByText("1 of the last 7 nights")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Play again tonight/ })).toBeVisible();
     await snap(page, info, "52-parent-after-night");
+    // A grown-up who asks for a second time gets a Nora who can be woken.
+    await page.getByRole("link", { name: "Play again tonight" }).click();
+    await playButton(page).click();
+    await expect(page.locator("main[data-turn]")).toHaveAttribute("data-turn", "0");
     expect(account.log, "a signed-out device talked to the account server").toEqual([]);
     expect(errors).toEqual([]);
   });
@@ -174,7 +177,7 @@ test.describe("signed out", () => {
 
   test("delete a child's data: asks first, Keep it keeps it, Delete removes it from this device", async ({ page }) => {
     await page.goto("/parent");
-    await addChild(page, "Theo", "Bibo");
+    await addChild(page, "Theo", "Hank");
     await page.getByRole("button", { name: "Delete Theo's data" }).click();
     await page.getByRole("button", { name: "Keep it" }).click();
     await expect(page.getByRole("heading", { name: "Theo", level: 1 })).toBeVisible();
@@ -186,10 +189,10 @@ test.describe("signed out", () => {
 
   test("two children: switch between them, rename one", async ({ page }) => {
     await page.goto("/parent");
-    await addChild(page, "Ada", "Pip");
+    await addChild(page, "Ada", "Jeff");
     await page.getByRole("button", { name: "Add a child" }).click();
     await expect(page.getByRole("heading", { name: "Add a child" })).toBeVisible();
-    await addChild(page, "Noor", "Lumi");
+    await addChild(page, "Noor", "Viv");
     await page.getByRole("navigation", { name: "Children" }).getByRole("button", { name: /Ada/ }).click();
     await expect(page.getByRole("heading", { name: "Ada", level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "Change Ada's name or buddy" }).click();
@@ -233,7 +236,7 @@ test.describe("signed in (stubbed account)", () => {
   test("sign out and remove from this device: only once synced; the family comes back on the next sign-in", async ({ page, context, account }, info) => {
     const parent = await account.signIn(context);
     await page.goto("/parent");
-    await addChild(page, "Ravi", "Bibo");
+    await addChild(page, "Ravi", "Hank");
     await synced(page);
     const forget = page.getByRole("button", { name: "Sign out and remove from this device" });
     await expect(forget).toBeEnabled({ timeout: 15_000 });
@@ -303,7 +306,7 @@ test.describe("signed in (stubbed account)", () => {
     // With one child, "Delete Ivo's data" is the same thing.
     await expect(page.getByRole("button", { name: /^Delete every child's data/ })).toHaveCount(0);
     await page.getByRole("button", { name: "Add a child" }).click();
-    await addChild(page, "Una", "Pip");
+    await addChild(page, "Una", "Jeff");
     await synced(page);
     await expect.poll(() => account.family(parent.id).children.length).toBe(2);
     await goOffline(page, account);
@@ -329,7 +332,7 @@ test("a child added while the first sync after sign-in is still running reaches 
 
 test("every skill has plain words, a name's tails aren't cut, the Privacy link is 48px", async ({ page }) => {
   await page.goto("/parent");
-  await addChild(page, "Peggy", "Lumi");
+  await addChild(page, "Peggy", "Viv");
   const all: string[] = await page.evaluate(async () => (await import(/* @vite-ignore */ "/src/session/engine.ts")).ALL_SKILLS);
   // What the page would show if a skill had no words: its id with dashes as spaces, capitalised.
   const fallback = new Set(all.map((id) => { const p = id.replace(/[-_]+/g, " ").trim(); return p.charAt(0).toUpperCase() + p.slice(1); }));

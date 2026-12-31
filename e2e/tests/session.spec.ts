@@ -1,14 +1,14 @@
 import { expect, test } from "./fixtures";
 import {
-  backToReady, byeHold, fakeSpeech, freshStart, hold, openGrownUps, playButton, playSession, readActive, said, setUp, snap, stopSession,
-  watchErrors, type Plan,
+  backToReady, byeHold, fakeSpeech, freshStart, hold, openGrownUps, playAgain, playButton, playSession, readActive, said, setUp, snap,
+  stopSession, watchErrors, type Plan,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);
 });
 
-test("first night: setup, a whole session answered right and wrong, bye, parent note", async ({ page }, info) => {
+test("first night: setup, a whole session answered right and wrong, a bead for Nora, parent note", async ({ page }, info) => {
   test.setTimeout(480_000);
   const started = Date.now();
   const errors = watchErrors(page);
@@ -52,6 +52,14 @@ test("first night: setup, a whole session answered right and wrong, bye, parent 
   }
   await snap(page, info, "04-bye");
 
+  // A bead of their own choice, and it is in her wool. There is only one a night.
+  await expect(page.getByRole("heading", { name: "Great thinking, Maya! Pick a bead for my wool." })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Beads for Nora" }).getByRole("button")).toHaveCount(5);
+  await page.getByRole("button", { name: "Pink" }).click();
+  await expect(page.getByRole("heading", { name: "Good night, Maya! See you tomorrow!" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Beads for Nora" })).toHaveCount(0);
+  await snap(page, info, "04-good-night");
+
   // A tap is not enough to open the grown-up page.
   await byeHold(page).click();
   await page.waitForTimeout(400);
@@ -63,17 +71,19 @@ test("first night: setup, a whole session answered right and wrong, bye, parent 
   const kid = await readActive(page);
   expect(kid.name).toBe("Maya");
   expect(kid.nights.length).toBe(1);
+  expect(kid.wool).toEqual({ [kid.nights[0]]: 4 });
   expect(kid.notes.length).toBe(1);
   expect(Object.keys(kid.progress).length).toBeGreaterThan(0);
 
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("heading", { name: "Hi Maya!" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Played on 1 of the last 7 days" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Play again" })).toBeVisible();
+  // Nora is asleep, and nothing here starts the puzzles again.
+  await expect(page.getByRole("heading", { name: "Good night, Maya!" })).toBeVisible();
+  await expect(playButton(page)).toHaveCount(0);
+  await snap(page, info, "05-asleep");
   expect(errors).toEqual([]);
 });
 
-test("all right answers: the buddy never has to show how", async ({ page }) => {
+test("all right answers: Nora never has to show how", async ({ page }) => {
   const errors = watchErrors(page);
   await freshStart(page);
   await setUp(page, "Leo");
@@ -91,8 +101,8 @@ test("a second session keeps the first one's progress", async ({ page }) => {
   await playSession(page, () => "right");
   const night1 = await readActive(page);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Hi Ana!" })).toBeVisible();
-  await page.getByRole("button", { name: "Play again" }).click();
+  await expect(page.getByRole("heading", { name: "Good night, Ana!" })).toBeVisible();
+  await playAgain(page);
   await expect(page.locator("main[data-turn]")).toHaveAttribute("data-turn", "0");
   const night2 = await readActive(page);
   expect(Object.keys(night2.progress).length).toBeGreaterThanOrEqual(Object.keys(night1.progress).length);
@@ -165,7 +175,7 @@ test("grown-ups' corner: change name keeps progress; add a second child; pick be
   await expect(page.getByLabel("Child's first name")).toHaveValue("Ivy");
   await page.getByLabel("Child's first name").fill("Ivy Rose");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "Hi Ivy Rose!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Good night, Ivy Rose!" })).toBeVisible();
   expect((await readActive(page)).progress).toEqual(before.progress);
 
   await openGrownUps(page);
@@ -179,6 +189,6 @@ test("grown-ups' corner: change name keeps progress; add a second child; pick be
   await expect(page.getByRole("heading", { name: "Who's playing tonight?" })).toBeVisible();
   await snap(page, info, "08-pick");
   await page.locator("[data-child]", { hasText: "Ivy Rose" }).click();
-  await expect(page.getByRole("heading", { name: "Hi Ivy Rose!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Good night, Ivy Rose!" })).toBeVisible();
   expect(errors).toEqual([]);
 });
