@@ -196,3 +196,10 @@ export function picture(paint: Paint, x: number, y: number, size: number): Spot[
   const step = size / BEADS;
   return cells.map(({ c, r, color }) => ({ x: x + (c + 0.5 - BEADS / 2) * step, y: y + (r + 0.5 - BEADS / 2) * step, r: step * SNUG, color, as: "dot" as const }));
 }
+
+/** A drawing in beads around x, y, with a letter for each colour. */
+export function drawing(rows: string[], colors: Record<string, string>, x: number, y: number, step: number): Spot[] {
+  return rows.flatMap((row, r) => [...row].flatMap((key, c) => (colors[key]
+    ? [{ x: x + (c - (row.length - 1) / 2) * step, y: y + (r - (rows.length - 1) / 2) * step, r: step * SNUG, color: colors[key], as: "dot" as const, layer: 9 }]
+    : [])));
+}

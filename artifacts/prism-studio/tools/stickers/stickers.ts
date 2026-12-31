@@ -5,7 +5,7 @@ import type { Lamb } from "../../src/beads/lambs";
 import { disc, INK, paintBeads, type Spot } from "../../src/beads/paint";
 import { ASLEEP, AWAKE, COLS, type Pose, ROWS } from "../../src/beads/pose";
 import { WOOL_COLORS } from "../../src/beads/wool";
-import { picture, PICTURES } from "../film/pictures";
+import { drawing, picture, PICTURES } from "../film/pictures";
 
 /** They are drawn at twice their size. */
 export const SIDE = 1024;
@@ -49,12 +49,6 @@ const one = (who: Who, pose: Partial<Pose>, { width = 850, coat = 9, x = SIDE / 
   castBeads(who, x - width / 2, floor - (width * ROWS) / COLS, width, { ...AWAKE, ...pose }, wool(coat), friends, undefined, lambs);
 const breathing = (p: number, bubble = 3.3): Pose => ({ ...ASLEEP, squash: 0.028 * wave(p), bubble: bubble * (0.72 + 0.28 * wave(p)) });
 
-/** A drawing in beads: a letter for each colour. */
-function drawing(rows: string[], colors: Record<string, string>, x: number, y: number, step: number): Spot[] {
-  return rows.flatMap((row, r) => [...row].flatMap((key, c) => (colors[key]
-    ? [{ x: x + (c - (row.length - 1) / 2) * step, y: y + (r - (rows.length - 1) / 2) * step, r: step * 0.485, color: colors[key], as: "dot" as const, layer: 9 }]
-    : [])));
-}
 const HEART = [".hh..hh.", "hhhhhhhh", "hhhhhhhh", ".hhhhhh.", "..hhhh..", "...hh..."];
 const CAKE = [
   "......f......", "......c......", "......c......", "..iiiiiiiii..", ".iiiiiiiiiii.", ".ibbibbibbii.", ".bbbbbbbbbbb.", ".bbbbbbbbbbb.", "ppppppppppppp",
