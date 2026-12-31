@@ -45,8 +45,8 @@
       // buddy's colour (BUDDY_GROUND in src/beads/buddy.ts), and the parent page opens on the child it showed last.
       (function () {
         var page = location.pathname.replace(/\/$/, "").split("/").pop();
-        var ground = { privacy: "#ffffff", terms: "#ffffff", make: "#bfe1fb", viv: "#f9a8b4", deb: "#bfe1fb", jeff: "#0a6b4c" }[page] || "#ffc233";
-        if (page === "jeff") document.documentElement.setAttribute("data-dark", "");
+        var ground = { privacy: "#ffffff", terms: "#ffffff", make: "#bfe1fb", dream: "#1b1c21", viv: "#f9a8b4", deb: "#bfe1fb", jeff: "#0a6b4c" }[page] || "#ffc233";
+        if (page === "jeff" || page === "dream") document.documentElement.setAttribute("data-dark", "");
         try {
           if (page === "play" || page === "parent") {
             var kids = JSON.parse(localStorage.getItem("dotbit:device:v2")).children;

@@ -133,3 +133,58 @@ for (const { path, h1, title, wrong, right, who } of [
     expect(errors).toEqual([]);
   });
 }
+
+// ---------------------------------------------------------------------------
+// What do sheep dream about?
+// ---------------------------------------------------------------------------
+
+/** Scrolls so many dreams down, and waits until the picture is there. */
+const dive = (page: Page, dreams: number) => page.evaluate((n) => window.scrollTo({ top: n * window.innerHeight * 0.8, behavior: "instant" }), dreams);
+/** The colour in the top left corner of what is drawn. */
+const corner = (page: Page) =>
+  page.locator(".dive canvas").evaluate((canvas: HTMLCanvasElement) => [...canvas.getContext("2d")!.getImageData(4, 4, 1, 1).data].slice(0, 3).join(" "));
+
+test("scrolling goes down from one dream into the next, until there is no more, and a count of them can be sent", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(() => {
+    const sent: ShareData[] = [];
+    Object.assign(window, { sent });
+    Object.defineProperty(navigator, "share", { value: async (what: ShareData) => void sent.push(what), configurable: true });
+  });
+  await page.goto("/dream/");
+  await expect(page.getByRole("heading", { level: 1, name: "What do sheep dream about?" })).toBeAttached();
+  // Night around Nora, and yellow around Hank.
+  await expect.poll(() => corner(page)).toBe("27 28 33");
+  await page.getByRole("button", { name: "Scroll into her dream" }).click();
+  const deep = (words: string) => page.getByRole("button", { name: `${words} deep. Send this to someone` });
+  await expect(deep("1 dream")).toBeVisible();
+  await expect.poll(() => corner(page)).toBe("255 194 51");
+  await dive(page, 4);
+  await expect(deep("4 dreams")).toBeVisible();
+  await expect.poll(() => corner(page)).toBe("10 107 76");
+  await deep("4 dreams").click();
+
+  // All the way down, Nora is there with everyone on her.
+  await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect(deep("100 dreams")).toBeVisible();
+  await expect.poll(() => corner(page)).toBe("27 28 33");
+  await deep("100 dreams").click();
+  const url = "https://kids.fivestudy.com/dream/";
+  expect(await page.evaluate(() => (window as unknown as { sent: ShareData[] }).sent)).toEqual([
+    { text: "I'm 4 dreams deep in the head of a sheep. How far can you get?", url },
+    { text: "I got to the end of what sheep dream about. It's 100 dreams deep.", url },
+  ]);
+  await expect(page.getByRole("link", { name: "FiveStudy Kids Ten minutes a night, ages 4 to 8" })).toHaveAttribute("href", "/");
+  expect(errors).toEqual([]);
+});
+
+test("with less motion, one dream follows the other without falling into it", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/dream/");
+  await expect.poll(() => corner(page)).toBe("27 28 33");
+  await dive(page, 0.4);
+  await page.waitForTimeout(300);
+  expect(await corner(page), "still the first one").toBe("27 28 33");
+  await dive(page, 0.6);
+  await expect.poll(() => corner(page)).toBe("255 194 51");
+});

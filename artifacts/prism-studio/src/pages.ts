@@ -17,6 +17,12 @@ export const HEADS = {
     picture: "share-make.jpg",
     alt: "Make Nora: a sheep as a pattern of beads on a square pegboard.",
   },
+  dream: {
+    title: "What do sheep dream about?",
+    description: "Scroll into Nora's dream, and into the dream in it, and the dream in that one. How far down can you get?",
+    picture: "share-dream.jpg",
+    alt: "Nora, a sheep made of beads, dreams of Hank, who dreams of Viv, who dreams of Deb, who dreams of Jeff, who dreams of Nora.",
+  },
   deb: {
     title: "Your child mixes up b and d: what helps",
     description: "Most children write some letters backwards while they learn, and most stop by the end of second grade. Three things to try at home, and when to talk to the teacher.",

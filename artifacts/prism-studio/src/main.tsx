@@ -7,6 +7,7 @@ import "./index.css";
 //   /play    the ten-minute nightly session (the product)
 //   /parent  parent page: the week, the notes, what the child knows, settings
 //   /make    Nora and her friends as patterns for real beads
+//   /dream   what sheep dream about: a dream inside a dream, to send to someone
 //   /hank, /viv, /deb, /jeff  what each of Nora's friends always does, and what helps a child who does it too
 //   /privacy, /terms  legal pages
 // A new page needs its words in pages.ts too, and its ground in index.html.
@@ -19,6 +20,7 @@ const pages: Record<string, () => Promise<{ default: React.ComponentType }>> = {
   "/parent": () => import("./parent/ParentHome"),
   // /classic (the old tutor-chat app) is off: it sends a child's name to an outside AI service, which the privacy page rules out.
   "/make": () => import("./landing/Make"),
+  "/dream": () => import("./landing/Dive"),
   "/hank": () => import("./landing/Friend"),
   "/viv": () => import("./landing/Friend"),
   "/deb": () => import("./landing/Friend"),
