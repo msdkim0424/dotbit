@@ -84,7 +84,8 @@ export function firstLook(): Plugin {
       const app = await createServer({
         configFile: false, root: config.root, base: config.base, mode: "production", logLevel: "error", appType: "custom",
         server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true },
-        plugins: [react()],
+        // Not the dev server's cache: that one may be running next to this build.
+        cacheDir: path.join(config.cacheDir, "first"), plugins: [react()],
       });
       try {
         for (const [page, file] of Object.entries(FILES) as [Page, string][]) {
