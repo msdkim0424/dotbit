@@ -374,6 +374,43 @@ test.describe("a picture of Nora to send", () => {
   });
 });
 
+test.describe("a bit like one of Nora's friends", () => {
+  const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  const saved = (list: [finding: string, daysAgo: number][]) => ({
+    level: 1, step: -1, due: null, recent: list.map(([finding, ago]) => ({ day: today - ago, ok: !["guess", "mirror"].includes(finding), finding })),
+  });
+  const mina = (progress: Record<string, unknown>) => ({ child: { name: "Mina", buddy: "bibo" }, progress, nights: [today - 9, today - 1], notes: [] });
+
+  test("the page says which, how often, and what helps; the child is never told", async ({ page }, info) => {
+    await freshStart(page, mina({ "add-see": saved([["guess", 0], ["guess", 1], ["knew-it", 1]]), "one-more": saved([["guess", 2], ["guess", 2]]) }));
+    await page.goto("/parent");
+    const block = page.getByRole("region", { name: "Mina is a bit like Jeff" });
+    await expect(block).toContainText("Jeff answers before he counts.So did Mina, 4\u00a0times in the last 7\u00a0days.");
+    await snap(page, info, "a-bit-like-jeff");
+    await block.getByRole("link").click();
+    await expect(page).toHaveURL(/\/jeff$/);
+    await expect(page.getByRole("heading", { name: "What helps" })).toBeVisible();
+    await page.goto("/play");
+    await expect(page.getByText("Mina").first()).toBeVisible();
+    await expect(page.getByText("a bit like")).toHaveCount(0);
+  });
+
+  test("when it has stopped, that is what it says, and there is nothing to help with", async ({ page }) => {
+    await freshStart(page, mina({ "first-letter": saved([["mirror", 9], ["mirror", 9], ["heard-all", 3], ["heard-all", 3], ["heard-all", 1], ["heard-all", 0]]) }));
+    await page.goto("/parent");
+    const block = page.getByRole("region", { name: "Mina was a bit like Deb" });
+    await expect(block).toContainText("The week before, Mina turned letters round twice.Hardly at all since.");
+    await expect(block.getByRole("link")).toHaveCount(0);
+  });
+
+  test("some weeks it is nobody", async ({ page }) => {
+    await freshStart(page, mina({ count: saved([["count-all", 0], ["count-all", 0], ["count-all", 1], ["guess", 1]]) }));
+    await page.goto("/parent");
+    await expect(page.getByRole("heading", { name: "What Mina knows" })).toBeVisible();
+    await expect(page.getByText("a bit like")).toHaveCount(0);
+  });
+});
+
 test("every skill has plain words, a name's tails aren't cut, the Privacy link is 48px", async ({ page }) => {
   await page.goto("/parent");
   await addChild(page, "Peggy", "Viv");

@@ -111,7 +111,7 @@ export default function Which() {
         </section>
         <section className="m-end">
           <h2>Nora can tell them&nbsp;apart.</h2>
-          <p>She plays ten minutes of math, reading and writing with your child every night. After a wrong answer, the hint fits the&nbsp;mistake.</p>
+          <p>She plays ten minutes of math, reading and writing with your child every night, and each hint fits the mistake. After a few nights, your page says which friend your child is a bit&nbsp;like.</p>
           <PlayLink />
           <div className="m-sleeper">
             <LiveBuddy who="nora" wool={WOOL} mood="asleep" room={0.5} friends={sleepers(4, "pip").map((species) => ({ species, mood: "asleep" as const }))} />

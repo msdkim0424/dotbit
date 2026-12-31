@@ -215,6 +215,7 @@ p.row {
 }
 @media (hover: hover) {
   a.row:hover,
+  a.like:hover :is(p, b),
   button.row:not(:disabled):hover,
   summary:hover {
     opacity: 0.68;
@@ -261,6 +262,49 @@ details[open] > summary > svg {
 }
 .nights .points {
   padding: 8px 0 28px;
+}
+
+/* The friend they were like, on the friend's own colour. It opens what helps. */
+.like {
+  display: grid;
+  grid-template: 1fr auto / 1fr auto;
+  gap: 18px clamp(12px, 3vw, 40px);
+  min-height: clamp(190px, 21vw, 270px);
+  padding: clamp(22px, 2.6vw, 36px) clamp(22px, 2.8vw, 36px);
+  border-radius: clamp(24px, 2.6vw, 34px);
+}
+.like[data-of="jeff"] {
+  color: #fff;
+}
+.like p {
+  max-width: 20em;
+  font-size: clamp(23px, 2.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.like span {
+  display: block;
+  text-wrap: balance;
+}
+.like b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  grid-row: 2;
+  align-self: end;
+  font-size: 20px;
+}
+.like b svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.5;
+}
+/* Sits on the bottom edge */
+.like .buddy {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: end;
+  width: clamp(112px, 21vw, 260px);
+  margin-bottom: calc(4px - clamp(22px, 2.6vw, 36px));
 }
 
 /* What the child knows: one block for each subject, in its own colours, that opens. */

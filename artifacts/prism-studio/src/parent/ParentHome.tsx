@@ -1,7 +1,7 @@
 // The parent page: how the week went, what last night's note said, what the child knows, and the account.
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ChevronDown, Download, Share } from "lucide-react";
+import { ArrowRight, ChevronDown, Download, Share } from "lucide-react";
 import { BeadBuddy } from "../beads/BeadBuddy";
 import { STRAND_COLOR } from "../beads/BeadString";
 import { BUDDY_GROUND } from "../beads/buddy";
@@ -14,6 +14,8 @@ import { Points } from "../components/Points";
 import { Quiet } from "../components/Quiet";
 import { Setup } from "../components/Setup";
 import { Week } from "../components/Week";
+import { LOOK } from "../landing/Habits";
+import { named } from "../landing/scenes";
 import { href, SiteFooter, SiteHeader, useTitle } from "../landing/site";
 import { fitTo } from "../lib/fit";
 import { useGround } from "../lib/ground";
@@ -22,6 +24,7 @@ import { canListen } from "../session/ear";
 import { dayNumber, type Progress } from "../session/engine";
 import { resolveId, type Child, type Device, type SavedNote, type StoredChild } from "../session/store";
 import { listChildren, loadDevice, onDeviceChange, onSyncState, saveChild, setActiveChild, syncState, useAccount, type AccountStatus } from "./account";
+import { likeWhom, likeWords } from "./like";
 import { canSend, noraPicture, sendPicture } from "./picture";
 import { parkedNotice, pendingNotice } from "./safety";
 import { Settings } from "./Settings";
@@ -108,6 +111,7 @@ export default function ParentHome() {
             {child.nights.length > 0 && <Send child={child} />}
             {notices}
             <Notes key={child.id} notes={child.notes} />
+            <Like name={child.name} progress={child.progress} />
             <Knows name={child.name} progress={child.progress} />
           </>
         ) : (
@@ -276,6 +280,24 @@ function Notes({ notes }: { notes: SavedNote[] }) {
           )}
         </div>
       )}
+    </section>
+  );
+}
+
+/** The friend whose mistake they made most, and what helps. Some weeks it is nobody. */
+function Like({ name, progress }: { name: string; progress: Progress }) {
+  const like = likeWhom(progress, dayNumber());
+  if (!like) return null;
+  const { who, still } = like;
+  const Block = still ? "a" : "div";
+  return (
+    <section className="part" aria-labelledby="like">
+      <h2 id="like">{name} {still ? "is" : "was"} a bit like {named(who)}</h2>
+      <Block className="like" data-of={who} href={still ? href(who) : undefined} style={{ background: LOOK[who].ground }}>
+        <p>{likeWords(name, like).map((sentence) => <span key={sentence}>{sentence}</span>)}</p>
+        {still && <b>What helps <ArrowRight aria-hidden="true" /></b>}
+        <LiveBuddy key={who} who={LOOK[who].who} mood={still ? "idle" : "asleep"} watch={{ x: -1, y: -0.2 }} />
+      </Block>
     </section>
   );
 }
