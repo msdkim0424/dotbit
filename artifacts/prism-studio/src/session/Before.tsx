@@ -8,7 +8,9 @@ import { coat } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { fitTo } from "../lib/fit";
 import { GROUND, useGround } from "../lib/ground";
-import { playPop } from "../lib/sfx";
+import { playWoken, readyNora } from "../lib/sfx";
+import type { Dream } from "./dream";
+import { DreamingNora } from "./DreamingNora";
 import { dayNumber, SESSION_PLAN } from "./engine";
 import { HoldButton } from "./HoldButton";
 import type { Child, StoredChild, Wool } from "./store";
@@ -45,11 +47,13 @@ export function Pick({ kids, onPick, onAdd }: { kids: StoredChild[]; onPick: (id
   );
 }
 
-/** Nora is asleep, and the bubble she snores is the play button. After tonight's puzzles there is no bubble to press. */
-export function Ready({ child, nights, wool, done, again, others, onPlay, onSwitch, onEdit, onAdd }: {
+/** Nora is asleep, and the bubble she snores is the play button. After tonight's puzzles, what she dreams about is in it. */
+export function Ready({ child, nights, wool, dream, done, again, others, onPlay, onSwitch, onEdit, onAdd }: {
   child: Child;
   nights: number[];
   wool: Wool;
+  /** Tonight's, once the puzzles are done. */
+  dream?: Dream;
   /** Puzzles already done tonight, when it was stopped in the middle. */
   done: number;
   /** A grown-up wants a second time tonight. */
@@ -66,12 +70,15 @@ export function Ready({ child, nights, wool, done, again, others, onPlay, onSwit
   const [awake, setAwake] = useState(false);
   const bubble = useRef<HTMLSpanElement | null>(null);
   const waking = useRef(0);
-  useEffect(() => () => clearTimeout(waking.current), []);
+  useEffect(() => {
+    readyNora();
+    return () => clearTimeout(waking.current);
+  }, []);
   const wake = () => {
     if (awake) return;
     unlockAudio();
     setAwake(true);
-    playPop();
+    playWoken();
     waking.current = window.setTimeout(onPlay, isCalm() ? 0 : WAKING);
   };
   const hello = over ? `Good night, ${child.name}!` : `Hi ${child.name}!`;
@@ -88,11 +95,15 @@ export function Ready({ child, nights, wool, done, again, others, onPlay, onSwit
       </div>
       <div className="stand stand-nora">
         <div>
-          <LiveBuddy who="nora" wool={coat(nights, wool)} friends={friends} mood={awake ? "idle" : "asleep"} snore={over ? undefined : 4.7} inBubble={bubble} />
-          {!over && (
-            <button type="button" className="play-key" aria-label={done ? "Keep playing" : "Play"} data-popped={awake || undefined} onClick={wake}>
-              <span ref={bubble}><Play aria-hidden="true" /></span>
-            </button>
+          {over ? (
+            <DreamingNora wool={coat(nights, wool)} friends={friends} mood={awake ? "idle" : "asleep"} dream={dream} />
+          ) : (
+            <>
+              <LiveBuddy who="nora" wool={coat(nights, wool)} friends={friends} mood={awake ? "idle" : "asleep"} snore={4.7} inBubble={bubble} />
+              <button type="button" className="play-key" aria-label={done ? "Keep playing" : "Play"} data-popped={awake || undefined} onClick={wake}>
+                <span ref={bubble}><Play aria-hidden="true" /></span>
+              </button>
+            </>
           )}
         </div>
         <Hill />

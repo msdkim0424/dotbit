@@ -67,6 +67,22 @@ export async function said(page: Page): Promise<string[]> {
   return page.evaluate(() => [...((window as unknown as { __said?: string[] }).__said ?? [])]);
 }
 
+/** Keeps a list of Nora's own sounds as they start. Each has a length of its own (src/lib/throat.ts, src/lib/yawn.mp3). */
+export async function listen(page: Page): Promise<() => Promise<string[]>> {
+  await page.addInitScript(() => {
+    const heard: string[] = [];
+    (window as unknown as { __heard: string[] }).__heard = heard;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...when) {
+      const long = this.buffer?.duration ?? 0;
+      const name = Math.abs(long - 0.64) < 0.02 ? "bleat" : Math.abs(long - 1.04) < 0.02 ? "snore" : Math.abs(long - 2.07) < 0.1 ? "yawn" : null;
+      if (name) heard.push(name);
+      return start.apply(this, when);
+    };
+  });
+  return () => page.evaluate(() => [...((window as unknown as { __heard?: string[] }).__heard ?? [])]);
+}
+
 /** Collects console errors and uncaught exceptions for the whole test. */
 export function watchErrors(page: Page) {
   const errors: string[] = [];
@@ -120,12 +136,24 @@ export async function audit(
         issues.push({ kind: "offscreen", detail: `"${label(el)}" sits at ${Math.round(r.left)},${Math.round(r.top)} to ${Math.round(r.right)},${Math.round(r.bottom)} in a ${innerWidth}x${innerHeight} window` });
       }
     }
+    /** Its words go past its edge. (An animal may: it stands half behind the edge of its stripe.) */
+    const cut = (el: HTMLElement) => {
+      const box = el.getBoundingClientRect();
+      const inside = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const part = document.createRange();
+      for (let node = inside.nextNode(); node; node = inside.nextNode()) {
+        if (!node.textContent?.trim()) continue;
+        part.selectNodeContents(node);
+        if ([...part.getClientRects()].some((r) => r.right > box.right + 2 || r.bottom > box.bottom + 2 || r.left < box.left - 2 || r.top < box.top - 2)) return true;
+      }
+      return false;
+    };
     for (const el of top.querySelectorAll("h1, h2, p, span, button, label, a")) {
       const h = el as HTMLElement;
       const style = getComputedStyle(h);
       // Screen-reader-only text is clipped to 1x1 on purpose.
       if (!h.innerText?.trim() || style.overflow === "visible" || (h.clientWidth <= 1 && h.clientHeight <= 1)) continue;
-      if (h.scrollWidth > h.clientWidth + 2 || h.scrollHeight > h.clientHeight + 2) {
+      if ((h.scrollWidth > h.clientWidth + 2 || h.scrollHeight > h.clientHeight + 2) && cut(h)) {
         issues.push({ kind: "clipped-text", detail: `"${label(h)}" needs ${h.scrollWidth}x${h.scrollHeight}, has ${h.clientWidth}x${h.clientHeight}` });
       }
     }
@@ -196,6 +224,12 @@ export async function hold(page: Page, name: RegExp | string, ms = 1700) {
   await page.mouse.down();
   await page.waitForTimeout(ms);
   await page.mouse.up();
+}
+
+/** Presses something that never holds still. A click() waits until it does. */
+export async function pressMoving(what: Locator) {
+  const box = (await what.boundingBox())!;
+  await what.page().mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
 export const playButton = (page: Page) => page.getByRole("button", { name: /^(Play|Keep playing)$/ });

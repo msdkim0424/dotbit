@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { BeadString } from "../beads/BeadString";
 import { isCalm } from "../beads/buddy";
 import { sleepers } from "../beads/cast";
-import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
+import type { Mood } from "../beads/LiveBuddy";
 import { woolAt } from "../beads/nora";
 import { COLS, ROWS } from "../beads/pose";
 import { coat, WOOL_COLORS, WOOL_NAMES } from "../beads/wool";
@@ -13,25 +13,31 @@ import { Week } from "../components/Week";
 import { fitTo } from "../lib/fit";
 import { GROUND, useGround } from "../lib/ground";
 import { sentencesOf } from "../lib/sentences";
-import { playGoodNight, playTapSound } from "../lib/sfx";
+import { playGoodNight, playSnore, playTapSound, playYawn, readyNora } from "../lib/sfx";
+import type { Dream } from "./dream";
+import { DreamingNora } from "./DreamingNora";
 import { SESSION_PLAN } from "./engine";
 import { HoldButton } from "./HoldButton";
 import { line, noteAsText, type ParentNote } from "./lines";
 import { NumberStairs } from "./NumberStairs";
 import type { Child, Wool } from "./store";
-import { hush, say, unlockAudio } from "./voice";
+import { hush, pause, say, unlockAudio } from "./voice";
 
 /** The game is offered only if this much of the ten minutes is left. */
 const STAIRS_MIN_MS = 90 * 1000;
 
-/** From a bead in her wool to Nora falling asleep. */
+/** Nora is happy about her bead for this long at least, before she yawns. */
 const HAPPY = 1300;
+/** She snores out loud this many times. Then it is quiet. */
+const SNORES = 3;
 
 /** The end of a night: a bead for Nora's wool, and she falls asleep. Nothing here starts anything again. */
-export function Bye({ child, nights, wool, played, greet, msLeft, onGreeted, onBead, onStairs, onNote }: {
+export function Bye({ child, nights, wool, dream, played, greet, msLeft, onGreeted, onBead, onStairs, onNote }: {
   child: Child;
   nights: number[];
   wool: Wool;
+  /** What Nora dreams about when she is asleep. */
+  dream?: Dream;
   /** How many puzzles tonight. */
   played: number;
   /** Say goodbye out loud: once a night. */
@@ -51,9 +57,12 @@ export function Bye({ child, nights, wool, played, greet, msLeft, onGreeted, onB
   const [strung, setStrung] = useState(0);
   const [flying, setFlying] = useState<number | null>(null);
   const nora = useRef<HTMLDivElement | null>(null);
-  const happy = useRef(0);
+  const here = useRef(true);
+  const snores = useRef(picked ? SNORES : 0);
   const words = picked ? line.goodNight(child.name) : line.bye(child.name);
   useEffect(() => {
+    here.current = true;
+    readyNora();
     setStrung(played);
     if (greet) {
       void say(words);
@@ -61,7 +70,7 @@ export function Bye({ child, nights, wool, played, greet, msLeft, onGreeted, onB
     }
     return () => {
       hush();
-      clearTimeout(happy.current);
+      here.current = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -90,11 +99,11 @@ export function Bye({ child, nights, wool, played, greet, msLeft, onGreeted, onB
     playTapSound(4);
     onBead(bead);
     setMood("celebrating");
-    void say(line.goodNight(child.name));
-    happy.current = window.setTimeout(() => {
-      playGoodNight();
-      setMood("asleep");
-    }, HAPPY);
+    await Promise.all([say(line.goodNight(child.name)), pause(HAPPY)]);
+    if (!here.current) return;
+    setMood("asleep");
+    void playYawn();
+    playGoodNight(1.7);
   }
 
   return (
@@ -127,7 +136,9 @@ export function Bye({ child, nights, wool, played, greet, msLeft, onGreeted, onB
       </div>
       <div className="stand stand-nora">
         <div ref={nora}>
-          <LiveBuddy who="nora" mood={mood} tired={0.75} wool={picked ? beads : beads.slice(0, -1)}
+          <DreamingNora mood={mood} tired={0.75} wool={picked ? beads : beads.slice(0, -1)}
+            dream={picked ? dream : undefined}
+            onBreath={() => snores.current++ < SNORES && playSnore()}
             friends={sleepers(nights.length, child.buddy).map((species) => ({ species, mood }))} />
         </div>
         <Hill />

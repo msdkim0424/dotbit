@@ -1,4 +1,7 @@
-// Lightweight 8-bit Web Audio chiptune sound effects (zero external assets)
+// Every sound that isn't a spoken line. All of them are worked out here, but for Nora's yawn, which is a real one.
+import { bleat, RATE, snore } from "./throat";
+import yawnFile from "./yawn.mp3?url";
+
 let audioCtx: AudioContext | null = null;
 let quiet = false;
 
@@ -77,11 +80,61 @@ export function playPop() {
 }
 
 /** Five notes down to the first one of the scale, as Nora falls asleep. */
-export function playGoodNight() {
+export function playGoodNight(wait = 0) {
   [392, 329.63, 349.23, 293.66, 261.63].forEach((note, i) => {
-    beep(note, i === 4 ? 1.6 : 0.7, "sine", 0.09, i * 0.42);
-    beep(note * 2, i === 4 ? 1.1 : 0.45, "sine", 0.02, i * 0.42);
+    beep(note, i === 4 ? 1.6 : 0.7, "sine", 0.09, wait + i * 0.42);
+    beep(note * 2, i === 4 ? 1.1 : 0.45, "sine", 0.02, wait + i * 0.42);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Nora's own sounds
+// ---------------------------------------------------------------------------
+
+const made: { bleat?: Float32Array<ArrayBuffer>; snore?: Float32Array<ArrayBuffer>; yawn?: Promise<ArrayBuffer | null> } = {};
+
+/** Gets them ready while there is nothing to hear yet, so none of them comes late. */
+export function readyNora() {
+  made.yawn ??= fetch(yawnFile).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  setTimeout(() => {
+    made.bleat ??= bleat();
+    made.snore ??= snore();
+  }, 300);
+}
+
+function play(ctx: AudioContext, buffer: AudioBuffer, loud: number, wait = 0) {
+  const source = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  source.buffer = buffer;
+  gain.gain.value = loud;
+  source.connect(gain).connect(ctx.destination);
+  source.start(ctx.currentTime + wait);
+}
+function playMade(sound: Float32Array<ArrayBuffer>, loud: number, wait = 0) {
+  const ctx = getCtx();
+  if (!ctx) return;
+  const buffer = ctx.createBuffer(1, sound.length, RATE);
+  buffer.copyToChannel(sound, 0);
+  play(ctx, buffer, loud, wait);
+}
+
+/** Someone popped her bubble: she wakes up with a start. */
+export function playWoken() {
+  if (quiet) return;
+  playPop();
+  playMade((made.bleat ??= bleat()), 0.17, 0.12);
+}
+/** She breathes in, asleep. */
+export function playSnore() {
+  if (!quiet) playMade((made.snore ??= snore()), 0.07);
+}
+/** She opens her mouth wide. Without the recording she yawns quietly. */
+export async function playYawn() {
+  const ctx = quiet ? null : getCtx();
+  const data = ctx && (await made.yawn);
+  if (!data) return;
+  const buffer = await ctx.decodeAudioData(data.slice(0)).catch(() => null);
+  if (buffer) play(ctx, buffer, 0.5);
 }
 
 const PENTATONIC = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0];

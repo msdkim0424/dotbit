@@ -22,6 +22,8 @@ interface Props extends Partial<Cue> {
   room?: number;
   /** Something that sits in Nora's bubble. Its --x, --y and --size follow the bubble, in pixels from the box. */
   inBubble?: React.RefObject<HTMLElement | null>;
+  /** Asleep, she breathes in: her bubble gets smaller. */
+  onBreath?: () => void;
 }
 
 /** How far up a friend comes from, in beads of its own. */
@@ -40,10 +42,16 @@ export function LiveBuddy(props: Props) {
     const actor = new Actor(latest.current.mood, PACE[who]);
     const others = new Map<SpeciesKey, Actor>();
     let begun = false;
+    let bubble = 0;
+    let growing = false;
     const run = runStage(el, calm, (dt) => {
-      const { mood: now = "idle", inBubble, wool: beads, friends: riders = [], seats, ...rest } = latest.current;
+      const { mood: now = "idle", inBubble, onBreath, wool: beads, friends: riders = [], seats, ...rest } = latest.current;
       const cue: Cue = { mood: now, tired: rest.tired, watch: rest.watch, snore: rest.snore };
       const pose = calm ? stillPose(cue) : actor.step(dt, cue);
+      const grows = pose.bubble === bubble ? growing : pose.bubble > bubble;
+      if (growing && !grows) onBreath?.();
+      growing = grows;
+      bubble = pose.bubble;
       const asleep = riders.map(({ species, mood: theirs }) => {
         if (calm) return { species, pose: stillPose({ mood: theirs, snore: 0 }) };
         let other = others.get(species);

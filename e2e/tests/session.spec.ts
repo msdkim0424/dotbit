@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import {
-  backToReady, byeHold, fakeSpeech, freshStart, hold, openGrownUps, playAgain, playButton, playSession, readActive, said, setUp, snap,
+  backToReady, byeHold, fakeSpeech, freshStart, hold, listen, openGrownUps, playAgain, playButton, playSession, pressMoving, readActive, said, setUp, snap,
   stopSession, watchErrors, type Plan,
 } from "./helpers";
 
@@ -83,14 +83,59 @@ test("first night: setup, a whole session answered right and wrong, a bead for N
   expect(errors).toEqual([]);
 });
 
-test("all right answers: Nora never has to show how", async ({ page }) => {
+test("all right answers: Nora never has to show how. She bleats when she is woken, and yawns and snores as she goes to sleep", async ({ page }) => {
   const errors = watchErrors(page);
+  const heard = await listen(page);
   await freshStart(page);
   await setUp(page, "Leo");
   await playButton(page).click();
+  await expect.poll(heard).toEqual(["bleat"]);
   const records = await playSession(page, () => "right");
   expect(records.every((r) => !r.phases.includes("together"))).toBe(true);
   await expect(byeHold(page)).toBeVisible();
+  // Nothing of hers during the puzzles
+  expect(await heard()).toEqual(["bleat"]);
+  await page.getByRole("button", { name: "Blue" }).click();
+  await expect.poll(heard, { timeout: 30_000 }).toEqual(["bleat", "yawn", "snore", "snore", "snore"]);
+  // Then it is quiet.
+  await page.waitForTimeout(7000);
+  expect((await heard()).length).toBe(5);
+  expect(errors).toEqual([]);
+});
+
+test("asleep, Nora dreams about a word from tonight. Pressing it says it, and the note has a question for the morning", async ({ page }, info) => {
+  const errors = watchErrors(page);
+  await freshStart(page);
+  await setUp(page, "Mina");
+  await playButton(page).click();
+  await playSession(page, () => "right");
+  const dream = page.getByRole("button", { name: /^Nora dreams about: / });
+  await expect(dream).toHaveCount(0);
+  await page.getByRole("button", { name: "Green" }).click();
+  await expect(dream).toBeVisible({ timeout: 30_000 });
+  const word = (await dream.getAttribute("aria-label"))!.split(": ")[1];
+  // Its picture is in the bubble she snores.
+  await expect.poll(async () => (await dream.locator("canvas").boundingBox())!.width).toBeGreaterThan(30);
+  await snap(page, info, "04-dream", { allowScrollY: false });
+  await pressMoving(dream);
+  await expect.poll(async () => (await said(page)).at(-1)).toBe(word);
+
+  await hold(page, /Grown-ups: press and hold/);
+  await expect(page.getByText(`“${word}”. In the morning, ask Mina what Nora dreamed about.`)).toBeVisible();
+  await expect(page.getByRole("img", { name: word, exact: true })).toBeVisible();
+  await snap(page, info, "05-note-dream");
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(dream).toBeVisible();
+
+  // Opened again later tonight, she is still dreaming about it, and the note is still there.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Good night, Mina!" })).toBeVisible();
+  await expect(page.getByRole("button", { name: `Nora dreams about: ${word}` })).toBeVisible();
+  await expect.poll(async () => (await dream.locator("canvas").boundingBox())!.width).toBeGreaterThan(30);
+  await snap(page, info, "05-asleep-dream", { allowScrollY: false });
+  await page.goto("/parent");
+  await expect(page.getByText(`“${word}”. In the morning, ask Mina what Nora dreamed about.`)).toBeVisible();
+  await snap(page, info, "05-parent-dream");
   expect(errors).toEqual([]);
 });
 
@@ -147,16 +192,24 @@ test("stopping: X asks first, Keep playing goes back, a grown-up's hold stops an
   expect(errors).toEqual([]);
 });
 
-test("sound off: no more speech, and the words still show", async ({ page }) => {
+test("sound off: no more speech, the words still show, and Nora falls asleep without a sound", async ({ page }) => {
+  const heard = await listen(page);
   await freshStart(page);
   await setUp(page, "Zoe");
   await playButton(page).click();
+  await expect.poll(heard).toEqual(["bleat"]);
   await page.getByRole("button", { name: "Turn sound off" }).click();
   await expect(page.getByRole("button", { name: "Turn sound on" })).toBeVisible();
-  const count = (await said(page)).length;
+  // A tap also wakes the device's voice, with a blank line that nobody hears.
+  const lines = async () => (await said(page)).filter((line) => line.trim());
+  const before = await lines();
   await playSession(page, () => "right", { stopAtTurn: 4 });
-  expect((await said(page)).length).toBe(count);
   await expect(page.locator("main[data-turn] [aria-live=polite]").first()).not.toBeEmpty();
+  await playSession(page, () => "right");
+  await page.getByRole("button", { name: "Blue" }).click();
+  await expect(page.getByRole("button", { name: /^Nora dreams about: / })).toBeVisible({ timeout: 30_000 });
+  expect(await lines()).toEqual(before);
+  expect(await heard()).toEqual(["bleat"]);
 });
 
 test("grown-ups' corner: change name keeps progress; add a second child; pick between them", async ({ page }, info) => {

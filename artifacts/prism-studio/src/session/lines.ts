@@ -1,6 +1,7 @@
 // Everything the buddy says to the child, and the note the grown-up gets.
 // Child lines are written for the ear: one short idea each, and never the answer.
 
+import { type Dream, dreamOf } from "./dream.ts";
 import type { Finding, Item, LogEntry, SkillId } from "./engine.ts";
 import { toldText } from "./talk.ts";
 // Grade 1-2 math
@@ -687,7 +688,7 @@ const NEXT_STEP: Record<SkillId, string> = {
 
 export interface ParentNote {
   headline: string;
-  points: { label: string; text: string }[];
+  points: { label: string; text: string; dream?: Dream }[];
 }
 
 export function parentNote(input: {
@@ -698,8 +699,10 @@ export function parentNote(input: {
   gained: SkillId[];
   /** How they added before tonight: on from a number, all from one, or not seen yet. */
   addedBefore: "on" | "all" | null;
+  /** What Nora dreamed about this week. */
+  dreamt?: string[];
 }): ParentNote {
-  const { child, minutes, log, gained, addedBefore } = input;
+  const { child, minutes, log, gained, addedBefore, dreamt } = input;
   const points: ParentNote["points"] = [];
 
   const wonBack = log.find((e) => e.comeback && e.ok);
@@ -732,6 +735,9 @@ export function parentNote(input: {
 
   const told = log.map((e) => e.told && toldText(e.told.idea, e.told.sum)).find(Boolean);
   if (told) points.splice(1, 0, { label: "How they did it", text: told });
+
+  const dream = dreamOf(log, dreamt);
+  if (dream) points.push({ label: "Nora's dream", text: `“${dream.text}”. In the morning, ask ${child} what Nora dreamed about.`, dream });
 
   const time = minutes <= 1 ? "1 minute" : `${minutes} minutes`;
   return { headline: `${child} played for ${time} and tried ${log.length} puzzles.`, points };

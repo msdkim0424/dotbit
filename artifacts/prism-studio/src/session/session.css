@@ -152,8 +152,14 @@
   padding-top: calc(clamp(56px, 10dvh, 120px) + min(40px, 4dvh));
 }
 /* Smaller on a small phone, where the beads need the room */
-.bye .stand-nora {
-  --nora: min(79vw, 40dvh, 52dvh - 145px, 520px);
+.scene.bye .stand-nora {
+  --nora: min(79vw, 36dvh, 52dvh - 145px, 480px);
+}
+/* On its side, the beads are next to her. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .scene.bye .stand-nora {
+    --nora: min(36vw, 50dvh);
+  }
 }
 .bye h1 span {
   display: block;

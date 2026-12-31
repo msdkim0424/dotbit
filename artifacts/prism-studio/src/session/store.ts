@@ -153,9 +153,13 @@ export function noteOf(v: unknown): SavedNote | null {
   const t = Date.parse(v.at);
   if (Number.isNaN(t) || !Array.isArray(v.points)) return null;
   const points = v.points
-    .filter((p): p is { label: string; text: string } => isObj(p) && typeof p.label === "string" && typeof p.text === "string")
+    .filter((p): p is { label: string; text: string; dream?: unknown } => isObj(p) && typeof p.label === "string" && typeof p.text === "string")
     .slice(0, 8)
-    .map((p) => ({ label: p.label.slice(0, 80), text: p.text.slice(0, 400) }));
+    .map(({ label, text, dream: d }) => ({
+      label: label.slice(0, 80),
+      text: text.slice(0, 400),
+      ...(isObj(d) && typeof d.text === "string" && typeof d.picture === "string" && { dream: { text: d.text.slice(0, 40), picture: d.picture.slice(0, 16) } }),
+    }));
   return { headline: v.headline.slice(0, 400), points, day: v.day, at: new Date(t).toISOString() };
 }
 export const notesOf = (v: unknown): SavedNote[] =>

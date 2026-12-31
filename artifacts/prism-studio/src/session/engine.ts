@@ -38,6 +38,7 @@ import {
   type Ask, type DecodeSkill, type Form, type ReadWord, type SightWord2, type StoryThing, type Thing,
 } from "./contentRead2.ts";
 
+import type { Dream } from "./dream.ts";
 import type { Idea } from "./talk.ts";
 
 export type Strand = "math" | "read" | "write";
@@ -636,6 +637,8 @@ export interface LogEntry {
   comeback: boolean;
   /** How they said they worked it out, when asked. For the note only: what they know never depends on being heard right. */
   told?: { idea: Idea; sum: string };
+  /** What it was about, for Nora to dream of. */
+  thing?: Dream;
 }
 
 /** Numbers and words take turns, with writing as a change of pace. About ten minutes. */

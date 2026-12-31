@@ -3,6 +3,21 @@
   display: grid;
   gap: 20px;
 }
+/* The picture stands beside its words. */
+.points [data-dream] {
+  display: grid;
+  grid-template: "dt picture" auto "dd picture" 1fr / minmax(0, 1fr) 84px;
+  column-gap: 18px;
+}
+.points [data-dream] dd:last-child {
+  grid-area: picture;
+  align-self: center;
+}
+.points-picture {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
 .points dt {
   color: var(--color-ink-2);
   font-size: 17px;

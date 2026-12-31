@@ -8,6 +8,7 @@ import { GROUND, setGround, useGround } from "../lib/ground";
 import { playGentleBoop, playHatchChime, playSuccessFanfare } from "../lib/sfx";
 import { Bye, Note, Stairs } from "./After";
 import { Pick, Ready } from "./Before";
+import { dreamIn, thingIn } from "./dream";
 import {
   applyResult, dayNumber, isSolid, itemKey, makeItem, nextSkill, SESSION_PLAN, shouldAskToShow, strandOf,
   type Diagnosis, type Finding, type Item, type LogEntry, type Progress, type SkillId, type Strand,
@@ -257,6 +258,7 @@ function Night() {
         child={playingChild}
         beads={coat(playingChild.nights, playingChild.wool)}
         before={before}
+        dreamt={playingChild.notes.slice(-7).flatMap((n) => dreamIn(n)?.text ?? [])}
         canTalk={playing.canTalk}
         resume={readTonight(playingId)}
         onKeep={(t) => writeTonight({ ...t, child: playingId })}
@@ -285,6 +287,7 @@ function Night() {
         child={playingChild ?? child}
         nights={(playingChild ?? file).nights}
         wool={(playingChild ?? file).wool}
+        dream={dreamIn(note)}
         played={played}
         greet={!greeted}
         msLeft={LONGEST_MS - usedMs}
@@ -316,6 +319,7 @@ function Night() {
       child={child}
       nights={file.nights}
       wool={file.wool}
+      dream={dreamIn(file.notes.filter((n) => n.day === dayNumber()).at(-1))}
       done={readTonight(activeId)?.turnId ?? 0}
       again={again}
       others={children.length > 1}
@@ -341,12 +345,14 @@ interface Turn {
 }
 
 function Session({
-  child, beads, before: progressSoFar, canTalk, resume: resumeProp, onKeep, onProgress, onEnd, onQuit,
+  child, beads, before: progressSoFar, dreamt, canTalk, resume: resumeProp, onKeep, onProgress, onEnd, onQuit,
 }: {
   child: Child;
   /** The colours in Nora's wool. */
   beads: string[];
   before: Progress;
+  /** What Nora dreamed about this week. */
+  dreamt: string[];
   /** A grown-up turned talking on, and the microphone is allowed. */
   canTalk: boolean;
   resume: Tonight | null;
@@ -467,6 +473,7 @@ function Session({
       log: log.current,
       gained,
       addedBefore,
+      dreamt,
     }), log.current.length, clock.current.active);
   }
 
@@ -509,8 +516,9 @@ function Session({
   function finishItem(told?: LogEntry["told"]) {
     const result = first.current ?? { ok: false, finding: "guess" as Finding };
     const { skill } = turn.item;
+    const thing = thingIn(turn.item);
     progress.current = { ...progress.current, [skill]: applyResult(progress.current[skill], { day: today, ...result }) };
-    log.current = [...log.current, { skill, key: itemKey(turn.item), comeback: turn.comeback, ...result, ...(told && { told }) }];
+    log.current = [...log.current, { skill, key: itemKey(turn.item), comeback: turn.comeback, ...result, ...(told && { told }), ...(thing && { thing }) }];
     onProgress(progress.current);
     first.current = null;
     finalMisses.current = 0;

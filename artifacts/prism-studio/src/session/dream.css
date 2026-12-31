@@ -1,0 +1,108 @@
+/* What Nora dreams about: a bubble that comes from her nose and floats up past her friends, into the empty sky. With each
+   breath a small one follows it, so that nobody thinks one of the friends is dreaming. */
+.dreamer {
+  position: relative;
+  --breath: 3.8s; /* beads/acting.ts */
+}
+/* Room for it, before she is asleep, so that nothing moves when it comes */
+.dreamer[data-dream] {
+  margin-top: calc(var(--nora) * 0.29);
+}
+@media not all and (max-height: 520px) and (orientation: landscape) {
+  .stand-nora:has(.dreamer) {
+    --nora: min(79vw, 36dvh, 480px);
+  }
+}
+.dream,
+.dream-breath::before {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: url("../beads/bubble.svg") 0 0 / 100% 100%;
+}
+.dream {
+  z-index: 2;
+  right: 0;
+  bottom: 104%;
+  display: grid;
+  place-items: center;
+  width: 44%;
+  -webkit-tap-highlight-color: transparent;
+  animation:
+    dream-up 2.6s cubic-bezier(0.45, 0, 0.3, 1),
+    dream-round 2.6s ease-in-out,
+    dream-float var(--breath) ease-in-out 2.6s infinite;
+}
+.dream-picture {
+  width: 60%;
+  height: auto;
+  aspect-ratio: 1;
+  animation: dream-picture 0.8s ease-out 1.6s backwards;
+}
+.dream:active .dream-picture {
+  scale: 0.92;
+}
+/* As big as her box, so that it moves in parts of it */
+.dream-breath {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  animation: breath-up var(--breath) cubic-bezier(0.4, 0, 0.5, 1) var(--breath) infinite;
+}
+.dream-breath::before {
+  content: "";
+  left: 73.5%;
+  top: -9%;
+  width: 9%;
+  animation: breath-round var(--breath) ease-in-out var(--breath) infinite;
+}
+/* Up and across are two movements, which makes the way round. */
+@keyframes dream-up {
+  from {
+    translate: 0 225%;
+    scale: 0.3;
+  }
+}
+@keyframes dream-round {
+  from {
+    transform: translateX(-35%);
+  }
+  45% {
+    transform: translateX(16%);
+  }
+}
+@keyframes dream-picture {
+  from {
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+@keyframes dream-float {
+  50% {
+    translate: 0 -5%;
+  }
+}
+@keyframes breath-up {
+  from {
+    translate: 0 90%;
+    opacity: 0;
+  }
+  14%,
+  90% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 0;
+    opacity: 0;
+  }
+}
+@keyframes breath-round {
+  from {
+    transform: translateX(-110%) scale(0.4);
+  }
+  50% {
+    transform: translateX(110%);
+  }
+}
