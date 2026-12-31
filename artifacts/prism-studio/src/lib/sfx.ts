@@ -103,20 +103,21 @@ export function readyNora() {
   }, 300);
 }
 
-function play(ctx: AudioContext, buffer: AudioBuffer, loud: number, wait = 0) {
+function play(ctx: AudioContext, buffer: AudioBuffer, loud: number, wait = 0, fast = 1) {
   const source = ctx.createBufferSource();
   const gain = ctx.createGain();
   source.buffer = buffer;
+  source.playbackRate.value = fast;
   gain.gain.value = loud;
   source.connect(gain).connect(ctx.destination);
   source.start(ctx.currentTime + wait);
 }
-function playMade(sound: Float32Array<ArrayBuffer>, loud: number, wait = 0) {
+function playMade(sound: Float32Array<ArrayBuffer>, loud: number, wait = 0, fast = 1) {
   const ctx = getCtx();
   if (!ctx) return;
   const buffer = ctx.createBuffer(1, sound.length, RATE);
   buffer.copyToChannel(sound, 0);
-  play(ctx, buffer, loud, wait);
+  play(ctx, buffer, loud, wait, fast);
 }
 
 /** Someone popped her bubble: she wakes up with a start. */
@@ -124,6 +125,10 @@ export function playWoken() {
   if (quiet) return;
   playPop();
   playMade((made.bleat ??= bleat()), 0.17, 0.12);
+}
+/** A lamb is a small sheep: the same throat, but shorter, so everything in it is higher and over sooner. */
+export function playLamb() {
+  if (!quiet) playMade((made.bleat ??= bleat()), 0.13, 0.1, 1.55);
 }
 /** She breathes in, asleep. */
 export function playSnore() {

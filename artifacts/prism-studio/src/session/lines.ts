@@ -1,6 +1,7 @@
 // Everything the buddy says to the child, and the note the grown-up gets.
 // Child lines are written for the ear: one short idea each, and never the answer.
 
+import { FULL } from "../beads/wool.ts";
 import { type Dream, dreamOf } from "./dream.ts";
 import type { Finding, Item, LogEntry, SkillId } from "./engine.ts";
 import { toldText } from "./talk.ts";
@@ -690,6 +691,12 @@ export interface ParentNote {
   headline: string;
   points: { label: string; text: string; dream?: Dream }[];
 }
+
+/** After `nights` nights: on the one when the last bead of a coat goes in, the lamb it is for. */
+export const lambPoint = (child: string, nights: number): ParentNote["points"] =>
+  nights % FULL
+    ? []
+    : [{ label: "A new lamb", text: `That was bead number ${nights}, and Nora gave her whole coat to a lamb. Ask ${child} what it is called.` }];
 
 export function parentNote(input: {
   child: string;

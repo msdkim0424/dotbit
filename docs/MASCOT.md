@@ -12,6 +12,9 @@ one at a time, for the thing each of them is about.
 | Viv | A yellow bunny | `lumi` | Reads the first letter and guesses the rest | `/viv` |
 | Deb | A coral cat | `mochi` | Mixes up b and d | `/deb` |
 | Jeff | A green animal, nobody knows which | `pip` | Guesses before he counts | `/jeff` |
+| The lambs | Nora's. One for every 25 nights, in the beads that child picked | `beads/lambs.ts` | Look out from behind her when they can't wait | |
+
+The lambs have no names. Every child gives their own.
 
 The friends make the mistakes that children make (`session/engine.ts` tells the same four apart), so a parent sees their own
 child in one of them. Nobody laughs at them, and nobody corrects them.
@@ -20,7 +23,8 @@ child in one of them. Nobody laughs at them, and nobody corrects them.
 
 - **Asleep, awake, asleep.** A child wakes her by popping her bubble. After ten minutes she goes back to sleep, and that is
   the end of it.
-- **One bead a night**, picked by the child. 25 make a whole coat. A bead never goes away.
+- **One bead a night**, picked by the child. When all 25 are in, a white lamb comes out from behind her and she gives it the
+  coat, bead by bead. It stays next to her, and she starts again with white wool. So a bead never goes away.
 - **She is never sad that somebody was away.** She was asleep. No days in a row to lose, no "I miss you", no "one more?".
 - **She says only what is recorded** (`tools/voice/README.md`). For the rest she is a sheep: she bleats, yawns and snores
   (`lib/throat.ts`, `lib/sfx.ts`).
@@ -46,7 +50,8 @@ picture, and no emoji either: those drawings belong to Apple and Google.
 
 ## What brings a family back
 
-- Her coat, and what she dreams tonight.
+- Her coat, the lamb it is for, and what she dreams tonight. From 21 beads on, the next lamb looks out from behind her now
+  and then, and nobody says why.
 - One thing to do next under the note, or nothing (`lib/next.ts`): a reminder in their own calendar, an account to keep the
   beads safe, Nora on the home screen, and a picture of her to send after 3, 7, 14 and 25 nights.
 - No notifications, no emails, no offers. It asks once, and what they did isn't asked for again on that device.

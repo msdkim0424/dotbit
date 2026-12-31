@@ -1,11 +1,11 @@
 // /dream: what do sheep dream about? Scrolling goes down into it, one dream inside the other. Nora gets a bead for every dream,
-// so her coat is whole after 25, and there is an end, for whoever gets there.
+// so there is another lamb after each 25, and there is an end, for whoever gets there.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, Share } from "lucide-react";
 import { stillPose } from "../beads/acting";
 import { EVERYONE, isCalm } from "../beads/buddy";
 import { beadReady } from "../beads/paint";
-import { FULL, WOOL_COLORS } from "../beads/wool";
+import { flock, WOOL_COLORS } from "../beads/wool";
 import { setGround } from "../lib/ground";
 import { HEADS, SITE } from "../pages";
 import { href, useTitle } from "./site";
@@ -20,8 +20,8 @@ const HURRY = 0.7;
 /** How far into a bubble its colour gets to the top of a phone, and to the bar above it. */
 const FILLS = 0.87;
 
-/** Her beads after so many dreams. */
-const COAT = Array.from({ length: FULL }, (_, i) => WOOL_COLORS[(i * 2 + Math.floor(i / 5)) % 5]);
+/** A bead for every dream. */
+const BEADS = Array.from({ length: LAST }, (_, i) => WOOL_COLORS[(i * 2 + Math.floor(i / 5) + Math.floor(i / 25)) % 5]);
 
 const FRIENDS = [
   [["And Hank?"], ["And Viv?"], ["And Deb?"], ["And Jeff?"]],
@@ -35,7 +35,7 @@ const NORA: Record<number, string[]> = {
   10: ["Still asleep."],
   15: ["Shh."],
   20: ["Five more, and", "her coat is full."],
-  25: ["A whole coat."],
+  25: ["25 beads", "make a lamb."],
   30: ["Shouldn't you be", "in bed too?"],
   50: ["Half way."],
   75: ["Nora will get up", "before you do."],
@@ -44,10 +44,10 @@ const NORA: Record<number, string[]> = {
 
 /** What dream number `n` looks like. */
 export function dreamAt(n: number): Dream {
-  if (n >= LAST) return { words: ["The end.", "Good night."], wool: COAT, friends: ASLEEP, last: true };
+  if (n >= LAST) return { words: ["The end.", "Good night."], ...flock(BEADS), friends: ASLEEP, last: true };
   const who = n % WORLDS.length;
   if (who) return { words: FRIENDS[Math.floor(n / WORLDS.length) % FRIENDS.length][who - 1] };
-  return { words: NORA[n] ?? [`${n} dreams.`], wool: COAT.slice(0, Math.min(n, FULL)) };
+  return { words: NORA[n] ?? [`${n} dreams.`], ...flock(BEADS.slice(0, n)) };
 }
 const ASLEEP = EVERYONE.map((species) => ({ species, pose: stillPose({ mood: "asleep", snore: 0 }) }));
 

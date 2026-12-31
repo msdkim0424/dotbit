@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Volume2, VolumeX, X } from "lucide-react";
 import { BeadString } from "../beads/BeadString";
 import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
-import { coat } from "../beads/wool";
+import { beadsOf, flock } from "../beads/wool";
 import { Quiet } from "../components/Quiet";
 import { Setup } from "../components/Setup";
 import { href, SiteHeader } from "../landing/site";
@@ -16,7 +16,7 @@ import {
   type Diagnosis, type Finding, type Item, type LogEntry, type Progress, type SkillId, type Strand,
 } from "./engine";
 import { HoldButton } from "./HoldButton";
-import { AFTER_HELP, askLine, hintLine, line, parentNote, PRAISE, togetherLine, type ParentNote } from "./lines";
+import { AFTER_HELP, askLine, hintLine, lambPoint, line, parentNote, PRAISE, togetherLine, type ParentNote } from "./lines";
 // Straight from the store, not account/api: the session page shouldn't load the account code to play.
 // (account/api re-exports these same functions.)
 import {
@@ -271,7 +271,7 @@ function Night() {
     return (
       <Session
         child={playingChild}
-        beads={coat(playingChild.nights, playingChild.wool)}
+        beads={flock(beadsOf(playingChild.nights, playingChild.wool)).wool}
         before={before}
         dreamt={playingChild.notes.slice(-7).flatMap((n) => dreamIn(n)?.text ?? [])}
         canTalk={playing.canTalk}
@@ -280,7 +280,10 @@ function Night() {
         // Only the skills tonight changed: the rest may have moved on from another device meanwhile.
         onProgress={(progress) => updateChild(playingId, () => ({ progress: changedSince(before, progress) }))}
         onQuit={() => setScreen("ready")}
-        onEnd={(result, done, activeMs) => {
+        onEnd={(session, done, activeMs) => {
+          const nights = [...new Set([...playingChild.nights, dayNumber()])];
+          const first = nights.length > playingChild.nights.length;
+          const result = { ...session, points: [...session.points, ...(first ? lambPoint(playingChild.name, nights.length) : [])] };
           setNote(result);
           setPlayed(done);
           setUsedMs(activeMs);

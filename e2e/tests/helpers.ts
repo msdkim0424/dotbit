@@ -67,7 +67,7 @@ export async function said(page: Page): Promise<string[]> {
   return page.evaluate(() => [...((window as unknown as { __said?: string[] }).__said ?? [])]);
 }
 
-/** Keeps a list of Nora's own sounds as they start. Each has a length of its own (src/lib/throat.ts, src/lib/yawn.mp3). */
+/** Keeps a list of Nora's own sounds as they start. Each has a length of its own (src/lib/throat.ts, src/lib/yawn.mp3), and a lamb's is hers, only faster. */
 export async function listen(page: Page): Promise<() => Promise<string[]>> {
   await page.addInitScript(() => {
     const heard: string[] = [];
@@ -76,7 +76,7 @@ export async function listen(page: Page): Promise<() => Promise<string[]>> {
     AudioBufferSourceNode.prototype.start = function (...when) {
       const long = this.buffer?.duration ?? 0;
       const name = Math.abs(long - 0.64) < 0.02 ? "bleat" : Math.abs(long - 1.04) < 0.02 ? "snore" : Math.abs(long - 2.07) < 0.1 ? "yawn" : null;
-      if (name) heard.push(name);
+      if (name) heard.push(this.playbackRate.value > 1 ? "lamb" : name);
       return start.apply(this, when);
     };
   });

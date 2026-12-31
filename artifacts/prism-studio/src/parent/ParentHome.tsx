@@ -8,7 +8,7 @@ import { BUDDY_GROUND } from "../beads/buddy";
 import { sleepers } from "../beads/cast";
 import { LiveBuddy } from "../beads/LiveBuddy";
 import { SPECIES_META } from "../beads/species";
-import { coat } from "../beads/wool";
+import { beadsOf, flock } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { Points } from "../components/Points";
 import { Quiet } from "../components/Quiet";
@@ -201,7 +201,7 @@ function Who({ child, kids, header, onPick }: { child: StoredChild; kids: Stored
   useGround(BUDDY_GROUND[child.buddy]);
   const today = dayNumber();
   const week = nightsThisWeek(child.nights, today);
-  const beads = coat(child.nights, child.wool);
+  const { wool, lambs } = flock(beadsOf(child.nights, child.wool));
   const mood = child.nights.includes(today) ? "asleep" as const : "idle" as const;
   return (
     <section className="who" aria-labelledby="who">
@@ -225,7 +225,7 @@ function Who({ child, kids, header, onPick }: { child: StoredChild; kids: Stored
         </a>
       </div>
       <div className="who-nora">
-        <LiveBuddy key={child.id} who="nora" mood={mood} wool={beads} friends={sleepers(child.nights.length, child.buddy).map((species) => ({ species, mood }))} />
+        <LiveBuddy key={child.id} who="nora" mood={mood} wool={wool} lambs={lambs} friends={sleepers(child.nights.length, child.buddy).map((species) => ({ species, mood }))} />
       </div>
       <Hill side />
     </section>

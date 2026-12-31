@@ -4,7 +4,7 @@ import { Play } from "lucide-react";
 import { BUDDY_GROUND, isCalm } from "../beads/buddy";
 import { sleepers } from "../beads/cast";
 import { LiveBuddy } from "../beads/LiveBuddy";
-import { coat } from "../beads/wool";
+import { beadsOf, flock, SOON } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { fitTo } from "../lib/fit";
 import { GROUND, useGround } from "../lib/ground";
@@ -81,6 +81,8 @@ export function Ready({ child, nights, wool, dream, done, again, others, onPlay,
     playWoken();
     waking.current = window.setTimeout(onPlay, isCalm() ? 0 : WAKING);
   };
+  const nora = flock(beadsOf(nights, wool));
+  const herd = { ...nora, soon: nora.wool.length >= SOON };
   const hello = over ? `Good night, ${child.name}!` : `Hi ${child.name}!`;
   const friends = sleepers(nights.length, child.buddy).map((species, i) => ({
     species,
@@ -96,10 +98,10 @@ export function Ready({ child, nights, wool, dream, done, again, others, onPlay,
       <div className="stand stand-nora">
         <div>
           {over ? (
-            <DreamingNora wool={coat(nights, wool)} friends={friends} mood={awake ? "idle" : "asleep"} dream={dream} />
+            <DreamingNora {...herd} friends={friends} mood={awake ? "idle" : "asleep"} dream={dream} />
           ) : (
             <>
-              <LiveBuddy who="nora" wool={coat(nights, wool)} friends={friends} mood={awake ? "idle" : "asleep"} snore={4.7} inBubble={bubble} />
+              <LiveBuddy who="nora" {...herd} friends={friends} mood={awake ? "idle" : "asleep"} snore={4.7} inBubble={bubble} />
               <button type="button" className="play-key" aria-label={done ? "Keep playing" : "Play"} data-popped={awake || undefined} onClick={wake}>
                 <span ref={bubble}><Play aria-hidden="true" /></span>
               </button>

@@ -7,7 +7,7 @@ import { nameOf, type Who } from "../beads/cast";
 import { LiveBuddy } from "../beads/LiveBuddy";
 import { beadCount, BOARD, patternOf } from "../beads/pattern";
 import { WOOL as WHITE } from "../beads/nora";
-import { coat, FULL, WOOL_COLORS, WOOL_NAMES } from "../beads/wool";
+import { beadsOf, FULL, WOOL_COLORS, WOOL_NAMES } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { GROUND, useGround } from "../lib/ground";
 import { playTapSound } from "../lib/sfx";
@@ -27,11 +27,11 @@ const ABOVE = 3;
 /** /make#hank starts with Hank. */
 const asked = (): Who => EVERYONE.find((who) => `#${nameOf(who).toLowerCase()}` === window.location.hash) ?? "nora";
 
-/** The coat of the child who plays on this device, or one to begin with. */
+/** The last beads of the child who plays on this device, or a coat to begin with. */
 function firstWool(): readonly string[] {
   const { children, activeId } = loadDevice();
   const child = children.find((c) => c.id === activeId) ?? children[0];
-  return child?.nights.length ? coat(child.nights, child.wool) : WOOL;
+  return child?.nights.length ? beadsOf(child.nights, child.wool).slice(-FULL) : WOOL;
 }
 
 /** Beads that change colour together, as one shape. */

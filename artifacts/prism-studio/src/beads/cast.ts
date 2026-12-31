@@ -1,6 +1,7 @@
-// Everyone in FiveStudy Kids, and all of them together: Nora's friends sleep on her, half in her wool.
+// Everyone in FiveStudy Kids, and all of them together: Nora's friends sleep on her, half in her wool, and her lambs next to her.
 import type { SpeciesKey } from "../lib/types.ts";
 import { buddyBeads, EVERYONE } from "./buddy.ts";
+import { BESIDE, type Lamb, lambBeads } from "./lambs.ts";
 import { LAYER, noraBeads } from "./nora.ts";
 import type { Spot } from "./paint.ts";
 import { AWAKE, COLS, type Pose, ROWS } from "./pose.ts";
@@ -28,10 +29,12 @@ const PLACES = [[], [0.34], [-0.42, 0.42], [-0.86, 0, 0.86], [-1.12, -0.38, 0.38
 
 /**
  * Nora, or one of her friends, `width` wide with the top left corner of the box at x, y. Friends on Nora stick out of the
- * top of her box by about a third of it. `seats` keeps room for some who aren't there yet.
+ * top of her box by about a third of it. `seats` keeps room for some who aren't there yet. Of many lambs, the last four are
+ * next to her.
  */
 export function castBeads(
   who: Who, x: number, y: number, width: number, pose: Pose = AWAKE, wool: readonly string[] = [], friends: Friend[] = [], seats = friends.length,
+  lambs: Lamb[] = [],
 ): Spot[] {
   if (who !== "nora") return buddyBeads(who, x, y, width, pose);
   const nora = noraBeads(x, y, width, pose, wool);
@@ -48,5 +51,6 @@ export function castBeads(
     const top = y + (r - size * (ROWS / COLS)) * step;
     return buddyBeads(species, left, top, size * step, { ...own, lean: own.lean + turn * 0.62 + pose.lean }).map((s) => ({ ...s, layer: LAYER.friends + i / 10 }));
   });
-  return [...riders, ...nora];
+  const older = Math.max(0, lambs.length - BESIDE);
+  return [...riders, ...nora, ...lambs.slice(older).flatMap((lamb, i) => lambBeads(x, y, width, lamb, older + i, lambs.length))];
 }

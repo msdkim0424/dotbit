@@ -2,6 +2,7 @@
 // note opens, so it doesn't change under a finger.
 import React, { useState } from "react";
 import { CalendarPlus, CloudUpload, Download, Share, SquarePlus } from "lucide-react";
+import { FULL } from "../beads/wool";
 import { AddToHome } from "../components/AddToHome";
 import { beganAt, clock, reminded, reminderLink, setReminded } from "../lib/bedtime";
 import { canInstall, inAnotherApp, install } from "../lib/install";
@@ -47,7 +48,7 @@ export function NextStep({ nora }: { nora: Pick<StoredChild, "nights" | "wool" |
       return (
         <button type="button" className="step" onClick={() => void noraPicture(nora).then(sendPicture)}>
           {sends ? <Share aria-hidden="true" /> : <Download aria-hidden="true" />}
-          <span>{sends ? "Send" : "Save"} a picture of Nora</span>
+          <span>{sends ? "Send" : "Save"} a picture of Nora{nora.nights.length % FULL === 0 && ` and her lamb${nora.nights.length > FULL ? "s" : ""}`}</span>
         </button>
       );
     }

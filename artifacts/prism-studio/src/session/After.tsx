@@ -3,17 +3,18 @@ import React, { useEffect, useRef, useState } from "react";
 import { BeadString } from "../beads/BeadString";
 import { isCalm } from "../beads/buddy";
 import { sleepers } from "../beads/cast";
+import { GIVING } from "../beads/lambs";
 import type { Mood } from "../beads/LiveBuddy";
 import { woolAt } from "../beads/nora";
 import { COLS, ROWS } from "../beads/pose";
-import { coat, WOOL_COLORS, WOOL_NAMES } from "../beads/wool";
+import { beadsOf, flock, FULL, SOON, WOOL_COLORS, WOOL_NAMES } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { Points } from "../components/Points";
 import { Week } from "../components/Week";
 import { fitTo } from "../lib/fit";
 import { GROUND, useGround } from "../lib/ground";
 import { sentencesOf } from "../lib/sentences";
-import { playGoodNight, playSnore, playTapSound, playYawn, readyNora } from "../lib/sfx";
+import { playGoodNight, playLamb, playSnore, playTapSound, playYawn, readyNora } from "../lib/sfx";
 import type { Dream } from "./dream";
 import { DreamingNora } from "./DreamingNora";
 import { SESSION_PLAN } from "./engine";
@@ -32,7 +33,10 @@ const HAPPY = 1300;
 /** She snores out loud this many times. Then it is quiet. */
 const SNORES = 3;
 
-/** The end of a night: a bead for Nora's wool, and she falls asleep. Nothing here starts anything again. */
+/**
+ * The end of a night: a bead for Nora's wool, and she falls asleep. With the last one of a coat, a lamb comes and gets it
+ * first. Nothing here starts anything again.
+ */
 export function Bye({ child, nights, wool, dream, played, greet, msLeft, onGreeted, onBead, onStairs, onNote }: {
   child: Child;
   nights: number[];
@@ -51,8 +55,8 @@ export function Bye({ child, nights, wool, dream, played, greet, msLeft, onGreet
 }) {
   useGround(GROUND.night);
   const tonight = nights[nights.length - 1];
-  const beads = coat(nights, wool);
   const picked = wool[tonight] !== undefined;
+  const herd = flock(beadsOf(picked ? nights : nights.slice(0, -1), wool));
   // Played twice tonight: Nora has her bead, and goes straight to sleep.
   const [mood, setMood] = useState<Mood>(picked ? "asleep" : "idle");
   const [strung, setStrung] = useState(0);
@@ -83,7 +87,7 @@ export function Bye({ child, nights, wool, dream, played, greet, msLeft, onGreet
     setFlying(bead);
     if (!isCalm()) {
       const box = nora.current!.querySelector(".buddy")!.getBoundingClientRect();
-      const [c, r, radius] = woolAt(beads.length - 1);
+      const [c, r, radius] = woolAt(nights.length - 1);
       const at = from.getBoundingClientRect();
       const x = box.left + (c / COLS) * box.width - at.left - at.width / 2;
       const y = box.top + (r / ROWS) * box.height - at.top - at.height / 2;
@@ -100,6 +104,8 @@ export function Bye({ child, nights, wool, dream, played, greet, msLeft, onGreet
     playTapSound(4);
     onBead(bead);
     setMood("celebrating");
+    if (nights.length % FULL === 0 && !isCalm()) await pause(GIVING * 1000);
+    if (!here.current) return;
     await Promise.all([say(line.goodNight(child.name)), pause(HAPPY)]);
     if (!here.current) return;
     setMood("asleep");
@@ -137,9 +143,13 @@ export function Bye({ child, nights, wool, dream, played, greet, msLeft, onGreet
       </div>
       <div className="stand stand-nora">
         <div ref={nora}>
-          <DreamingNora mood={mood} tired={0.75} wool={picked ? beads : beads.slice(0, -1)}
+          <DreamingNora mood={mood} tired={0.75} {...herd} soon={herd.wool.length >= SOON}
             dream={picked ? dream : undefined}
             onBreath={() => snores.current++ < SNORES && playSnore()}
+            onGive={(beads) => {
+              playTapSound(Math.floor(beads / 2.6));
+              if (beads === FULL) playLamb();
+            }}
             friends={sleepers(nights.length, child.buddy).map((species) => ({ species, mood }))} />
         </div>
         <Hill />

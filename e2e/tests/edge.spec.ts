@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { fakeSpeech, freshStart, snap, watchErrors } from "./helpers";
+import { fakeSpeech, freshStart, playButton, playSession, setUp, snap, watchErrors } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);
@@ -73,6 +73,18 @@ test("localStorage that throws (private mode) still lets tonight work", async ({
   await expect(page.getByRole("heading", { name: "Hi Pia!" })).toBeVisible();
   await page.getByRole("button", { name: "Play" }).click();
   await expect(page.locator("main[data-turn]")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("a browser that won't speak, and says so at once, doesn't stop the night", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(() => {
+    window.speechSynthesis.speak = (u) => u.onerror?.(new Event("error") as SpeechSynthesisErrorEvent);
+  });
+  await freshStart(page);
+  await setUp(page, "Noa");
+  await playButton(page).click();
+  await playSession(page, () => "right", { stopAtTurn: 2 });
   expect(errors).toEqual([]);
 });
 

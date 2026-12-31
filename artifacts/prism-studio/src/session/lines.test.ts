@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Finding, LogEntry } from "./engine.ts";
 import type { Item } from "./engine.ts";
 import { ALL_SKILLS, answerOf, makeItem } from "./engine.ts";
-import { askLine, hintLine, parentNote, togetherLine } from "./lines.ts";
+import { askLine, hintLine, lambPoint, parentNote, togetherLine } from "./lines.ts";
 
 const e = (over: Partial<LogEntry>): LogEntry => ({ skill: "add-cover", key: "k", ok: true, finding: "count-on", comeback: false, ...over });
 const base = { child: "Mina", minutes: 9, gained: [] };
@@ -20,6 +20,13 @@ test("the note picks the slip that happened most, with something to do about it"
   const note = parentNote({ ...base, log, addedBefore: null });
   assert.deepEqual(note.points.map((p) => p.label), ["Going well", "Still tricky", "Try this tomorrow"]);
   assert.match(text(note), /m-ap/);
+});
+
+test("the note has the lamb on the night a coat is full, and only then", () => {
+  assert.deepEqual([1, 24, 26, 49].flatMap((nights) => lambPoint("Mina", nights)), []);
+  assert.deepEqual(lambPoint("Mina", 50), [
+    { label: "A new lamb", text: "That was bead number 50, and Nora gave her whole coat to a lamb. Ask Mina what it is called." },
+  ]);
 });
 
 test("the buddy never says the answer", () => {

@@ -50,8 +50,8 @@ const EAR_BEADS: [number, number, 1 | 2][] = [
 const FOOT: [number, number][] = [];
 for (let y = 0; y < 3; y++) for (let x = -1.5; x <= 1.5; x++) FOOT.push([x, y]);
 
-/** What is behind what, from the back. Friends who sleep on her are half in her wool (cast.ts). */
-export const LAYER = { feet: 0, friends: 1, wool: 2, head: 3, fringe: 4, bubble: 5 };
+/** What is behind what, from the back. Friends who sleep on her are half in her wool (cast.ts), and lambs are next to her (lambs.ts). */
+export const LAYER = { feet: 0, hiding: 0.5, friends: 1, wool: 2, head: 3, fringe: 4, lambs: 4.5, bubble: 5, flying: 8 };
 
 /** The bubble she snores: a bead you can nearly see through, hanging from her nose by its top left corner. */
 const bubbleDraw: Draw = (ctx, x, y, r) => {
@@ -87,6 +87,11 @@ export const bubbleAt = (pose: Pose) => ({
 });
 /** Where bead number `n` of her wool is on her board, counting in the order they get their colours. */
 export const woolAt = (n: number): Point => [...BACK, ...FRINGE][ORDER[n % WOOL_BEADS]];
+/** The same bead among the ones noraBeads gives. */
+export const woolIn = (beads: Spot[], n: number): Spot => {
+  const i = ORDER[n];
+  return i < BACK.length ? beads[FOOT.length * 2 + i] : beads[beads.length - 1 - WOOL_BEADS + i];
+};
 
 /**
  * Nora `width` wide with the top left corner of her box at x, y. `wool` holds the colour of each night's bead, the first
@@ -107,7 +112,10 @@ export function noraBeads(x: number, y: number, width: number, pose: Pose = AWAK
 
   // Wool. It settles a little when she lies down.
   const colors = new Map(wool.slice(0, WOOL_BEADS).map((color, n) => [ORDER[n], color]));
-  const look = (i: number): Pick<Spot, "color" | "as"> => (colors.has(i) ? { color: colors.get(i)! } : { color: WOOL, as: "wool" });
+  const look = (i: number): Pick<Spot, "color" | "as"> => {
+    const color = colors.get(i) ?? WOOL;
+    return color === WOOL ? { color, as: "wool" } : { color };
+  };
   BACK.forEach(([c, r, radius], i) => {
     const low = Math.max(0, r - 11.4) * lie * 0.18;
     spots.push(at(13 + (c - 13) * (1 + lie * 0.05), r + drop - low, radius, LAYER.wool, look(i)));

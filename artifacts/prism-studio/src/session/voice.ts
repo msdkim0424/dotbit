@@ -159,15 +159,16 @@ export async function say(text: string, { rate = 0.92 }: { rate?: number } = {})
       started = true;
       speechWorks = true;
     };
+    /** Nobody heard it: time to read it instead. */
+    const read = () => setTimeout(end, Math.min(1400, speakingTime(text, rate) / 2.5));
     u.onend = end;
-    u.onerror = end;
-    synth.speak(u);
-    // Locked audio on iOS, or a broken engine: nothing starts. Fall back to reading time instead of a long silence.
+    u.onerror = () => (started ? end() : read());
+    // Locked audio on iOS, or a broken engine: nothing starts, and nothing is said about it.
     const noStart = setTimeout(() => {
       if (started || finished) return;
       if (speechWorks !== true) speechWorks = false;
       synth.cancel();
-      setTimeout(end, Math.min(1400, speakingTime(text, rate) / 2.5));
+      read();
     }, 2500);
     // Some engines never fire onend.
     const cap = setTimeout(end, speakingTime(text, rate) * 1.6 + 2500);
@@ -175,6 +176,8 @@ export async function say(text: string, { rate = 0.92 }: { rate?: number } = {})
     const watch = setInterval(() => {
       if (mine !== turn) end();
     }, 100);
+    // Last: while nobody has touched the page, Chrome says no from inside this call.
+    synth.speak(u);
   });
   return mine === turn;
 }

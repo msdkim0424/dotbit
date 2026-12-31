@@ -2,9 +2,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BeadBuddy } from "../beads/BeadBuddy";
 import { BeadString } from "../beads/BeadString";
-import { EVERYONE } from "../beads/buddy";
+import { EVERYONE, isCalm } from "../beads/buddy";
 import type { Who } from "../beads/cast";
-import { AWAKE } from "../beads/pose";
+import { GIVING } from "../beads/lambs";
+import { LiveBuddy } from "../beads/LiveBuddy";
 import { FULL, WOOL_COLORS } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { Points } from "../components/Points";
@@ -31,15 +32,15 @@ const NOTE: ParentNote = {
   ],
 };
 
-/** True once the element has come into view. */
-function useSeen<T extends Element>() {
+/** True once so much of the element has come into view. */
+function useSeen<T extends Element>(threshold = 0.35) {
   const ref = useRef<T | null>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
-    const watch = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { threshold: 0.35 });
+    const watch = new IntersectionObserver(([entry]) => entry.isIntersecting && setSeen(true), { threshold });
     watch.observe(ref.current!);
     return () => watch.disconnect();
-  }, []);
+  }, [threshold]);
   return [ref, seen] as const;
 }
 
@@ -68,22 +69,41 @@ function Night() {
 }
 
 /** Nora after so many nights. No two beads next to each other are alike. */
-const NIGHTS = [1, 9, FULL];
+const NIGHTS = [1, 9];
 const COAT = Array.from({ length: FULL }, (_, i) => WOOL_COLORS[(i * 2 + Math.floor(i / 5)) % WOOL_COLORS.length]);
-const HAPPY = { ...AWAKE, joy: true };
+
+/** After 25 nights: a moment to see her whole coat, and then she gives it to a lamb. */
+function Coat() {
+  const [ref, seen] = useSeen<HTMLDivElement>(0.95);
+  const [now, setNow] = useState<"whole" | "giving" | "given">(() => (isCalm() ? "given" : "whole"));
+  useEffect(() => {
+    if (!seen || isCalm()) return;
+    const wait = [setTimeout(() => setNow("giving"), 900), setTimeout(() => setNow("given"), 1500 + GIVING * 1000)];
+    return () => wait.forEach(clearTimeout);
+  }, [seen]);
+  return (
+    <div ref={ref} className="k-lamb" role="img" aria-label="Nora and a lamb in her coat">
+      <LiveBuddy who="nora" mood={now === "giving" ? "celebrating" : "idle"} wool={now === "whole" ? COAT : []} lambs={now === "whole" ? [] : [COAT]} />
+    </div>
+  );
+}
 
 function Beads() {
   return (
     <section className="k-wool">
       <h2>A bead for every&nbsp;night.</h2>
-      <p>Your child picks one, and it stays in Nora&apos;s&nbsp;wool.</p>
+      <p>Your child picks one. 25&nbsp;beads&nbsp;make&nbsp;a&nbsp;lamb.</p>
       <ol>
         {NIGHTS.map((n) => (
           <li key={n}>
-            <BeadBuddy who="nora" wool={COAT.slice(0, n)} pose={n === FULL ? HAPPY : undefined} />
+            <BeadBuddy who="nora" wool={COAT.slice(0, n)} />
             <span>{n === 1 ? "1 night" : `${n} nights`}</span>
           </li>
         ))}
+        <li>
+          <Coat />
+          <span>{FULL} nights</span>
+        </li>
       </ol>
     </section>
   );

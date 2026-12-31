@@ -22,10 +22,11 @@ export const WORLDS: World[] = [
   { who: "pip", ground: GROUND.green, hill: GROUND.pink, ink: "#ffffff", wide: 520 },
 ];
 
-/** What is different about one dream: what it says, Nora's beads, and who sleeps on her. */
+/** What is different about one dream: what it says, Nora's beads, the coats of her lambs, and who sleeps on her. */
 export interface Dream {
   words: string[];
   wool?: readonly string[];
+  lambs?: readonly (readonly string[])[];
   friends?: Friend[];
   /** Nobody dreams any deeper than here. */
   last?: boolean;
@@ -74,17 +75,21 @@ export function glass(ctx: CanvasRenderingContext2D, x: number, y: number, r: nu
   ctx.fill();
 }
 
+const sleeper = (who: Who, x: number, y: number, width: number, pose: Pose, { wool, friends, lambs = [] }: Dream) =>
+  castBeads(who, x, y, width, pose, wool, friends, undefined, lambs.map((coat) => ({ wool: coat, pose })));
+
 /** Somebody asleep, drawn once, for as long as they are only a few pixels wide. */
 const TINY = 96;
+/** Room around them, for lambs. */
+const ROOM = 16;
 const tiny = new Map<string, HTMLCanvasElement>();
-function tinyOne(who: Who, wool: readonly string[]) {
-  const key = `${who}${wool.length}`;
+function tinyOne(who: Who, dream: Dream) {
+  const key = [who, dream.wool?.length, dream.lambs?.length].join();
   let made = tiny.get(key);
   if (!made) {
     made = document.createElement("canvas");
-    made.width = TINY * 1.2;
-    made.height = TINY * 1.1;
-    paintBeads(made.getContext("2d")!, castBeads(who, TINY * 0.1, TINY * 0.1, TINY, ASLEEP, wool));
+    made.width = made.height = TINY + ROOM * 2;
+    paintBeads(made.getContext("2d")!, sleeper(who, ROOM, ROOM, TINY, ASLEEP, dream));
     tiny.set(key, made);
   }
   return made;
@@ -110,14 +115,14 @@ export class Depths {
     for (let n = first; ; n++) {
       const big = smaller ** (n - first - part);
       if (n > first && big * unit < 0.004) break;
-      const { words, wool = [], friends = [], last } = dream(n);
+      const here = dream(n);
       const x = still.x - still.x * big;
       const y = still.y - still.y * big;
       const bubble = { x: x + own.x * big, y: y + own.y * big, r: own.r * big };
       // From its middle to the farthest corner: with a bubble as big as that, there is nothing to see around it.
-      const all = !last && Math.hypot(Math.max(bubble.x, width - bubble.x), Math.max(bubble.y, height - bubble.y)) < bubble.r * 0.72;
-      if (!all) this.world(ctx, WORLDS[n % WORLDS.length], n, { big: big * unit, x: x + left * big, y: y + top * big }, frame, words, wool, friends, last);
-      if (last) break;
+      const all = !here.last && Math.hypot(Math.max(bubble.x, width - bubble.x), Math.max(bubble.y, height - bubble.y)) < bubble.r * 0.72;
+      if (!all) this.world(ctx, WORLDS[n % WORLDS.length], n, { big: big * unit, x: x + left * big, y: y + top * big }, frame, here);
+      if (here.last) break;
       rims.push(bubble);
       ctx.beginPath();
       ctx.arc(bubble.x, bubble.y, bubble.r, 0, Math.PI * 2);
@@ -135,8 +140,9 @@ export class Depths {
 
   private world(
     ctx: CanvasRenderingContext2D, { who, ground, hill, ink, wide }: World, n: number, { big, x, y }: { big: number; x: number; y: number },
-    frame: number, words: string[], wool: readonly string[], friends: Friend[], last?: boolean,
+    frame: number, dream: Dream,
   ) {
+    const { words, last } = dream;
     const at = (px: number, py: number) => [x + px * big, y + py * big] as const;
     ctx.fillStyle = ground;
     ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -171,14 +177,14 @@ export class Depths {
     const size1 = last ? 760 : wide;
     const px = WIDE / 2 - size1 / 2;
     const py = FLOOR - (size1 * ROWS) / COLS;
-    if (size1 * big < TINY * 0.8 && !friends.length) {
+    if (size1 * big < TINY * 0.8 && !dream.friends?.length) {
       const scale = (size1 * big) / TINY;
-      const made = tinyOne(who, wool);
-      ctx.drawImage(made, x + px * big - TINY * 0.1 * scale, y + py * big - TINY * 0.1 * scale, made.width * scale, made.height * scale);
+      const made = tinyOne(who, dream);
+      ctx.drawImage(made, x + px * big - ROOM * scale, y + py * big - ROOM * scale, made.width * scale, made.height * scale);
     } else {
       const pose = this.poses[n % WORLDS.length][Math.floor(frame) % BREATH];
       const { width, height } = ctx.canvas;
-      const seen = castBeads(who, x + px * big, y + py * big, size1 * big, pose, wool, friends);
+      const seen = sleeper(who, x + px * big, y + py * big, size1 * big, pose, dream);
       paintBeads(ctx, seen.filter((s) => s.x > -s.r * 2 && s.y > -s.r * 2 && s.x < width + s.r * 2 && s.y < height + s.r * 2));
     }
     if (!last) this.rising(ctx, { big, x, y }, frame);

@@ -4,7 +4,7 @@ import { BUDDY_GROUND } from "../beads/buddy";
 import { castBeads, sleepers } from "../beads/cast";
 import { beadReady, INK, paintBeads } from "../beads/paint";
 import { COLS, ROWS } from "../beads/pose";
-import { coat, FULL } from "../beads/wool";
+import { beadsOf, flock } from "../beads/wool";
 import type { StoredChild } from "../session/store";
 
 const W = 1080;
@@ -36,17 +36,18 @@ export async function noraPicture({ nights, wool, buddy }: Pick<StoredChild, "ni
   ctx.fill();
 
   const n = nights.length;
-  const coats = Math.ceil(n / FULL);
+  const { wool: beads, lambs } = flock(beadsOf(nights, wool));
   ctx.fillStyle = INK;
   ctx.textAlign = "center";
   write(`${n} night${n === 1 ? "" : "s"}`, W / 2, 208, 190, 800);
-  write(n === 1 ? "Nora's first bead." : `A bead for each one.${coats > 1 ? ` This is coat number ${coats}.` : ""}`, W / 2, 292, 50);
+  write(n === 1 ? "Nora's first bead." : `A bead for each one${lambs.length ? `, and ${lambs.length === 1 ? "a lamb" : `${lambs.length} lambs`}` : ""}.`, W / 2, 292, 50);
 
   const wide = 730;
   const floor = 1056;
   const pose = stillPose({ mood: "asleep", snore: 2.7 });
   const friends = sleepers(n, buddy).map((species) => ({ species, pose: stillPose({ mood: "asleep", snore: 0 }) }));
-  paintBeads(ctx, castBeads("nora", (W - wide) / 2, floor - (wide * ROWS) / COLS, wide, pose, coat(nights, wool), friends));
+  const asleep = lambs.map((coat) => ({ wool: coat, pose: stillPose({ mood: "asleep", snore: 0 }) }));
+  paintBeads(ctx, castBeads("nora", (W - wide) / 2, floor - (wide * ROWS) / COLS, wide, pose, beads, friends, undefined, asleep));
 
   ctx.fillStyle = INK;
   ctx.font = "800 58px Gabarito";

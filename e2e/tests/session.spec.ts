@@ -144,23 +144,52 @@ test("asleep, Nora dreams about a word from tonight. Pressing it says it, and th
   expect(errors).toEqual([]);
 });
 
+/** Tonight, after so many nights before it. Needs page.clock, because it is over after three puzzles. */
+async function playNight(page: Page, before: number) {
+  await page.evaluate(([key, before]) => {
+    const device = JSON.parse(localStorage.getItem(key as string)!);
+    const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+    device.children[0].nights = Array.from({ length: before as number }, (_, i) => today - (before as number) + i);
+    localStorage.setItem(key as string, JSON.stringify(device));
+    localStorage.removeItem("dotbit:ten-minutes:tonight:v1");
+  }, [DEVICE_KEY, before] as const);
+  await page.goto("/play");
+  await playButton(page).click();
+  await playSession(page, () => "right", { stopAtTurn: 3 });
+  await page.clock.fastForward("11:00");
+  await playSession(page, () => "right", { maxTurns: 3 });
+}
+
+test("with the last bead of a coat a lamb comes, and Nora gives it all 25. Then everyone sleeps", async ({ page }, info) => {
+  const errors = watchErrors(page);
+  const heard = await listen(page);
+  await page.clock.install();
+  await freshStart(page);
+  await setUp(page, "Mina");
+  await playNight(page, 24);
+  await page.getByRole("button", { name: "Pink" }).click();
+  await expect.poll(heard, { timeout: 20_000 }).toEqual(["bleat", "lamb"]);
+  await snap(page, info, "19-lamb");
+  await expect.poll(heard, { timeout: 30_000 }).toContain("yawn");
+  const kid = await readActive(page);
+  expect(kid.nights).toHaveLength(25);
+  expect(kid.wool).toEqual({ [kid.nights[24]]: 4 });
+  await byeHold(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("That was bead number 25, and Nora gave her whole coat to a lamb. Ask Mina what it is called.")).toBeVisible();
+  await expect(page.locator(".step")).toHaveText(/a picture of Nora and her lamb$/);
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByRole("heading", { name: "Good night, Mina!" })).toBeVisible();
+  await snap(page, info, "19-lamb-asleep");
+  expect(errors).toEqual([]);
+});
+
 test("under the note there is one thing to do next: a time for it, then the beads kept safe, and now and then a picture", async ({ page }) => {
   await page.clock.install();
   await freshStart(page);
   await setUp(page, "Ida");
   const nights = async (before: number) => {
-    await page.evaluate(([key, before]) => {
-      const device = JSON.parse(localStorage.getItem(key as string)!);
-      const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
-      device.children[0].nights = Array.from({ length: before as number }, (_, i) => today - (before as number) + i);
-      localStorage.setItem(key as string, JSON.stringify(device));
-      localStorage.removeItem("dotbit:ten-minutes:tonight:v1");
-    }, [DEVICE_KEY, before] as const);
-    await page.goto("/play");
-    await playButton(page).click();
-    await playSession(page, () => "right", { stopAtTurn: 3 });
-    await page.clock.fastForward("11:00");
-    await playSession(page, () => "right", { maxTurns: 3 });
+    await playNight(page, before);
     await byeHold(page).focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
