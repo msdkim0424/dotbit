@@ -1,0 +1,72 @@
+/* /chart: laid out like /make (make.css), with a sheet of paper where the board is */
+.c .m-top {
+  background: var(--color-pink);
+}
+.c-sheet {
+  display: block;
+  width: calc(100% - 2 * var(--pad));
+  margin: 0 var(--pad);
+  border-radius: 14px;
+  background: #fff;
+}
+.c .m-tools {
+  justify-items: start;
+  gap: 14px;
+}
+.c-send {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.c-send svg,
+.c .k-play svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.5;
+}
+.c .m-how ol {
+  margin: 0;
+}
+.c .m-how h2 {
+  max-width: 6em;
+}
+.c .m-end {
+  background: var(--color-sky);
+}
+@media (min-width: 900px) {
+  .c .m-top {
+    grid-template-columns: minmax(0, 1fr) min(42vw, 560px);
+  }
+  .c-sheet {
+    grid-area: board;
+    align-self: start;
+    width: calc(100% - var(--pad));
+    margin: 6px var(--pad) 0 0;
+  }
+  .c .m-how {
+    align-items: start;
+  }
+}
+
+/* Only the sheet is printed, on one page of A4 or Letter. It has its own margin, so the paper's can be as small as printers allow. */
+@media print {
+  @page {
+    margin: 5mm;
+  }
+  .c main {
+    display: block;
+  }
+  .c .m-text,
+  .c .m-how {
+    display: none;
+  }
+  .c-sheet {
+    width: 200mm;
+    height: 264mm;
+    margin: 0 auto;
+    border-radius: 0;
+  }
+}

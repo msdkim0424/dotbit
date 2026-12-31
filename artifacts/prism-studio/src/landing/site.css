@@ -33,9 +33,20 @@
   min-width: 48px;
   min-height: 48px;
 }
+/* On a phone from side to side, and next to each other where there is room */
 .site-footer nav {
   display: flex;
-  gap: 28px;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 6px;
+  font-size: min(17px, 4.4vw);
+}
+@media (min-width: 560px) {
+  .site-footer nav {
+    flex: none;
+    gap: 28px;
+  }
 }
 @media (hover: hover) {
   .site-header a:last-child:hover,

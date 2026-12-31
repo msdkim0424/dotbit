@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { AddToHome } from "../components/AddToHome";
+import { href } from "../landing/site";
 import { beganAt, clock, reminded, reminderLink, setReminded, USUAL } from "../lib/bedtime";
 import { canInstall, inAnotherApp, install } from "../lib/install";
 import { canListen, earSaved, saidYes } from "../session/ear";
@@ -55,6 +56,12 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
         {child && !inAnotherApp() && (
           <a className="row" href={reminder} target={reminder.startsWith("https:") ? "_blank" : undefined} rel="noreferrer" onClick={() => setReminded(bedtime)}>
             <span>Remind me at {clock(bedtime)} every day<small>It goes in your own calendar.</small></span>
+          </a>
+        )}
+        {child && (
+          <a className="row" href={`${href("chart")}#${encodeURIComponent(child.id)}`}>
+            <span>Print Nora for the fridge<small>{child.name} colors a bead every night.</small></span>
+            <ChevronRight aria-hidden="true" />
           </a>
         )}
         {child && home && (signedIn || home === "ask") && (

@@ -17,6 +17,12 @@ export const HEADS = {
     picture: "share-make.jpg",
     alt: "Make Nora: a sheep as a pattern of beads on a square pegboard.",
   },
+  chart: {
+    title: "A bedtime learning chart to print: 25 nights with Nora",
+    description: "A free chart for the fridge, for ages 4 to 8. After ten minutes of reading, writing or math, your child finds the next number and colors that bead. 25 beads make a lamb.",
+    picture: "share-chart.jpg",
+    alt: "Nora for your fridge: a sheep with a number in each of her 25 beads, to color one a night.",
+  },
   dream: {
     title: "What do sheep dream about?",
     description: "Scroll into Nora's dream, and into the dream in it, and the dream in that one. How far down can you get?",

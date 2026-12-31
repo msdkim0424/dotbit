@@ -12,6 +12,7 @@ for (const [path, name] of [
   ["/privacy/", "privacy"],
   ["/terms/", "terms"],
   ["/make/", "make"],
+  ["/chart/", "chart"],
   ["/dream/", "dream"],
   ["/hank/", "hank"],
   ["/viv/", "viv"],

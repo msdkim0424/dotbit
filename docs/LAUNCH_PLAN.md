@@ -37,6 +37,7 @@ for. All on Replit, like FiveStudy: the API server `artifacts/api-server`, the R
 | `/parent` | Parent page: the week, the notes, what the child knows, settings (`#add`, `#change`, `#sign-in` and `#talk` are its screens) |
 | `/dream` | What do sheep dream about? A dream inside a dream, to send to someone |
 | `/make` | Nora and her friends as patterns for real fuse beads, to print |
+| `/chart` | Nora for the fridge, to print: 25 beads to colour, one a night, with a code that opens `/play` |
 | `/hank`, `/viv`, `/deb`, `/jeff` | What each friend always does, and what helps a child who does it too |
 | `/privacy`, `/terms` | Legal pages |
 

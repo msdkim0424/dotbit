@@ -7,7 +7,7 @@ one at a time, for the thing each of them is about.
 
 | | Who | In the code | What they always do | Their page |
 | --- | --- | --- | --- | --- |
-| **Nora** | A sheep. Her wool is beads, and a child puts one in every night | `nora` | Sleeps. Dreams of a word from tonight | `/dream`, `/make` |
+| **Nora** | A sheep. Her wool is beads, and a child puts one in every night | `nora` | Sleeps. Dreams of a word from tonight | `/dream`, `/make`, `/chart` |
 | Hank | A blue dinosaur | `bibo` | Counts everything from one | `/hank` |
 | Viv | A yellow bunny | `lumi` | Reads the first letter and guesses the rest | `/viv` |
 | Deb | A coral cat | `mochi` | Mixes up b and d | `/deb` |
@@ -53,7 +53,9 @@ picture, and no emoji either: those drawings belong to Apple and Google.
 - Her coat, the lamb it is for, and what she dreams tonight. From 21 beads on, the next lamb looks out from behind her now
   and then, and nobody says why.
 - One thing to do next under the note, or nothing (`lib/next.ts`): a reminder in their own calendar, an account to keep the
-  beads safe, Nora on the home screen, and a picture of her to send after 3, 7, 14 and 25 nights.
+  beads safe, Nora on the home screen, a picture of her to send after 3, 7, 14 and 25 nights, and a chart to print.
+- The chart (`/chart`) is on the fridge when no screen is on. A child finds the next number and colours that bead, and the
+  code on it opens tonight's ten minutes. Families without the app can use it for any ten minutes, and see hers at the bottom.
 - No notifications, no emails, no offers. It asks once, and what they did isn't asked for again on that device.
 
 `counts.sql` says whether it works. **Don't run it on real families yet:** the privacy page has to say first that we count

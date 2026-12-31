@@ -4,7 +4,7 @@ import { EVERYONE } from "../../src/beads/buddy";
 import { woolAt } from "../../src/beads/nora";
 import type { Spot } from "../../src/beads/paint";
 import { COLS, ROWS } from "../../src/beads/pose";
-import { WOOL_COLORS } from "../../src/beads/wool";
+import { flock, WOOL_COLORS } from "../../src/beads/wool";
 import type { SpeciesKey } from "../../src/lib/types";
 import { picture, PICTURES } from "./pictures";
 import { between, clamp, ease, type Film, GREEN, H, INK, NIGHT, NIGHT_HILL, Pile, PINK, SKY, spring, type Stage, SUN, W, WHITE } from "./stage";
@@ -18,7 +18,8 @@ function sleeping(s: Stage, pile: Pile, from: number, nights = 9) {
   s.fill(NIGHT);
   s.hill(NIGHT_HILL, 1190);
   s.card(from, WHITE);
-  pile.draw(W / 2, 1290, 700, wool(nights));
+  const { wool: own, lambs } = flock(wool(nights));
+  pile.draw(W / 2, 1290, 700, own, lambs.map((coat) => ({ wool: coat, pose: pile.pose })));
 }
 
 // ---------------------------------------------------------------------------

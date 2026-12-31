@@ -2,6 +2,7 @@
 // shows a Nora who isn't in the app. films.ts has the films, and shoot.mjs saves them.
 import { Actor, type Cue } from "../../src/beads/acting";
 import { castBeads, type Friend, PACE, type Who } from "../../src/beads/cast";
+import type { Lamb } from "../../src/beads/lambs";
 import { INK, paintBeads, type Spot } from "../../src/beads/paint";
 import { COLS, type Pose, ROWS } from "../../src/beads/pose";
 import type { SpeciesKey } from "../../src/lib/types";
@@ -114,8 +115,8 @@ export class Stage {
     ctx.restore();
   }
   /** `x` is the middle of the animal, and `floor` where its feet are. */
-  cast(who: Who, x: number, floor: number, width: number, pose: Pose, wool: readonly string[] = [], friends: Friend[] = [], seats?: number) {
-    this.beads(castBeads(who, x - width / 2, floor - (width * ROWS) / COLS, width, pose, wool, friends, seats));
+  cast(who: Who, x: number, floor: number, width: number, pose: Pose, wool: readonly string[] = [], friends: Friend[] = [], seats?: number, lambs?: Lamb[]) {
+    this.beads(castBeads(who, x - width / 2, floor - (width * ROWS) / COLS, width, pose, wool, friends, seats, lambs));
   }
   beads(spots: Spot[]) {
     paintBeads(this.ctx, spots);
@@ -249,7 +250,7 @@ export class Pile {
     this.growing = grows;
     this.bubble = bubble;
   }
-  draw(x: number, floor: number, width: number, wool: readonly string[] = []) {
-    this.s.cast("nora", x, floor, width, this.pose, wool, this.friends, this.others.length);
+  draw(x: number, floor: number, width: number, wool: readonly string[] = [], lambs: Lamb[] = []) {
+    this.s.cast("nora", x, floor, width, this.pose, wool, this.friends, this.others.length, lambs);
   }
 }

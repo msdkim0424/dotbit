@@ -105,3 +105,19 @@
 .dive-foot button {
   display: none;
 }
+/* The sheet is longer than the picture: its top is enough. */
+.c .m-top > .hill {
+  display: none;
+}
+.c .m-top {
+  grid-template: "head board" auto "text board" 1fr / 570px 570px;
+  overflow: hidden;
+}
+.c .c-sheet {
+  grid-area: board;
+  width: 540px;
+  margin: 40px 0 0 6px;
+}
+.c h1 {
+  font-size: 104px;
+}

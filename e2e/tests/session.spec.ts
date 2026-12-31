@@ -202,6 +202,8 @@ test("under the note there is one thing to do next: a time for it, then the bead
   await expect(first).toHaveText(/^Remind me at/);
   await expect(await nights(1)).toHaveText(/^Back up Nora's beads/);
   await expect(await nights(2)).toHaveText(/a picture of Nora$/);
+  await expect(await nights(4)).toHaveText(/^Print Nora for the fridge/);
+  await expect(await nights(4)).toHaveAttribute("href", "/chart/");
   await expect(await nights(7)).toHaveCount(0);
   const fourth = await nights(3);
   await fourth.click();

@@ -1,7 +1,7 @@
 // Under tonight's note: the one thing worth another minute of a grown-up's evening (lib/next.ts). Which one is settled when the
 // note opens, so it doesn't change under a finger.
 import React, { useState } from "react";
-import { CalendarPlus, CloudUpload, Download, Share, SquarePlus } from "lucide-react";
+import { CalendarPlus, CloudUpload, Download, Printer, Share, SquarePlus } from "lucide-react";
 import { FULL } from "../beads/wool";
 import { AddToHome } from "../components/AddToHome";
 import { beganAt, clock, reminded, reminderLink, setReminded } from "../lib/bedtime";
@@ -42,6 +42,13 @@ export function NextStep({ nora }: { nora: Pick<StoredChild, "nights" | "wool" |
           </button>
           {showHow && <AddToHome onClose={() => setShowHow(false)} />}
         </>
+      );
+    case "chart":
+      return (
+        <a className="step" href={`${import.meta.env.BASE_URL}chart/`}>
+          <Printer aria-hidden="true" />
+          <span>Print Nora for the fridge<small>A bead to color every night.</small></span>
+        </a>
       );
     case "picture": {
       const sends = canSend();

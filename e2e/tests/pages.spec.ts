@@ -1,4 +1,4 @@
-// The pages around the app: patterns for real beads (/make), and one for each of Nora's friends about what they always do.
+// The pages around the app: patterns for real beads (/make), a chart for the fridge (/chart), and one for each of Nora's friends about what they always do.
 // That they load, fit and don't move is in smoke.spec.ts and rules.spec.ts.
 import type { Page } from "@playwright/test";
 import { fakeSpeech, freshStart, watchErrors } from "./helpers";
@@ -87,6 +87,91 @@ test("the board is printed at its real size", async ({ page }) => {
   expect(mm((await page.locator(".m-foot i").boundingBox())!.width)).toBeCloseTo(50, 0);
   await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
   await expect(page.getByText("kids.fivestudy.com")).toBeVisible();
+});
+
+// ---------------------------------------------------------------------------
+// A chart for the fridge
+// ---------------------------------------------------------------------------
+
+/** How much of the sheet isn't white. */
+const inked = (page: Page) =>
+  page.locator(".c-sheet").evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    let dark = 0;
+    for (let i = 0; i < data.length; i += 4 * 97) if (data[i] + data[i + 1] + data[i + 2] < 700) dark++;
+    return dark / (data.length / (4 * 97));
+  });
+
+test("the chart has the name and the beads of the child it was opened for", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/chart/");
+  await expect(page.getByRole("img", { name: /^My beads: Nora with a number in each of her 25 beads/ })).toBeVisible();
+  await expect.poll(() => inked(page)).toBeGreaterThan(0.1);
+  const empty = await inked(page);
+
+  await page.evaluate((day) => {
+    const kid = (id: string, name: string, nights: number[]) => ({ id, name, buddy: "pip", nights, wool: {}, progress: {}, notes: [] });
+    localStorage.setItem("dotbit:device:v2", JSON.stringify({
+      version: 2, clock: 1, activeId: "11111111-1111-4111-8111-111111111111",
+      children: [kid("11111111-1111-4111-8111-111111111111", "Mina", []), kid("22222222-2222-4222-8222-222222222222", "Leo", [day - 3, day - 2, day - 1, day])],
+    }));
+    localStorage.setItem("dotbit:parent:selected", "22222222-2222-4222-8222-222222222222");
+  }, today);
+  await page.goto("/parent");
+  await page.getByRole("link", { name: "Print Nora for the fridge Leo colors a bead every night." }).click();
+  await expect(page).toHaveURL(/\/chart\/#22222222/);
+  await expect(page.getByRole("img", { name: /^Leo's beads/ })).toBeVisible();
+  await expect.poll(() => inked(page)).toBeGreaterThan(empty + 0.01);
+  // After a night, it is for the child who has just played.
+  await page.goto("/make/");
+  await page.goto("/chart/");
+  await expect(page.getByRole("img", { name: /^Mina's beads/ })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("only the sheet is printed, and it fits on one page of A4 and of Letter", async ({ page, browserName }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __prints: number }).__prints = 0;
+    window.print = () => void (window as unknown as { __prints: number }).__prints++;
+  });
+  await page.goto("/chart/");
+  await expect.poll(() => inked(page)).toBeGreaterThan(0.1);
+  await page.getByRole("button", { name: "Print" }).click();
+  expect(await page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(1);
+  if (browserName === "chromium") {
+    for (const format of ["A4", "Letter"]) {
+      const pages = (await page.pdf({ format, preferCSSPageSize: false })).toString("latin1").match(/\/Type\s*\/Page[^s]/g);
+      expect(pages, format).toHaveLength(1);
+    }
+  }
+  await page.setViewportSize({ width: 756, height: 1080 });
+  await page.emulateMedia({ media: "print" });
+  const box = (await page.locator(".c-sheet").boundingBox())!;
+  expect((box.width * 25.4) / 96).toBeCloseTo(200, 0);
+  expect((box.height * 25.4) / 96).toBeCloseTo(264, 0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Print" })).toBeHidden();
+  await expect(page.getByRole("contentinfo")).toBeHidden();
+});
+
+test("the chart can be sent as a picture", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.canShare = () => false;
+  });
+  await page.goto("/chart/");
+  await expect.poll(() => inked(page)).toBeGreaterThan(0.1);
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save it as a picture" }).click();
+  expect((await saved).suggestedFilename()).toBe("nora-for-the-fridge.png");
+});
+
+test.describe("inside KakaoTalk", () => {
+  test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 26.1.0" });
+  test("nothing can be printed, so the picture comes first", async ({ page }) => {
+    await page.goto("/chart/");
+    await expect(page.getByRole("button", { name: /it as a picture$/ })).toHaveClass(/key-act/);
+    await expect(page.getByRole("button", { name: "Print" })).toHaveCount(0);
+  });
 });
 
 // ---------------------------------------------------------------------------
