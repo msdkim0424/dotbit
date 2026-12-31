@@ -10,7 +10,7 @@ export const WIDE = 2000;
 export const HIGH = 2640;
 const MARGIN = 72;
 /** Between the margins. */
-const W = WIDE - 2 * MARGIN;
+export const W = WIDE - 2 * MARGIN;
 
 /**
  * Her wool on paper. In the app some of her beads are nearly behind her cheeks, and here a number has to fit into each one:
@@ -45,7 +45,7 @@ function openPart(bead: Spot, front: Spot[]) {
 }
 
 /** A bead without a colour: a line around it, and its number in the open part. */
-const blank = (line: number, number = "", at = { x: 0, y: 0, room: 0 }): Draw => (ctx, x, y, r) => {
+export const blank = (line: number, number = "", at = { x: 0, y: 0, room: 0 }): Draw => (ctx, x, y, r) => {
   disc(ctx, x, y, r, "#ffffff");
   ctx.strokeStyle = INK;
   ctx.lineWidth = line;
@@ -80,7 +80,7 @@ function nora(x: number, y: number, step: number, wool: readonly string[]): Spot
 const lamb = (x: number, y: number, width: number): Spot[] => noraBeads(x, y, width).map((s) => (s.color === WOOL ? { ...s, draw: blank(4) } : s));
 
 /** The code, `size` wide. Its three big corners are whole and the rest of it are beads. */
-function drawCode(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
+export function drawCode(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   const n = CODE.length;
   const step = size / n;
   const inCorner = (c: number, r: number) => (c < 7 || c >= n - 7) && r < 7 || c < 7 && r >= n - 7;
@@ -97,8 +97,8 @@ function drawCode(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
   }
 }
 
-/** Draws the sheet, for a child with a name and some beads, or for anyone. */
-export async function drawSheet(canvas: HTMLCanvasElement, { name, wool }: { name?: string; wool: readonly string[] }) {
+/** White paper with the code and our name at the bottom, once everything is loaded. What comes on it starts at the margins. */
+export async function paper(canvas: HTMLCanvasElement) {
   const icon = new Image();
   icon.src = `${import.meta.env.BASE_URL}icon-192.png`;
   await Promise.all([beadReady(), icon.decode(), ...[800, 600].map((weight) => document.fonts.load(`${weight} 60px Gabarito`))]);
@@ -115,7 +115,15 @@ export async function drawSheet(canvas: HTMLCanvasElement, { name, wool }: { nam
     ctx.fillStyle = INK;
     ctx.fillText(text, x, y);
   };
+  ctx.drawImage(icon, 0, 2412, 84, 84);
+  write("kids.fivestudy.com", 104, 2471, 50, 800);
+  write("Ten minutes of math, reading and writing a night, for ages 4 to 8", W, 2471, 44, 600, "right");
+  return { ctx, write };
+}
 
+/** Draws the sheet, for a child with a name and some beads, or for anyone. */
+export async function drawSheet(canvas: HTMLCanvasElement, { name, wool }: { name?: string; wool: readonly string[] }) {
+  const { ctx, write } = await paper(canvas);
   const title = name ? `${name}'s beads` : "My beads";
   ctx.font = "800 100px Gabarito";
   write(title, W / 2, 158, Math.min(200, (W / ctx.measureText(title).width) * 96), 800, "center");
@@ -129,8 +137,4 @@ export async function drawSheet(canvas: HTMLCanvasElement, { name, wool }: { nam
 
   drawCode(ctx, W - 340, 1950, 340);
   write("Scan to play", W - 170, 2350, 46, 600, "center");
-
-  ctx.drawImage(icon, 0, 2412, 84, 84);
-  write("kids.fivestudy.com", 104, 2471, 50, 800);
-  write("Ten minutes of math, reading and writing a night, for ages 4 to 8", W, 2471, 44, 600, "right");
 }

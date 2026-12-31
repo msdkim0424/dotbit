@@ -29,7 +29,7 @@ async function answerCounting(page: Page) {
   await expect(main).toHaveAttribute("data-turn", "1", { timeout: 15_000 });
 }
 
-for (const path of ["/", "/play", "/parent", "/chart", "/which", "/privacy", "/terms"]) {
+for (const path of ["/", "/play", "/parent", "/chart", "/color", "/which", "/privacy", "/terms"]) {
   test(`production: a direct visit to ${path} works and logs no errors`, async ({ page }, info) => {
     const errors = watchErrors(page);
     const res = await page.goto(path);

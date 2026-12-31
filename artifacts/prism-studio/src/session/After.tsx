@@ -15,7 +15,7 @@ import { fitTo } from "../lib/fit";
 import { GROUND, useGround } from "../lib/ground";
 import { sentencesOf } from "../lib/sentences";
 import { playGoodNight, playLamb, playSnore, playTapSound, playYawn, readyNora } from "../lib/sfx";
-import type { Dream } from "./dream";
+import { type Dream, dreamIn } from "./dream";
 import { DreamingNora } from "./DreamingNora";
 import { SESSION_PLAN } from "./engine";
 import { HoldButton } from "./HoldButton";
@@ -193,7 +193,11 @@ export function Stairs({ child, bestKey, ms, onPlayed, onDone }: {
   return <NumberStairs species={child.buddy} bestKey={bestKey} onExit={onDone} />;
 }
 
-export function Note({ note, nora, onDone }: { note: ParentNote; nora: Pick<StoredChild, "nights" | "wool" | "buddy">; onDone: () => void }) {
+export function Note({ note, nora, onDone }: {
+  note: ParentNote;
+  nora: Pick<StoredChild, "nights" | "wool" | "buddy" | "progress">;
+  onDone: () => void;
+}) {
   useGround(GROUND.sky);
   const [copied, setCopied] = useState(false);
   async function share() {
@@ -215,7 +219,7 @@ export function Note({ note, nora, onDone }: { note: ParentNote; nora: Pick<Stor
         <Points note={note} />
         <Week nights={nora.nights} />
         <a className="link" href={`${import.meta.env.BASE_URL}parent`}>See every night</a>
-        <NextStep nora={nora} />
+        <NextStep nora={nora} dream={dreamIn(note)?.text} />
       </article>
       <div className="note-keys">
         <button type="button" className="key" onClick={() => void share()}>{copied ? "Copied" : "Share"}</button>

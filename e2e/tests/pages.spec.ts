@@ -1,5 +1,5 @@
-// The pages around the app: patterns for real beads (/make), a chart for the fridge (/chart), which friend a child is like
-// (/which), and one for each of Nora's friends about what they always do.
+// The pages around the app: patterns for real beads (/make), a chart for the fridge (/chart), pages to colour (/color), which
+// friend a child is like (/which), and one for each of Nora's friends about what they always do.
 // That they load, fit and don't move is in smoke.spec.ts and rules.spec.ts.
 import type { Page } from "@playwright/test";
 import { fakeSpeech, freshStart, watchErrors } from "./helpers";
@@ -130,12 +130,12 @@ test("the chart has the name and the beads of the child it was opened for", asyn
   expect(errors).toEqual([]);
 });
 
-test("only the sheet is printed, and it fits on one page of A4 and of Letter", async ({ page, browserName }) => {
+for (const path of ["/chart/", "/color/"]) test(`only the sheet of ${path} is printed, and it fits on one page of A4 and of Letter`, async ({ page, browserName }) => {
   await page.addInitScript(() => {
     (window as unknown as { __prints: number }).__prints = 0;
     window.print = () => void (window as unknown as { __prints: number }).__prints++;
   });
-  await page.goto("/chart/");
+  await page.goto(path);
   await expect.poll(() => inked(page)).toBeGreaterThan(0.1);
   await page.getByRole("button", { name: "Print" }).click();
   expect(await page.evaluate(() => (window as unknown as { __prints: number }).__prints)).toBe(1);
@@ -155,24 +155,83 @@ test("only the sheet is printed, and it fits on one page of A4 and of Letter", a
   await expect(page.getByRole("contentinfo")).toBeHidden();
 });
 
-test("the chart can be sent as a picture", async ({ page }) => {
-  await page.addInitScript(() => {
-    navigator.canShare = () => false;
+for (const [path, file] of [["/chart/", "nora-for-the-fridge.png"], ["/color/", "nora-dreams.png"]]) {
+  test(`the sheet of ${path} can be sent as a picture`, async ({ page }) => {
+    await page.addInitScript(() => {
+      navigator.canShare = () => false;
+    });
+    await page.goto(path);
+    await expect.poll(() => inked(page)).toBeGreaterThan(0.1);
+    const saved = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save it as a picture" }).click();
+    expect((await saved).suggestedFilename()).toBe(file);
   });
-  await page.goto("/chart/");
-  await expect.poll(() => inked(page)).toBeGreaterThan(0.1);
-  const saved = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Save it as a picture" }).click();
-  expect((await saved).suggestedFilename()).toBe("nora-for-the-fridge.png");
-});
+}
 
 test.describe("inside KakaoTalk", () => {
   test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 26.1.0" });
   test("nothing can be printed, so the picture comes first", async ({ page }) => {
-    await page.goto("/chart/");
-    await expect(page.getByRole("button", { name: /it as a picture$/ })).toHaveClass(/key-act/);
-    await expect(page.getByRole("button", { name: "Print" })).toHaveCount(0);
+    for (const path of ["/chart/", "/color/"]) {
+      await page.goto(path);
+      await expect(page.getByRole("button", { name: /it as a picture$/ })).toHaveClass(/key-act/);
+      await expect(page.getByRole("button", { name: "Print" })).toHaveCount(0);
+    }
   });
+});
+
+// ---------------------------------------------------------------------------
+// Pages to colour
+// ---------------------------------------------------------------------------
+
+const toColor = (page: Page, name: string) => page.getByRole("img", { name: `A page to color: ${name} hidden in 177 beads`, exact: true });
+
+test("what is on the beads and in the dream can be picked, and the address keeps it", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/color/");
+  await expect(toColor(page, "Adding, with a frog")).toBeVisible();
+  await expect.poll(() => inked(page)).toBeGreaterThan(0.1);
+  await page.getByRole("button", { name: "b or d" }).click();
+  await expect(toColor(page, "b or d, with a frog")).toBeVisible();
+  await expect(page).toHaveURL(/\/color\/#frog\/b-or-d$/);
+  await page.getByRole("button", { name: "Deb" }).click();
+  await expect(page.getByRole("button", { name: "Deb" })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(toColor(page, "b or d, with Deb")).toBeVisible();
+  // Any other address still has a page to color
+  await page.goto("/color/#tent/taking");
+  await expect(page.getByRole("img", { name: /^A page to color: Taking away, with / })).toBeVisible();
+  await page.goto("/color/#%3Cimg%3E/nothing");
+  await expect(page.getByRole("img", { name: /^A page to color: Adding, with / })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the page to color for a child has math on it that they can do", async ({ page }) => {
+  await page.goto("/color/");
+  await page.evaluate((day) => {
+    const solid = { level: 2, recent: [{ day: day - 1, ok: true, finding: "count-on" }], step: 1, due: day + 3 };
+    const note = { day, at: new Date().toISOString(), headline: "Leo played.", points: [{ label: "Tonight", text: "Nora dreams about a fox.", dream: { text: "fox", picture: "🦊" } }] };
+    localStorage.setItem("dotbit:device:v2", JSON.stringify({
+      version: 2, clock: 1, activeId: "22222222-2222-4222-8222-222222222222",
+      children: [{ id: "22222222-2222-4222-8222-222222222222", name: "Leo", buddy: "pip", nights: [day], wool: {}, progress: { "add-cover": solid }, notes: [note] }],
+    }));
+  }, today);
+  await page.goto("/parent");
+  await page.getByRole("link", { name: "Print a page to color With math that Leo can do." }).click();
+  await expect(page).toHaveURL(/\/color\/#fox\/adding$/);
+  await expect(toColor(page, "Adding, with a fox")).toBeVisible();
+});
+
+test("every friend has a page to be found in", async ({ page }) => {
+  for (const [from, name, to] of [
+    ["/deb/", "Find Deb in a page of b and d.", "b or d, with Deb"],
+    ["/hank/", "Find Hank in a page of adding.", "Adding, with Hank"],
+    ["/jeff/", "Find Jeff in a page of numbers.", "Numbers, with Jeff"],
+    ["/viv/", "Find Viv in a page of letters.", "b or d, with Viv"],
+  ]) {
+    await page.goto(from);
+    await page.getByRole("link", { name }).click();
+    await expect(toColor(page, to)).toBeVisible();
+  }
 });
 
 // ---------------------------------------------------------------------------

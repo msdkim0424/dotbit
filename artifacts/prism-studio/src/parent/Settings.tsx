@@ -5,6 +5,8 @@ import { AddToHome } from "../components/AddToHome";
 import { href } from "../landing/site";
 import { beganAt, clock, reminded, reminderLink, setReminded, USUAL } from "../lib/bedtime";
 import { canInstall, inAnotherApp, install } from "../lib/install";
+import { pageFor } from "../lib/page";
+import { dreamIn } from "../session/dream";
 import { canListen, earSaved, saidYes } from "../session/ear";
 import type { StoredChild } from "../session/store";
 import { deleteAccount, deleteChild, deleteFamilyData, signOut } from "./account";
@@ -61,6 +63,12 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
         {child && (
           <a className="row" href={`${href("chart")}#${encodeURIComponent(child.id)}`}>
             <span>Print Nora for the fridge<small>{child.name} colors a bead every night.</small></span>
+            <ChevronRight aria-hidden="true" />
+          </a>
+        )}
+        {child && (
+          <a className="row" href={`${href("color")}#${pageFor(child.progress, dreamIn(child.notes.at(-1))?.text)}`}>
+            <span>Print a page to color<small>With math that {child.name} can do.</small></span>
             <ChevronRight aria-hidden="true" />
           </a>
         )}

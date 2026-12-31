@@ -7,12 +7,21 @@ import { Hill } from "../components/Hill";
 import { useGround } from "../lib/ground";
 import { HEADS } from "../pages";
 import { ADVICE } from "./friends";
-import { HABITS, LOOK, NAMES } from "./Habits";
+import { type HabitOf, HABITS, LOOK, NAMES } from "./Habits";
+import type { Level } from "./hidden";
 import { WOOL } from "./coat";
 import { Puzzle } from "./Puzzle";
 import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";
 import "./friend.css";
+
+/** The page to colour where a child finds them: what is on the beads, and what a parent calls it. */
+const PAGE: Record<HabitOf, [level: Level, called: string]> = {
+  hank: ["adding", "of adding"],
+  viv: ["b-or-d", "of letters"],
+  deb: ["b-or-d", "of b and\u00a0d"],
+  jeff: ["numbers", "of numbers"],
+};
 
 export default function Friend() {
   const name = NAMES.find((n) => window.location.pathname.replace(/\/$/, "").endsWith(`/${n}`)) ?? "hank";
@@ -63,6 +72,11 @@ export default function Friend() {
           <a href={href("which")}>
             <BeadBuddy who="nora" wool={WOOL} />
             <span>Which one is&nbsp;yours?</span>
+            <ArrowRight aria-hidden="true" />
+          </a>
+          <a href={`${href("color")}#${name}/${PAGE[name][0]}`}>
+            <BeadBuddy who={LOOK[name].who} />
+            <span>Find {nameOf(LOOK[name].who)} in a page {PAGE[name][1]}.</span>
             <ArrowRight aria-hidden="true" />
           </a>
           <a href={`${href("make")}#${name}`}>

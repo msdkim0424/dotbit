@@ -38,6 +38,7 @@ for. All on Replit, like FiveStudy: the API server `artifacts/api-server`, the R
 | `/dream` | What do sheep dream about? A dream inside a dream, to send to someone |
 | `/make` | Nora and her friends as patterns for real fuse beads, to print |
 | `/chart` | Nora for the fridge, to print: 25 beads to colour, one a night, with a code that opens `/play` |
+| `/color` | What is Nora dreaming about? A color by number page to print, with sums or with b and d (`#frog/adding` picks one) |
 | `/hank`, `/viv`, `/deb`, `/jeff` | What each friend always does, and what helps a child who does it too |
 | `/2027` | The year of the sheep: wake Nora, and send her on. `/2027-ko` is the same card in Korean |
 | `/which` | Which one is yours? Four things a parent says every day, and a picture of the answer to send (`/a-hank` and so on for the links) |

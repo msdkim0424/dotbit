@@ -76,6 +76,21 @@ for (const [name, { picture, like }] of Object.entries(HEADS)) {
   await page.addStyleTag({ content: look });
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(600);
+  // The page to color is half done in its picture, and the page itself shows that sheet too.
+  if (name === "color") {
+    save("color-frog.jpg", bytes(await page.evaluate(async () => {
+      const { drawHalfway } = await import("/src/landing/og/halfway.ts");
+      const sheet = document.querySelector(".c-sheet");
+      await drawHalfway(sheet, "frog", "adding");
+      const small = document.createElement("canvas");
+      small.width = sheet.width / 2;
+      small.height = sheet.height / 2;
+      const ctx = small.getContext("2d");
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(sheet, 0, 0, small.width, small.height);
+      return small.toDataURL("image/jpeg", 0.8);
+    })));
+  }
   save(picture, await page.screenshot({ type: "jpeg", quality: 82 }));
 }
 

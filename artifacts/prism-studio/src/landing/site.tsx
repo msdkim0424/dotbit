@@ -35,6 +35,7 @@ export function SiteFooter() {
         <a href={href("parent")}>Parents</a>
         <a href={href("make")}>Make Nora</a>
         <a href={href("chart")}>Chart</a>
+        <a href={href("color")}>Color</a>
         <a href={href("privacy")}>Privacy</a>
         <a href={href("terms")}>Terms</a>
       </nav>

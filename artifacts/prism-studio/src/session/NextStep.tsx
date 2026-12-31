@@ -7,10 +7,12 @@ import { AddToHome } from "../components/AddToHome";
 import { beganAt, clock, reminded, reminderLink, setReminded } from "../lib/bedtime";
 import { canInstall, inAnotherApp, install } from "../lib/install";
 import { nextStep } from "../lib/next";
+import { pageFor } from "../lib/page";
 import { canSend, noraPicture, sendPicture } from "../parent/picture";
 import { signedInHere, type StoredChild } from "./store";
 
-export function NextStep({ nora }: { nora: Pick<StoredChild, "nights" | "wool" | "buddy"> }) {
+/** `dream` is the word she dreams about tonight. */
+export function NextStep({ nora, dream }: { nora: Pick<StoredChild, "nights" | "wool" | "buddy" | "progress">; dream?: string }) {
   const [showHow, setShowHow] = useState(false);
   const [{ what, began }] = useState(() => {
     const now = new Date();
@@ -50,6 +52,13 @@ export function NextStep({ nora }: { nora: Pick<StoredChild, "nights" | "wool" |
         <a className="step" href={`${import.meta.env.BASE_URL}2027/`}>
           <Mail aria-hidden="true" />
           <span>Send Nora to Grandma<small>It&apos;s the year of the sheep.</small></span>
+        </a>
+      );
+    case "color":
+      return (
+        <a className="step" href={`${import.meta.env.BASE_URL}color/#${pageFor(nora.progress, dream)}`}>
+          <Printer aria-hidden="true" />
+          <span>Print a page for the morning<small>Color it, and see what Nora dreams about.</small></span>
         </a>
       );
     case "chart":

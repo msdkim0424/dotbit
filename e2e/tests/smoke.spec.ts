@@ -13,6 +13,7 @@ for (const [path, name] of [
   ["/terms/", "terms"],
   ["/make/", "make"],
   ["/chart/", "chart"],
+  ["/color/", "color"],
   ["/dream/", "dream"],
   ["/2027/", "card"],
   ["/2027-ko/", "card-ko"],

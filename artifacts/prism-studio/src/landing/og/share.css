@@ -121,6 +121,12 @@
 .c h1 {
   font-size: 104px;
 }
+.d h1 {
+  font-size: 84px;
+}
+.d .m-who {
+  display: none;
+}
 /* The question, and the four of them in a row under it */
 .w .site-header > span,
 .w-says,

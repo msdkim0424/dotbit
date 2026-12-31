@@ -1,0 +1,48 @@
+/* /color: laid out like /make and /chart. Not on yellow, or the sun and the duck are gone */
+.d .m-top {
+  background: var(--color-sky);
+}
+.d .m-end {
+  background: var(--color-sun);
+}
+.d .m-who .key {
+  justify-content: center;
+  min-height: 60px;
+  font-size: clamp(20px, 5.6vw, 26px);
+  white-space: nowrap;
+}
+.d-half {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border: 2px solid var(--color-line);
+  border-radius: 14px;
+}
+@media (min-width: 900px) {
+  .d .m-how ol {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+.d-what {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+.d-what button {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  border-radius: 18px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.d-what canvas {
+  width: 100%;
+  max-width: 64px;
+  aspect-ratio: 1;
+}
+.d-what [aria-pressed="true"] {
+  background: #fff;
+}

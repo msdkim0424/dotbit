@@ -1,7 +1,7 @@
 // What a grown-up is offered under tonight's note: one thing a night, while a habit is new, and then nearly nothing.
 import { FULL } from "../beads/wool.ts";
 
-export type Next = "remind" | "save" | "install" | "picture" | "chart" | "card";
+export type Next = "remind" | "save" | "install" | "picture" | "chart" | "card" | "color";
 
 /** The first few beads, a week, two, and a whole coat, are worth showing to someone. */
 const SHOW = [3, 7, 14, 25, 50, 75, 100];
@@ -17,8 +17,11 @@ export function nextStep(nights: number, can: Record<"remind" | "save" | "instal
   // The fridge can remind a child too. A new coat needs a new sheet of paper.
   if (nights === 5 || (nights > FULL && nights % FULL === 1)) return "chart";
   // Beads that are only on this device can get lost with it, and the more there are, the worse that is.
-  if (nights > 6) return can.save && nights % 10 === 0 ? "save" : null;
+  if (can.save && nights > 6 && nights % 10 === 0) return "save";
+  // A Friday: something for the table on Saturday morning.
+  const quiet = new Date(`${date}T12:00`).getDay() === 5 ? "color" : null;
+  if (nights > 6) return quiet;
   // First a time for it. Then the beads are kept safe, and Nora gets a place of her own.
   const order = nights < 3 ? (["remind", "save", "install"] as const) : (["save", "install", "remind"] as const);
-  return order.find((what) => can[what]) ?? null;
+  return order.find((what) => can[what]) ?? quiet;
 }

@@ -36,6 +36,12 @@ export const HEADS = {
     picture: "share-chart.jpg",
     alt: "Nora for your fridge: a sheep with a number in each of her 25 beads, to color one a night.",
   },
+  color: {
+    title: "Color by number to print: what is Nora dreaming about?",
+    description: "Free color by number pages for ages 4 to 8, with numbers, adding, taking away, or b and d. Do the math, color the beads, and see what Nora dreams about.",
+    picture: "share-color.jpg",
+    alt: "Nora, a sheep made of beads, is asleep under a dream full of sums. Half of the beads are colored in, and it is a frog.",
+  },
   dream: {
     title: "What do sheep dream about?",
     description: "Scroll into Nora's dream, and into the dream in it, and the dream in that one. How far down can you get?",

@@ -35,17 +35,15 @@
   min-width: 48px;
   min-height: 48px;
 }
-/* On a phone from side to side, and next to each other where there is room */
+/* On a phone three and three, and next to each other where there is room */
 .site-footer nav {
-  display: flex;
+  display: grid;
   flex: 1 0 100%;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 6px;
-  font-size: min(17px, 4.4vw);
+  grid-template-columns: repeat(3, 1fr);
 }
 @media (min-width: 560px) {
   .site-footer nav {
+    display: flex;
     flex: none;
     gap: 28px;
   }

@@ -27,6 +27,14 @@ test("around New Year a card can go to Grandma, but not instead of the first rem
   }
 });
 
+test("on a Friday there is a page for the morning, if there is nothing else", () => {
+  const all = { remind: true, save: true, install: true };
+  const on = (date: string, can = all) => [1, 2, 3, 5, 7, 8, 9, 10, 13, 25].map((nights) => nextStep(nights, can, date));
+  assert.deepEqual(on("2027-03-05"), ["remind", "remind", "picture", "chart", "picture", "color", "color", "save", "color", "picture"]);
+  assert.deepEqual(on("2027-03-05", { remind: false, save: false, install: false }), ["color", "color", "picture", "chart", "picture", "color", "color", "color", "color", "picture"]);
+  for (const date of ["2027-03-04", "2027-03-06", "2027-03-07"]) assert.ok(!on(date).includes("color"), date);
+});
+
 test("what is done isn't offered again", () => {
   assert.deepEqual(offers(false, true, true).slice(0, 7), ["save", "save", "picture", "save", "chart", "save", "picture"]);
   assert.deepEqual(offers(false, false, true).slice(0, 7), ["install", "install", "picture", "install", "chart", "install", "picture"]);

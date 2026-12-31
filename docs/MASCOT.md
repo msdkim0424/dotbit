@@ -7,7 +7,7 @@ one at a time, for the thing each of them is about.
 
 | | Who | In the code | What they always do | Their page |
 | --- | --- | --- | --- | --- |
-| **Nora** | A sheep. Her wool is beads, and a child puts one in every night | `nora` | Sleeps. Dreams of a word from tonight | `/dream`, `/make`, `/chart` |
+| **Nora** | A sheep. Her wool is beads, and a child puts one in every night | `nora` | Sleeps. Dreams of a word from tonight | `/dream`, `/color`, `/make`, `/chart` |
 | Hank | A blue dinosaur | `bibo` | Counts everything from one | `/hank` |
 | Viv | A yellow bunny | `lumi` | Reads the first letter and guesses the rest | `/viv` |
 | Deb | A coral cat | `mochi` | Mixes up b and d | `/deb` |
@@ -39,6 +39,18 @@ child in one of them. Nobody laughs at them, and nobody corrects them.
 
 That is the question outside the app, because it has a new answer every night. `/dream` goes a hundred dreams down, and people
 can send how far they got. In the app she asks it at bedtime, and the note tells a parent to ask it in the morning.
+
+`/color` asks it on paper: 177 beads with something to work out on each, and what comes out is what she dreams about. There
+are 16 pictures (`landing/hidden.ts`: a sheep for 2027, eleven words from the app, and the four friends), each in five kinds:
+numbers, adding, taking away, past ten, and b or d.
+
+- It is for people who don't know the app: parents who look for something to print, and teachers, who print 25 of them. So
+  there is a line for a name, what the grown-up has to know is on the sheet, and the code on it opens `/play`.
+- The same address always prints the same sums, so a teacher can check one sheet against the other. Send a link to one kind:
+  `/color/#frog/adding`, `/color/#deb/b-or-d`.
+- Search and Pinterest want a picture that is a file, so `color-frog.jpg` is a sheet a child is halfway through. After a
+  change to the sheet: `node src/landing/tools/make-icons.mjs color`.
+- In the app it is what a grown-up is offered on a Friday, with tonight's dream and math the child can do (`lib/page.ts`).
 
 ## 2027 is her year
 
@@ -123,7 +135,8 @@ again: `node src/landing/tools/make-icons.mjs first`.
 - Her coat, the lamb it is for, and what she dreams tonight. From 21 beads on, the next lamb looks out from behind her now
   and then, and nobody says why.
 - One thing to do next under the note, or nothing (`lib/next.ts`): a reminder in their own calendar, an account to keep the
-  beads safe, Nora on the home screen, a picture of her to send after 3, 7, 14 and 25 nights, and a chart to print.
+  beads safe, Nora on the home screen, a picture of her to send after 3, 7, 14 and 25 nights, a chart to print, and on a
+  Friday a page to color in the morning.
 - The chart (`/chart`) is on the fridge when no screen is on. A child finds the next number and colours that bead, and the
   code on it opens tonight's ten minutes. Families without the app can use it for any ten minutes, and see hers at the bottom.
 - No notifications, no emails, no offers. It asks once, and what they did isn't asked for again on that device.

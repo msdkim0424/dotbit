@@ -57,6 +57,8 @@ for (const [path, who] of [
   ["/make/#jeff", "a child"],
   ["/chart/", "nobody"],
   ["/chart/", "a child"],
+  ["/color/", "nobody"],
+  ["/color/#sheep/past-ten", "a child"],
   ["/dream/", "nobody"],
   ["/2027/#Mina", "nobody"],
   ["/2027-ko/", "nobody"],
@@ -88,7 +90,7 @@ test("the right ground is there before the app has loaded", async ({ page }) => 
     page.evaluate(() => [document.documentElement.style.getPropertyValue("--ground"), document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content]);
   await page.goto("/parent");
   await expect(page.getByRole("heading", { name: "Maximilian-Alexander", level: 1 })).toBeVisible();
-  for (const path of ["/", "/play", "/parent", "/privacy/", "/terms/", "/make/", "/chart/", "/dream/", "/2027/", "/2027-ko/", "/which/", "/a-jeff/", "/hank/", "/viv/", "/deb/", "/jeff/"]) {
+  for (const path of ["/", "/play", "/parent", "/privacy/", "/terms/", "/make/", "/chart/", "/color/", "/dream/", "/2027/", "/2027-ko/", "/which/", "/a-jeff/", "/hank/", "/viv/", "/deb/", "/jeff/"]) {
     await page.goto(path);
     await expect(page.locator("h1").first()).toBeVisible();
     const loaded = await grounds();

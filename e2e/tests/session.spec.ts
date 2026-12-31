@@ -223,6 +223,19 @@ test("when the year of the sheep begins, it is a card for Grandma", async ({ pag
   await expect(page.getByRole("textbox", { name: "From" })).toHaveValue("Ida");
 });
 
+test("on a Friday there is a page for the morning, with what she dreams about in it", async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 2, 5, 19) });
+  await freshStart(page);
+  await setUp(page, "Ida");
+  await playNight(page, 8);
+  await byeHold(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".step")).toHaveText("Print a page for the morningColor it, and see what Nora dreams about.");
+  await expect(page.locator(".step")).toHaveAttribute("href", /^\/color\/#[a-z]*\/(numbers|adding|taking|past-ten)$/);
+  await page.locator(".step").click();
+  await expect(page.getByRole("img", { name: /^A page to color: / })).toBeVisible();
+});
+
 test("a second session keeps the first one's progress", async ({ page }) => {
   await freshStart(page);
   await setUp(page, "Ana");
