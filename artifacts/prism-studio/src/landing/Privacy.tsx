@@ -48,8 +48,8 @@ export default function Privacy() {
           </li>
         </ul>
         <p>
-          To keep you signed in, your browser holds one sign-in cookie. It is used for nothing else: no tracking,
-          and no other site can read it. Signing out removes it.
+          To keep you signed in, your browser holds two cookies: the sign-in, and one that says it is there. They are used for
+          nothing else: no tracking, and no other site can read them. Signing out removes both.
         </p>
         <p>
           We use this only to run FiveStudy Kids for your family: to pick the next puzzle, keep devices in step, and show you

@@ -3,7 +3,9 @@ import { Volume2, VolumeX, X } from "lucide-react";
 import { BeadString } from "../beads/BeadString";
 import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
 import { coat } from "../beads/wool";
+import { Quiet } from "../components/Quiet";
 import { Setup } from "../components/Setup";
+import { href, SiteHeader } from "../landing/site";
 import { GROUND, setGround, useGround } from "../lib/ground";
 import { playGentleBoop, playHatchChime, playSuccessFanfare } from "../lib/sfx";
 import { Bye, Note, Stairs } from "./After";
@@ -18,7 +20,7 @@ import { AFTER_HELP, askLine, hintLine, line, parentNote, PRAISE, togetherLine, 
 // Straight from the store, not account/api: the session page shouldn't load the account code to play.
 // (account/api re-exports these same functions.)
 import {
-  addChild as addStoredChild, load, loadDevice, onDeviceChange, resolveId, setActiveChild, updateChild, viewOf,
+  addChild as addStoredChild, familyAway, load, loadDevice, onDeviceChange, resolveId, setActiveChild, updateChild, viewOf,
   type Child, type SaveFile, type StoredChild,
 } from "./store";
 import { TaskFor } from "./tasks/index";
@@ -44,7 +46,7 @@ const BOARD = { x: 0.5, y: 1 };
 
 const oneOf = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
-type Screen = "setup" | "pick" | "ready" | "play" | "bye" | "stairs" | "note";
+type Screen = "away" | "setup" | "pick" | "ready" | "play" | "bye" | "stairs" | "note";
 
 // ---------------------------------------------------------------------------
 // Tonight, so a reload in the middle picks up where the child was
@@ -164,7 +166,7 @@ function Night() {
     const { chose, again } = takeParams();
     load(); // Opening the page also pulls the family from the account once, when signed in.
     const view = viewDevice();
-    return { view, screen: firstScreen(view, chose), again };
+    return { view, screen: familyAway() ? "away" : firstScreen(view, chose), again };
   });
   const [view, setView] = useState<DeviceView>(start.view);
   const [screen, setScreen] = useState<Screen>(start.screen);
@@ -193,6 +195,17 @@ function Night() {
       window.removeEventListener("storage", onStorage);
     };
   }, []);
+  // Nobody is here, but they are in the account.
+  useEffect(() => {
+    if (start.screen !== "away") return;
+    let live = true;
+    void import("../account/api").then((account) => account.bringBack()).catch(() => {}).then(() => {
+      if (live) setScreen(firstScreen(viewDevice(), false));
+    });
+    return () => {
+      live = false;
+    };
+  }, [start]);
   // Tonight's session belongs to the child who sat down, by id: its answers, night and note go to
   // that child even if someone else becomes the active child meanwhile, and nowhere if they're removed.
   const [playing, setPlaying] = useState<{ id: string; before: Progress; canTalk: boolean } | null>(null);
@@ -218,6 +231,7 @@ function Night() {
     setScreen("setup");
   };
 
+  if (screen === "away") return <Quiet title="Nora is on her way…" />;
   if (screen === "setup" || (!child && !children.length)) {
     const editing = setupMode === "edit" && child ? child : null;
     return (
@@ -226,6 +240,7 @@ function Night() {
           title="Who's playing?"
           action={editing ? "Save" : "Start"}
           start={editing}
+          header={children.length ? undefined : <SiteHeader><a href={`${href("parent")}#sign-in`}>Sign in</a></SiteHeader>}
           onBack={child ? () => setScreen(editing || children.length < 2 ? "ready" : "pick") : undefined}
           onDone={(c) => {
             unlockAudio();
@@ -312,7 +327,7 @@ function Night() {
     );
   }
   if (screen === "note" && note) {
-    return <Note note={note} nights={(playingChild ?? file).nights} onDone={() => setScreen("ready")} />;
+    return <Note note={note} nora={playingChild ?? { ...file, buddy: child.buddy }} onDone={() => setScreen("ready")} />;
   }
   return (
     <Ready

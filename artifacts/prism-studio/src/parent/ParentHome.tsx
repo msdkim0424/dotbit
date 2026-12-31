@@ -11,11 +11,12 @@ import { SPECIES_META } from "../beads/species";
 import { coat } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { Points } from "../components/Points";
+import { Quiet } from "../components/Quiet";
 import { Setup } from "../components/Setup";
 import { Week } from "../components/Week";
 import { href, SiteFooter, SiteHeader, useTitle } from "../landing/site";
 import { fitTo } from "../lib/fit";
-import { GROUND, useGround } from "../lib/ground";
+import { useGround } from "../lib/ground";
 import { sentencesOf } from "../lib/sentences";
 import { canListen } from "../session/ear";
 import { dayNumber, type Progress } from "../session/engine";
@@ -320,24 +321,6 @@ function Knows({ name, progress }: { name: string; progress: Progress }) {
         ))}
       </div>
     </section>
-  );
-}
-
-/** Nothing to do here but wait a moment. */
-function Quiet({ title, text }: { title: string; text?: string | null }) {
-  useGround(GROUND.sun);
-  return (
-    <main className="scene">
-      <SiteHeader>{null}</SiteHeader>
-      <div className="scene-top">
-        <h1 role="status">{title}</h1>
-        {text && <p role="status">{text}</p>}
-      </div>
-      <div className="stand">
-        <LiveBuddy who="nora" />
-        <Hill />
-      </div>
-    </main>
   );
 }
 

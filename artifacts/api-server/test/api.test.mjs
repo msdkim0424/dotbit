@@ -157,6 +157,34 @@ test("set-cookie flags", { skip }, async () => {
   assert.match(v.setCookie, /SameSite=Lax/i);
 });
 
+test("a cookie the page can read says there is a session, and nothing more", { skip }, async () => {
+  const cookies = async (method, path, body, cookie = "") => {
+    const res = await fetch(`${BASE}${path}`, {
+      method, headers: { ...(body ? { "content-type": "application/json" } : {}), cookie }, body: body && JSON.stringify(body),
+    });
+    return Object.fromEntries(res.headers.getSetCookie().map((c) => [c.split("=")[0], c]));
+  };
+  const { token } = await emailed(browser(), "here@example.test");
+  const set = await cookies("POST", "/auth/verify", { token });
+  assert.match(set.fsk_here, /^fsk_here=1; Max-Age=5184000; Path=\/; Expires=[^;]+; SameSite=Lax$/);
+  const session = set.fsk_session.split(";")[0];
+
+  // Both are there: left alone. A sign-in from before there were two is given the other, and both last as long.
+  assert.deepEqual(await cookies("GET", "/auth/me", undefined, `${session}; fsk_here=1`), {});
+  await db.query(`update parent_sessions set expires_at = now() + interval '40 days'`);
+  const given = await cookies("GET", "/auth/me", undefined, session);
+  assert.equal(given.fsk_session.split(";")[0], session);
+  assert.match(given.fsk_here, /^fsk_here=1; Max-Age=5184000;/);
+  const { rows } = await db.query(`select expires_at > now() + interval '59 days' as kept from parent_sessions where token_hash = encode(sha256($1::bytea), 'hex')`, [session.split("=")[1]]);
+  assert.deepEqual(rows, [{ kept: true }]);
+
+  // Both go with the session: at signing out, and when it turns out to be over.
+  for (const gone of [await cookies("POST", "/auth/signout", {}, session), await cookies("GET", "/auth/me", undefined, "fsk_here=1")]) {
+    assert.match(gone.fsk_here, /^fsk_here=; Path=\/; Expires=Thu, 01 Jan 1970/);
+    assert.match(gone.fsk_session, /^fsk_session=; Path=\/api; Expires=Thu, 01 Jan 1970/);
+  }
+});
+
 test("a forged Host can't point the link elsewhere", { skip }, async () => {
   // fetch won't send a made-up Host, so this one goes out by hand.
   const http = await import("node:http");

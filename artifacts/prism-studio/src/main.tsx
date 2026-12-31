@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
+import { keepOffer } from "./lib/install";
 
 // One small router: each page loads only its own code.
 //   /        landing page (parents)
@@ -29,6 +30,7 @@ const pages: Record<string, () => Promise<{ default: React.ComponentType }>> = {
   "/terms": () => import("./landing/Terms"),
 };
 const Page = lazy(pages[path] ?? pages["/"]);
+keepOffer();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

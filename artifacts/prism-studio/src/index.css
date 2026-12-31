@@ -32,6 +32,16 @@
   :root {
     color-scheme: light;
     --pad: max(clamp(20px, 5vw, 72px), (100vw - 1400px) / 2);
+    /* What the device keeps for itself at the top of the screen */
+    --clear: env(safe-area-inset-top, 0px);
+  }
+  /* Opened from an iPhone's or iPad's home screen, what is just under the clock is blurred. */
+  @supports (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) and (min-height: 521px) {
+      :root {
+        --clear: calc(env(safe-area-inset-top, 0px) + 28px);
+      }
+    }
   }
 
   /* Deep green and night */

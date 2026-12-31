@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 import {
-  backToReady, byeHold, fakeSpeech, freshStart, hold, listen, openGrownUps, playAgain, playButton, playSession, pressMoving, readActive, said, setUp, snap,
+  backToReady, byeHold, DEVICE_KEY, fakeSpeech, freshStart, hold, listen, openGrownUps, playAgain, playButton, playSession, pressMoving, readActive, said, setUp, snap,
   stopSession, watchErrors, type Plan,
 } from "./helpers";
 
@@ -15,6 +15,8 @@ test("first night: setup, a whole session answered right and wrong, a bead for N
   await freshStart(page);
   await page.goto("/play");
   await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
+  // A family that plays somewhere else already has a way to it.
+  await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/parent#sign-in");
   await snap(page, info, "01-setup");
 
   // Start stays off until there is a name.
@@ -67,6 +69,9 @@ test("first night: setup, a whole session answered right and wrong, a bead for N
   await hold(page, /Grown-ups: press and hold/);
   await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
   await snap(page, info, "05-note");
+  // One thing to do next. On the first night, that is a time for tomorrow, in the calendar of whoever is reading.
+  await expect(page.locator(".step")).toHaveText(/^Remind me at \d+:(00|15|30|45) [AP]M every day/);
+  await expect(page.locator(".step")).toHaveAttribute("href", /^\/api\/bedtime\.ics\?from=20\d{6}&at=\d{4}$/);
 
   const kid = await readActive(page);
   expect(kid.name).toBe("Maya");
@@ -137,6 +142,41 @@ test("asleep, Nora dreams about a word from tonight. Pressing it says it, and th
   await expect(page.getByText(`“${word}”. In the morning, ask Mina what Nora dreamed about.`)).toBeVisible();
   await snap(page, info, "05-parent-dream");
   expect(errors).toEqual([]);
+});
+
+test("under the note there is one thing to do next: a time for it, then the beads kept safe, and now and then a picture", async ({ page }) => {
+  await page.clock.install();
+  await freshStart(page);
+  await setUp(page, "Ida");
+  const nights = async (before: number) => {
+    await page.evaluate(([key, before]) => {
+      const device = JSON.parse(localStorage.getItem(key as string)!);
+      const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+      device.children[0].nights = Array.from({ length: before as number }, (_, i) => today - (before as number) + i);
+      localStorage.setItem(key as string, JSON.stringify(device));
+      localStorage.removeItem("dotbit:ten-minutes:tonight:v1");
+    }, [DEVICE_KEY, before] as const);
+    await page.goto("/play");
+    await playButton(page).click();
+    await playSession(page, () => "right", { stopAtTurn: 3 });
+    await page.clock.fastForward("11:00");
+    await playSession(page, () => "right", { maxTurns: 3 });
+    await byeHold(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Done" })).toBeVisible();
+    return page.locator(".step");
+  };
+  const first = await nights(0);
+  await expect(first).toHaveText(/^Remind me at/);
+  await first.click();
+  // Nothing changes under a finger. It just isn't offered again.
+  await expect(first).toHaveText(/^Remind me at/);
+  await expect(await nights(1)).toHaveText(/^Back up Nora's beads/);
+  await expect(await nights(2)).toHaveText(/a picture of Nora$/);
+  await expect(await nights(7)).toHaveCount(0);
+  const fourth = await nights(3);
+  await fourth.click();
+  await expect(page.getByRole("heading", { name: "Sign in or create an account" })).toBeVisible();
 });
 
 test("a second session keeps the first one's progress", async ({ page }) => {

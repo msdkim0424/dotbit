@@ -214,6 +214,7 @@ p.row {
   border-bottom: 2px solid var(--color-line);
 }
 @media (hover: hover) {
+  a.row:hover,
   button.row:not(:disabled):hover,
   summary:hover {
     opacity: 0.68;
@@ -373,47 +374,7 @@ details[open] > summary > svg {
   }
 }
 
-/* ---------------------------------------------------------------- Asking first, and signing in */
-
-.ask {
-  width: min(100% - 40px, 470px);
-  margin: auto;
-  padding: 32px 28px 28px;
-  border-radius: 32px;
-  background: #fff;
-  color: var(--color-ink);
-}
-.ask[open] {
-  animation: pop 220ms cubic-bezier(0.2, 1.1, 0.4, 1) both;
-}
-.ask::backdrop {
-  background: rgb(27 28 33 / 0.55);
-}
-.ask h2 {
-  font-size: 32px;
-}
-.ask p {
-  margin: 14px 0 26px;
-  color: var(--color-ink-2);
-  font-size: 18px;
-  overflow-wrap: anywhere;
-}
-.ask div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.ask .key {
-  flex: 1 1 auto;
-  min-height: 60px;
-  padding: 0 24px;
-  background: var(--color-line);
-  font-size: 19px;
-}
-.ask .key:last-child {
-  background: var(--color-red);
-  color: #fff;
-}
+/* ---------------------------------------------------------------- Signing in */
 
 .sign-in {
   display: flex;

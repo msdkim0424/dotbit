@@ -403,3 +403,74 @@ test("every skill has plain words, a name's tails aren't cut, the Privacy link i
   const privacy = await page.getByRole("link", { name: "Privacy" }).last().boundingBox();
   expect(privacy!.height, "Privacy link height").toBeGreaterThanOrEqual(47.5);
 });
+
+test("nothing is saved here any more, as after a week away on an iPhone: the family comes back from the account", async ({ page, context, account }, info) => {
+  const errors = watchErrors(page);
+  const parent = await account.signIn(context);
+  await page.goto("/parent");
+  await addChild(page, "Mina");
+  await synced(page);
+  await expect.poll(() => account.family(parent.id).children.length).toBe(1);
+
+  // The account is a second away.
+  await context.route("**/api/auth/me", async (route) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await route.fallback();
+  });
+  // From a page where nothing is running that would save it again.
+  const forget = async () => {
+    await page.goto("/robots.txt");
+    await page.evaluate(() => localStorage.clear());
+  };
+  await forget();
+  await page.goto("/play");
+  await expect(page.getByRole("status")).toHaveText("Nora is on her way…");
+  await snap(page, info, "56-on-her-way");
+  await expect(page.getByRole("heading", { name: "Hi Mina!" })).toBeVisible();
+  await forget();
+  await page.goto("/parent");
+  await expect(page.getByRole("heading", { name: "Mina", level: 1 })).toBeVisible();
+  await expect(page.getByText(`Signed in as ${parent.email}`)).toBeVisible();
+  expect(errors).toEqual([]);
+
+  // The sign-in is over too: a new start.
+  await forget();
+  account.endSessions();
+  await page.goto("/play");
+  await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
+});
+
+const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
+const home = (page: Page) => page.getByRole("button", { name: "Put Nora on the home screen" });
+const remind = (page: Page) => page.getByRole("link", { name: /^Remind me at 7:30 PM every day/ });
+
+test.describe("on an iPhone", () => {
+  test.use({ userAgent: IPHONE });
+  test("a reminder for their own calendar, and Nora on the home screen once her beads are in an account", async ({ page, context, account }, info) => {
+    await page.goto("/parent");
+    await addChild(page, "Mina");
+    await expect(remind(page)).toHaveAttribute("href", /^\/api\/bedtime\.ics\?from=20\d{6}&at=1930$/);
+    await expect(home(page)).toHaveCount(0);
+
+    await account.signIn(context);
+    await page.reload();
+    await home(page).click();
+    const how = page.getByRole("dialog", { name: "Put Nora on the home screen" });
+    await expect(how.getByRole("listitem")).toHaveText([/^Press Share in your browser/, "Press Add to Home Screen."]);
+    await snap(page, info, "55-add-to-home");
+    await how.getByRole("button", { name: "Done" }).click();
+    await expect(how).toBeHidden();
+  });
+});
+
+test.describe("inside Instagram on an iPhone", () => {
+  test.use({ userAgent: IPHONE.replace(/ Version.*/, " Mobile/15E148 Instagram 410.0.0.1") });
+  test("no calendar and no home screen are offered, because neither can be reached", async ({ page, context, account }) => {
+    await account.signIn(context);
+    await page.goto("/parent");
+    await addChild(page, "Mina");
+    await expect(page.getByRole("button", { name: "Add a child" })).toBeVisible();
+    await expect(home(page)).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^Remind me/ })).toHaveCount(0);
+  });
+});

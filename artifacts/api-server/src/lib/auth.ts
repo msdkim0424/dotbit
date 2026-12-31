@@ -9,6 +9,11 @@ import type { NextFunction, Request, Response } from "express";
 import { query } from "@workspace/db";
 
 export const COOKIE = "fsk_session";
+/**
+ * Says only that there is a session, and the page can read it. Safari forgets what a page saved after a week without a visit, and an
+ * app on an iPhone's home screen starts with none of it, but both keep the cookies a server set: so the page knows to ask for its family.
+ */
+export const HERE = "fsk_here";
 export const LINK_MINUTES = 20;
 /** Codes that may be typed against one email before it closes. At 5 emails an hour, a guesser gets 25 tries in a million. */
 export const CODE_TRIES = 5;
@@ -41,18 +46,17 @@ export const looksLikeEmail = (email: string) => email.length <= 254 && /^[^\s@]
 
 const secureCookies = () => process.env.NODE_ENV === "production";
 
+const secret = () => ({ httpOnly: true, secure: secureCookies(), sameSite: "lax", path: "/api" }) as const;
+const readable = () => ({ secure: secureCookies(), sameSite: "lax", path: "/" }) as const;
+
 export function setSessionCookie(res: Response, token: string): void {
-  res.cookie(COOKIE, token, {
-    httpOnly: true,
-    secure: secureCookies(),
-    sameSite: "lax",
-    path: "/api",
-    maxAge: SESSION_DAYS * DAY_MS,
-  });
+  res.cookie(COOKIE, token, { ...secret(), maxAge: SESSION_DAYS * DAY_MS });
+  res.cookie(HERE, "1", { ...readable(), maxAge: SESSION_DAYS * DAY_MS });
 }
 
 export function clearSessionCookie(res: Response): void {
-  res.clearCookie(COOKIE, { httpOnly: true, secure: secureCookies(), sameSite: "lax", path: "/api" });
+  res.clearCookie(COOKIE, secret());
+  res.clearCookie(HERE, readable());
 }
 
 /** Starts a session for this parent and sets its cookie. */
@@ -79,7 +83,9 @@ export async function sessionParent(req: Request, res: Response): Promise<Parent
   );
   const row = rows[0];
   if (!row) return null;
-  if (row.expires_at.getTime() - Date.now() < RENEW_DAYS * DAY_MS) {
+  const old = row.expires_at.getTime() - Date.now() < RENEW_DAYS * DAY_MS;
+  // A session from before there was a second cookie is given one, and as long as that one lasts.
+  if (old || !req.cookies?.[HERE]) {
     await query(`update parent_sessions set expires_at = now() + make_interval(days => $2) where token_hash = $1`, [hash, SESSION_DAYS]);
     setSessionCookie(res, token);
   }

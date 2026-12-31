@@ -87,7 +87,7 @@
 .back {
   position: absolute;
   z-index: 2;
-  top: max(10px, env(safe-area-inset-top));
+  top: max(10px, var(--clear));
   left: 12px;
 }
 .go {
@@ -253,4 +253,71 @@
     gap: 2px;
     padding-bottom: 2px;
   }
+}
+
+/* A box that asks (Settings.tsx) or shows how (AddToHome.tsx) */
+.ask {
+  width: min(100% - 40px, 470px);
+  margin: auto;
+  padding: 32px 28px 28px;
+  border-radius: 32px;
+  background: #fff;
+  color: var(--color-ink);
+}
+.ask[open] {
+  animation: pop 220ms cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+.ask::backdrop {
+  background: rgb(27 28 33 / 0.55);
+}
+.ask h2 {
+  font-size: 32px;
+}
+.ask p {
+  margin: 14px 0 26px;
+  color: var(--color-ink-2);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.ask ol {
+  display: grid;
+  gap: 20px;
+  margin: 24px 0 30px;
+}
+.ask li {
+  display: flex;
+  gap: 14px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ask li svg {
+  flex: none;
+  width: 27px;
+  height: 27px;
+}
+.ask div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.ask .key {
+  flex: 1 1 auto;
+  min-height: 60px;
+  padding: 0 24px;
+  font-size: 19px;
+}
+.ask .key:not(:last-child) {
+  background: var(--color-line);
+}
+.ask[role="alertdialog"] .key:last-child {
+  background: var(--color-red);
+  color: #fff;
+}
+:is(.ask li, .step) small {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-ink-2);
+  font-size: 17px;
+  font-weight: 500;
 }

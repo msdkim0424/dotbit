@@ -1,0 +1,57 @@
+// Under tonight's note: the one thing worth another minute of a grown-up's evening (lib/next.ts). Which one is settled when the
+// note opens, so it doesn't change under a finger.
+import React, { useState } from "react";
+import { CalendarPlus, CloudUpload, Download, Share, SquarePlus } from "lucide-react";
+import { AddToHome } from "../components/AddToHome";
+import { beganAt, clock, reminded, reminderLink, setReminded } from "../lib/bedtime";
+import { canInstall, inAnotherApp, install } from "../lib/install";
+import { nextStep } from "../lib/next";
+import { canSend, noraPicture, sendPicture } from "../parent/picture";
+import { signedInHere, type StoredChild } from "./store";
+
+export function NextStep({ nora }: { nora: Pick<StoredChild, "nights" | "wool" | "buddy"> }) {
+  const [showHow, setShowHow] = useState(false);
+  const [{ what, began }] = useState(() => ({
+    what: nextStep(nora.nights.length, { remind: reminded() === null && !inAnotherApp(), save: !signedInHere(), install: canInstall() !== null }),
+    began: beganAt(new Date()),
+  }));
+  switch (what) {
+    case "remind": {
+      const link = reminderLink(began);
+      return (
+        <a className="step" href={link} target={link.startsWith("https:") ? "_blank" : undefined} rel="noreferrer" onClick={() => setReminded(began)}>
+          <CalendarPlus aria-hidden="true" />
+          <span>Remind me at {clock(began)} every day<small>It goes in your own calendar.</small></span>
+        </a>
+      );
+    }
+    case "save":
+      return (
+        <a className="step" href={`${import.meta.env.BASE_URL}parent#sign-in`}>
+          <CloudUpload aria-hidden="true" />
+          <span>Back up Nora&apos;s beads<small>For now they are only on this device.</small></span>
+        </a>
+      );
+    case "install":
+      return (
+        <>
+          <button type="button" className="step" onClick={() => (canInstall() === "ask" ? void install() : setShowHow(true))}>
+            <SquarePlus aria-hidden="true" />
+            <span>Put Nora on the home screen</span>
+          </button>
+          {showHow && <AddToHome onClose={() => setShowHow(false)} />}
+        </>
+      );
+    case "picture": {
+      const sends = canSend();
+      return (
+        <button type="button" className="step" onClick={() => void noraPicture(nora).then(sendPicture)}>
+          {sends ? <Share aria-hidden="true" /> : <Download aria-hidden="true" />}
+          <span>{sends ? "Send" : "Save"} a picture of Nora</span>
+        </button>
+      );
+    }
+    default:
+      return null;
+  }
+}

@@ -142,6 +142,7 @@ router.get("/auth/me", async (req, res, next) => {
   try {
     const parent = await sessionParent(req, res);
     if (!parent) {
+      clearSessionCookie(res);
       res.status(401).json(fail("401", "Not signed in."));
       return;
     }

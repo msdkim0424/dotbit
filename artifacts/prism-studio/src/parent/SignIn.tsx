@@ -5,12 +5,9 @@ import { BUDDY_GROUND } from "../beads/buddy";
 import { LiveBuddy } from "../beads/LiveBuddy";
 import { Hill } from "../components/Hill";
 import { useGround } from "../lib/ground";
+import { onHomeScreen } from "../lib/install";
 import type { SpeciesKey } from "../lib/types";
 import { sendSignInLink, setSignInAsked, signInAsked, signInWithCode } from "./account";
-
-/** Opened from the home screen. An emailed link opens in the browser instead, so only the code signs in here. */
-const onHomeScreen = () =>
-  window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 
 const inWords = (err: unknown) => (err instanceof Error && err.message ? err.message : "That didn't work. Try again in a moment.");
 

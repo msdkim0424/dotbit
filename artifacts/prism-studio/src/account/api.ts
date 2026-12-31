@@ -10,7 +10,7 @@ import type { SpeciesKey } from "../lib/types";
 import { completeSignIn, currentAccount, endSession, onAccountChange, refreshAccount, requestSignInLink } from "./server.ts";
 import type { Progress } from "../session/engine.ts";
 import {
-  addChildIn, deleteLocalAccount, deleteLocalChild, deleteLocalFamily, loadDevice, saveDevice, updateChildIn, type SavedNote, type StoredChild,
+  addChildIn, deleteLocalAccount, deleteLocalChild, deleteLocalFamily, familyAway, loadDevice, saveDevice, updateChildIn, type SavedNote, type StoredChild,
 } from "../session/store.ts";
 import { lastSynced, scheduleSync, settle, syncNow as runSync, syncWithin } from "./sync.ts";
 
@@ -46,7 +46,7 @@ const fromDevice = (): AccountState => {
   const a = currentAccount();
   return a ? { status: "signed-in", email: a.email } : { status: "signed-out" };
 };
-let current: AccountState = fromDevice();
+let current: AccountState = familyAway() ? { status: "loading" } : fromDevice();
 const accountListeners = new Set<(s: AccountState) => void>();
 const setAccount = (next: AccountState) => {
   if (next.status === current.status && next.email === current.email && next.error === current.error) return;
@@ -81,17 +81,24 @@ function signInFromLink(): boolean {
   return true;
 }
 
+let opening: Promise<unknown> = Promise.resolve();
 if (typeof window !== "undefined") {
   // A link opened in a tab that is already on this page changes only the #part: no reload.
   window.addEventListener?.("hashchange", () => void signInFromLink());
   if (signInFromLink()) {
     // Signing in.
-  } else if (current.status === "signed-in") {
+  } else if (current.status !== "signed-out") {
     // Opening a page already signed in: check the sign-in still holds (offline, keep going), then catch up.
-    void refreshAccount().then((a) => {
-      if (a) scheduleSync(0);
+    opening = refreshAccount().then((a) => {
+      setAccount(fromDevice());
+      return a && syncWithin(READ_WAIT_MS);
     });
   }
+}
+
+/** Brings the family back to a device that has nothing saved (session/store.ts familyAway). Waits a few seconds at most. */
+export async function bringBack(): Promise<void> {
+  await Promise.race([opening, new Promise((r) => setTimeout(r, READ_WAIT_MS))]);
 }
 
 const signedIn = () => current.status === "signed-in";

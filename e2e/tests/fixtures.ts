@@ -11,6 +11,8 @@ import { test as base, expect, type BrowserContext, type Page, type Route } from
 /** What the page keeps about who is signed in (src/account/server.ts ACCOUNT_KEY). */
 export const AUTH_KEY = "dotbit:account:v1";
 export const COOKIE = "fsk_session";
+/** The one the page can read: it says there is a session (api-server lib/auth.ts). */
+const HERE = "fsk_here";
 
 type Row = Record<string, any>;
 interface Parent {
@@ -144,13 +146,21 @@ export class StubAccount {
     return jar.find((c) => c.name === COOKIE)?.value ?? "";
   }
 
+  /** Everyone is signed out on the server, and no browser has heard. */
+  endSessions() {
+    this.sessions.clear();
+  }
+
   private async who(route: Route, context: BrowserContext): Promise<Parent | null> {
     const id = this.sessions.get(await this.tokenOf(route, context));
     return id ? this.parents.get(id) ?? null : null;
   }
 
   private setCookie(context: BrowserContext, value: string) {
-    return context.addCookies([{ name: COOKIE, value, domain: "localhost", path: "/api", httpOnly: true, sameSite: "Lax" }]);
+    return context.addCookies([
+      { name: COOKIE, value, domain: "localhost", path: "/api", httpOnly: true, sameSite: "Lax" },
+      { name: HERE, value: "1", domain: "localhost", path: "/", sameSite: "Lax" },
+    ]);
   }
 
   private async handle(route: Route, context: BrowserContext) {
@@ -202,10 +212,12 @@ export class StubAccount {
       await this.setCookie(context, this.startSession(p));
       return json(200, p);
     }
+    // A phone puts it in its calendar. The page stays where it is.
+    if (key === "GET /api/bedtime.ics") return route.fulfill({ status: 204 });
     if (key === "GET /api/auth/me") return user ? json(200, user) : json(401, refusal("401", "Not signed in."));
     if (key === "POST /api/auth/signout") {
       this.sessions.delete(await this.tokenOf(route, context));
-      await context.clearCookies({ name: COOKIE });
+      await context.clearCookies({ name: new RegExp(`^(${COOKIE}|${HERE})$`) });
       return ok();
     }
 
@@ -290,7 +302,7 @@ export class StubAccount {
         this.parents.delete(user.id);
         for (const [t, id] of this.sessions) if (id === user.id) this.sessions.delete(t);
         this.deletedAccounts.push(user.email);
-        await context.clearCookies({ name: COOKIE });
+        await context.clearCookies({ name: new RegExp(`^(${COOKIE}|${HERE})$`) });
         return ok();
     }
     this.unknown.push(key);

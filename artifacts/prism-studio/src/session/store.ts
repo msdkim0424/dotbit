@@ -552,6 +552,14 @@ export function signedInHere(): boolean {
   return false;
 }
 
+/**
+ * A parent is signed in, but nothing is saved here: Safari clears a page's storage after a week without a visit, and an app on an
+ * iPhone's home screen starts without any. The server's cookie stays (api-server lib/auth.ts HERE). The family is in the account.
+ */
+export function familyAway(): boolean {
+  return /(?:^|; )fsk_here=1/.test(globalThis.document?.cookie ?? "") && !signedInHere() && !loadDevice().children.length;
+}
+
 function wakeSync(delayMs?: number): void {
   if (typeof window === "undefined" || !signedInHere()) return;
   void import("../account/sync.ts").then((m) => m.scheduleSync(delayMs)).catch(() => {

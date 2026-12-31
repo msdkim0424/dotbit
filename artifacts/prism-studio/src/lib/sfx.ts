@@ -1,6 +1,7 @@
 // Every sound that isn't a spoken line. All of them are worked out here, but for Nora's yawn, which is a real one.
 import { bleat, RATE, snore } from "./throat";
-import yawnFile from "./yawn.mp3?url";
+// In the code itself, so a night with no network has it too.
+import yawnFile from "./yawn.mp3?inline";
 
 let audioCtx: AudioContext | null = null;
 let quiet = false;

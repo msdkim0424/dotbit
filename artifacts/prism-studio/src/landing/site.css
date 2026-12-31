@@ -6,6 +6,7 @@
   align-items: center;
   justify-content: space-between;
   padding: clamp(10px, 1.8vw, 26px) var(--pad);
+  padding-top: max(clamp(10px, 1.8vw, 26px), var(--clear));
 }
 .site-header > :not(:first-child),
 .site-header a {

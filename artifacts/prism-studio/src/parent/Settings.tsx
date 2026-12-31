@@ -1,6 +1,9 @@
 // The end of the parent page: the children, the account, and taking things away.
 import React, { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { AddToHome } from "../components/AddToHome";
+import { beganAt, clock, reminded, reminderLink, setReminded, USUAL } from "../lib/bedtime";
+import { canInstall, inAnotherApp, install } from "../lib/install";
 import { canListen, earSaved, saidYes } from "../session/ear";
 import type { StoredChild } from "../session/store";
 import { deleteAccount, deleteChild, deleteFamilyData, signOut } from "./account";
@@ -25,6 +28,12 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
   useEffect(() => {
     if (saidYes()) void earSaved().then(setTalking);
   }, []);
+  const [showHow, setShowHow] = useState(false);
+  const ended = child?.notes.at(-1)?.at;
+  const bedtime = reminded() ?? (ended ? beganAt(new Date(ended)) : USUAL);
+  const reminder = reminderLink(bedtime);
+  // An app on an iPhone's home screen starts with nothing, so the family has to be in an account first.
+  const home = canInstall();
   const leave = async (forgetDevice: boolean) => {
     setLeaving(forgetDevice ? "remove" : "keep");
     try {
@@ -43,6 +52,14 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
         )}
         {child && <Row label={`Change ${child.name}'s name or buddy`} opens onPress={() => open("change")} />}
         {child && kids.length < MOST_KIDS && <Row label="Add a child" opens onPress={() => open("add")} />}
+        {child && !inAnotherApp() && (
+          <a className="row" href={reminder} target={reminder.startsWith("https:") ? "_blank" : undefined} rel="noreferrer" onClick={() => setReminded(bedtime)}>
+            <span>Remind me at {clock(bedtime)} every day<small>It goes in your own calendar.</small></span>
+          </a>
+        )}
+        {child && home && (signedIn || home === "ask") && (
+          <Row label="Put Nora on the home screen" onPress={() => (home === "ask" ? void install() : setShowHow(true))} />
+        )}
         {child && canListen() && (
           <Row label="Talking to Nora" detail={talking ? "On, for this device" : "Off"} opens onPress={() => open("talk")} />
         )}
@@ -82,6 +99,7 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
         )}
       </div>
       {ask && <Ask {...ask} onClose={() => setAsk(null)} />}
+      {showHow && <AddToHome onClose={() => setShowHow(false)} />}
     </section>
   );
 }
