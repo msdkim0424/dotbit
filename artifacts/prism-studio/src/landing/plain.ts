@@ -2,6 +2,7 @@
 // scripts turned off. The build puts it in the page's own index.html (vite.config.ts).
 import { escaped, type Head, HEADS, SITE } from "../pages.ts";
 import { ADVICE } from "./friends.ts";
+import { named, SCENES } from "./scenes.ts";
 
 const tag = (name: string, words: string) => `<${name}>${escaped(words)}</${name}>`;
 
@@ -19,6 +20,9 @@ export function plain(name: keyof typeof HEADS): string {
           `<p>From ${advice.from.map(([source, url]) => `<a href="${escaped(url)}">${escaped(source)}</a>`).join(", ")}</p>`,
         ]
       : [tag("p", description)]),
+    ...(name === "which"
+      ? SCENES.map(({ say, then }) => `${tag("h2", `“${say}”`)}<ul>${then.map(([who, does]) => tag("li", `${named(who)}: ${does}`)).join("")}</ul>`)
+      : []),
     `<p><a href="${SITE}">FiveStudy Kids</a>: ten minutes a night of math, reading and writing for ages 4 to 8.</p>`,
   ].join("\n      ");
 }

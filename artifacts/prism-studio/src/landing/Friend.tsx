@@ -3,25 +3,16 @@ import React from "react";
 import { ArrowRight } from "lucide-react";
 import { BeadBuddy } from "../beads/BeadBuddy";
 import { nameOf } from "../beads/cast";
-import type { SpeciesKey } from "../lib/types";
 import { Hill } from "../components/Hill";
-import { GROUND, useGround } from "../lib/ground";
+import { useGround } from "../lib/ground";
 import { HEADS } from "../pages";
 import { ADVICE } from "./friends";
-import { type HabitOf, HABITS } from "./Habits";
+import { HABITS, LOOK, NAMES } from "./Habits";
+import { WOOL } from "./Hero";
 import { Puzzle } from "./Puzzle";
 import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";
 import "./friend.css";
-
-const NAMES = Object.keys(HABITS) as HabitOf[];
-/** The ground of their stripe on the landing page, and their name in a save (beads/species.ts). */
-const LOOK: Record<HabitOf, { ground: string; who: SpeciesKey }> = {
-  hank: { ground: GROUND.sun, who: "bibo" },
-  viv: { ground: GROUND.pink, who: "lumi" },
-  deb: { ground: GROUND.sky, who: "mochi" },
-  jeff: { ground: GROUND.green, who: "pip" },
-};
 
 export default function Friend() {
   const name = NAMES.find((n) => window.location.pathname.replace(/\/$/, "").endsWith(`/${n}`)) ?? "hank";
@@ -69,6 +60,11 @@ export default function Friend() {
               <ArrowRight aria-hidden="true" />
             </a>
           ))}
+          <a href={href("which")}>
+            <BeadBuddy who="nora" wool={WOOL} />
+            <span>Which one is&nbsp;yours?</span>
+            <ArrowRight aria-hidden="true" />
+          </a>
           <a href={`${href("make")}#${name}`}>
             <BeadBuddy who={LOOK[name].who} />
             <span>Make {nameOf(LOOK[name].who)} out of&nbsp;beads.</span>

@@ -1,0 +1,278 @@
+/* /which: what you say, what your child does then, and Nora's friends on the beads they get for it */
+.w-top {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100svh;
+  background: var(--ground);
+}
+:root[data-dark] .w-top {
+  color: #fff;
+}
+/* What takes turns lies on top of each other, so the space is always big enough and nothing below moves. */
+.w-stack {
+  display: grid;
+}
+.w-stack > * {
+  grid-area: 1 / 1;
+}
+.w-stack > :not([data-now]) {
+  visibility: hidden;
+}
+.w-text {
+  align-self: center;
+  padding: 0 var(--pad);
+}
+.w h1:focus {
+  outline: none;
+}
+.w-quiz {
+  display: grid;
+  grid-template: "title title" auto "nora says" auto "keys keys" auto / 92px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+}
+.w-quiz h1 {
+  grid-area: title;
+  font-size: clamp(32px, 9.6vw, 88px);
+}
+.w-says {
+  position: relative;
+  grid-area: says;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 24px;
+  background: #fff;
+  color: var(--color-ink);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.w-says::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 4px);
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: inherit;
+  transform: rotate(45deg) skew(8deg, 8deg);
+}
+.w-says b {
+  font-weight: 800;
+}
+.w-keys {
+  grid-area: keys;
+}
+.w-keys > div {
+  display: grid;
+  gap: 8px;
+}
+.w-keys .key {
+  justify-content: flex-start;
+  min-height: 52px;
+  padding: 6px 18px;
+  font-size: clamp(17px, 4.6vw, 21px);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: left;
+}
+
+/* What they got */
+.w-yours {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+}
+.w-yours h1 {
+  font-size: clamp(46px, 14.8vw, 120px);
+}
+.w-yours p {
+  margin: 0.7em 0 1em;
+  font-size: clamp(20px, 2.1vw, 27px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.w-yours p span {
+  display: block;
+}
+.w-yours div {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 10px;
+}
+/* As wide with "Copied" in it */
+.w-yours .k-play {
+  min-width: 7.6em;
+  padding: 0 1em;
+}
+.w-yours svg {
+  width: 1em;
+  height: 1em;
+  stroke-width: 2.6;
+}
+.w-more {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+/* The four of them, each on a pile of beads */
+.w-stage {
+  --bead: 21px;
+  --wide: min(20vw, 84px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  max-width: 560px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 20px 10px 14px;
+}
+.w-stage > div {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding-top: calc(4 * var(--bead));
+}
+.w-stage .buddy {
+  z-index: 1;
+  width: var(--wide);
+  transform: translateY(calc(var(--n) * -1 * var(--bead)));
+  transition: transform 420ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.w-stage .bead {
+  position: absolute;
+  bottom: calc(1.6em + var(--at) * var(--bead));
+  font-size: 17px;
+  width: var(--bead);
+  height: var(--bead);
+  transform: scale(0);
+  transition: transform 300ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.w-stage .bead[data-in] {
+  transform: none;
+}
+.w-stage b {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.6;
+}
+.w-hank .bead {
+  background-color: var(--color-blue);
+}
+.w-viv .bead {
+  background-color: #ffd95e;
+}
+.w-deb .bead {
+  background-color: var(--color-coral);
+}
+.w-jeff .bead {
+  background-color: var(--color-mint);
+}
+
+.w .m-end {
+  background: var(--color-pink);
+}
+.w .m-end p {
+  max-width: 26em;
+  font-size: clamp(20px, 2.1vw, 27px);
+  font-weight: 600;
+  line-height: 1.32;
+}
+.w .m-sleeper {
+  margin-top: clamp(80px, 9vw, 120px);
+}
+
+@media (min-width: 600px) and (max-width: 899px) {
+  .w-quiz {
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 18px 24px;
+  }
+  .w-says {
+    padding: 20px 26px;
+    font-size: 26px;
+  }
+  .w-keys > div {
+    gap: 12px;
+  }
+  .w-keys .key {
+    min-height: 70px;
+    padding: 8px 26px;
+    font-size: 24px;
+  }
+  .w-stage {
+    --bead: 36px;
+    --wide: 132px;
+    max-width: 700px;
+  }
+  .w-stage b {
+    font-size: 21px;
+  }
+}
+/* Little room: what you say has the whole line. */
+@media (max-height: 600px) and (max-width: 899px) {
+  .w-keys .key {
+    min-height: 48px;
+  }
+  .w-yours h1 {
+    font-size: 46px;
+  }
+  .w-stage {
+    --bead: 14px;
+    --wide: 64px;
+    padding: 10px 10px 6px;
+  }
+  .w-quiz .buddy {
+    display: none;
+  }
+  .w-says {
+    grid-column: 1 / -1;
+  }
+  .w-says::before {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .w-top {
+    grid-template: "head head" auto "text stage" 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
+    min-height: min(100svh, 860px);
+  }
+  .w .site-header {
+    grid-area: head;
+  }
+  .w-text {
+    grid-area: text;
+    padding: 0 0 5svh var(--pad);
+  }
+  .w-quiz {
+    grid-template-columns: clamp(130px, 13vw, 190px) minmax(0, 1fr);
+    gap: 20px 26px;
+  }
+  .w-quiz h1 {
+    font-size: clamp(56px, 5.6vw, 88px);
+  }
+  .w-says {
+    padding: 20px 26px;
+    font-size: clamp(22px, 1.9vw, 27px);
+  }
+  .w-keys .key {
+    min-height: 62px;
+    padding: 8px 24px;
+  }
+  .w-stage {
+    --bead: clamp(40px, 3.8vw, 56px);
+    --wide: clamp(100px, 10.4vw, 156px);
+    grid-area: stage;
+    align-self: end;
+    max-width: none;
+    padding: 20px var(--pad) 26px 3vw;
+  }
+  .w-stage b {
+    font-size: 22px;
+  }
+}

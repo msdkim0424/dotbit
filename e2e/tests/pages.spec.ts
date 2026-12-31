@@ -1,4 +1,5 @@
-// The pages around the app: patterns for real beads (/make), a chart for the fridge (/chart), and one for each of Nora's friends about what they always do.
+// The pages around the app: patterns for real beads (/make), a chart for the fridge (/chart), which friend a child is like
+// (/which), and one for each of Nora's friends about what they always do.
 // That they load, fit and don't move is in smoke.spec.ts and rules.spec.ts.
 import type { Page } from "@playwright/test";
 import { fakeSpeech, freshStart, watchErrors } from "./helpers";
@@ -172,6 +173,83 @@ test.describe("inside KakaoTalk", () => {
     await expect(page.getByRole("button", { name: /it as a picture$/ })).toHaveClass(/key-act/);
     await expect(page.getByRole("button", { name: "Print" })).toHaveCount(0);
   });
+});
+
+// ---------------------------------------------------------------------------
+// Which one is yours?
+// ---------------------------------------------------------------------------
+
+const answer = (page: Page, does: string) => page.locator(".w-keys").getByRole("button", { name: does, exact: true }).click();
+const beadsUnder = (page: Page, who: string) => page.locator(`.w-${who} .bead[data-in]`);
+
+test("four answers, and the friend with the most beads is yours", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(() => {
+    navigator.share = async (what) => void ((window as unknown as { __sent: unknown }).__sent = what);
+  });
+  await page.goto("/");
+  await page.getByRole("link", { name: "Which one is yours?" }).click();
+  await expect(page).toHaveURL(/\/which\/$/);
+  await expect(page.getByText("1 of 4")).toBeVisible();
+  await expect(page.locator(".w-stage .bead[data-in]")).toHaveCount(0);
+  const stage = async () => Math.round((await page.locator(".w-stage").boundingBox())!.y);
+  const stands = await stage();
+
+  await expect(page.getByText("You say “Shoes on, please.” And then?")).toBeVisible();
+  await answer(page, "Already outside. In socks.");
+  await expect(beadsUnder(page, "jeff")).toHaveCount(1);
+  await expect(page.getByText("2 of 4")).toBeVisible();
+  await expect(page.getByText("You say “Shoes on, please.” And then?")).toBeHidden();
+  expect(await stage()).toBe(stands);
+  await answer(page, "“How many would you like?”");
+  await expect(page.getByText("3 of 4")).toBeVisible();
+  await answer(page, "Signs it. Done.");
+  await expect(page.getByText("4 of 4")).toBeVisible();
+  await answer(page, "“It's about fish!” It says frogs.");
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You have a Jeff.");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  for (const [who, beads] of [["hank", 0], ["viv", 1], ["deb", 1], ["jeff", 2]] as const) await expect(beadsUnder(page, who)).toHaveCount(beads);
+  // They stand where they stood, and the page is Jeff's green now.
+  expect(await stage()).toBe(stands);
+  await expect(page.locator("html")).toHaveAttribute("data-dark", "");
+  await page.getByRole("button", { name: "Send it" }).click();
+  expect(await page.evaluate(() => (window as unknown as { __sent: unknown }).__sent)).toEqual({
+    text: "We have a Jeff. Which one is yours?", url: "https://kids.fivestudy.com/a-jeff/",
+  });
+
+  await page.getByRole("button", { name: "Do it again" }).click();
+  await expect(page.getByText("1 of 4")).toBeVisible();
+  await expect(page.locator(".w-stage .bead[data-in]")).toHaveCount(0);
+  await expect(page.locator("html")).not.toHaveAttribute("data-dark", "");
+  expect(await stage()).toBe(stands);
+  // One of each
+  for (const [i, does] of ["On the wrong feet.", "“Nine!” There are six.", "One wrong letter. New card.", "“It's about fish!” It says frogs."].entries()) {
+    await expect(page.getByText(`${i + 1} of 4`)).toBeVisible();
+    await answer(page, does);
+  }
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You have all four.");
+  expect(errors).toEqual([]);
+});
+
+// What they got is in the preview of the link: see offline.spec.ts.
+test("a link someone sent opens the questions", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.canShare = () => false;
+  });
+  await page.goto("/a-jeff/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Which one is yours?");
+  // Two of one and two of another
+  for (const [i, does] of ["The sock feels funny. Start again.", "“Green ones!”", "Reads out “Happy bananas!”", "“Again. From the beginning.”"].entries()) {
+    await expect(page.getByText(`${i + 1} of 4`)).toBeVisible();
+    await answer(page, does);
+  }
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Half Hank, half Viv.");
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "As a picture" }).click();
+  expect((await saved).suggestedFilename()).toBe("which-one-is-yours.png");
+  await page.getByRole("link", { name: "What helps a Viv" }).click();
+  await expect(page).toHaveURL(/\/viv\/$/);
 });
 
 // ---------------------------------------------------------------------------

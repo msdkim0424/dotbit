@@ -7,6 +7,7 @@ import { EVERYONE, isCalm } from "../beads/buddy";
 import { beadReady } from "../beads/paint";
 import { flock, WOOL_COLORS } from "../beads/wool";
 import { setGround } from "../lib/ground";
+import { useSend } from "../lib/send";
 import { HEADS, SITE } from "../pages";
 import { href, useTitle } from "./site";
 import { type Dream, Depths, WORLDS } from "./worlds";
@@ -63,6 +64,7 @@ export default function Dive() {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const [n, setN] = useState(0);
   const [sky, setSky] = useState(WORLDS[0].ground);
+  const { copied, send } = useSend();
   const calm = useMemo(isCalm, []);
 
   useEffect(() => {
@@ -106,23 +108,11 @@ export default function Dive() {
 
   useEffect(() => setGround(sky), [sky]);
 
-  async function send() {
+  function tell() {
     const url = `${SITE}dream/`;
     const text = n < LAST ? `I'm ${deepWords(n)} in the head of a sheep. How far can you get?` : `I got to the end of what sheep dream about. It's ${deepWords(n)}.`;
-    try {
-      if (navigator.share) return await navigator.share({ text, url });
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      setCopied(true);
-    } catch {
-      // They closed the sheet.
-    }
+    void send(text, url);
   }
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const wait = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(wait);
-  }, [copied]);
 
   return (
     <main className="dive" style={{ height: `calc(${LAST * STEP * 100}vh + 100vh)` }}>
@@ -130,7 +120,7 @@ export default function Dive() {
       <canvas ref={ref} role="img" aria-label="Nora the sheep, asleep. In her dream Hank is asleep, and he is dreaming too." />
       <div className="dive-foot">
         {n ? (
-          <button type="button" aria-label={`${deepWords(n)}. Send this to someone`} onClick={() => void send()}>
+          <button type="button" aria-label={`${deepWords(n)}. Send this to someone`} onClick={tell}>
             {copied ? "Copied" : deepWords(n)}
             <Share aria-hidden="true" />
           </button>

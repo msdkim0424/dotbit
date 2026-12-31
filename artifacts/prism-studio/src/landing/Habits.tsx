@@ -4,6 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { isCalm } from "../beads/buddy";
 import { LiveBuddy } from "../beads/LiveBuddy";
+import { GROUND } from "../lib/ground";
+import type { SpeciesKey } from "../lib/types";
 import { DotPicture } from "../session/DotPicture";
 import { href } from "./site";
 
@@ -102,17 +104,25 @@ export const HABITS = {
   jeff: { habit: <>Jeff answers before he counts.</>, Act: Jeff },
 };
 export type HabitOf = keyof typeof HABITS;
+export const NAMES = Object.keys(HABITS) as HabitOf[];
+/** The ground of their stripe, and their name in a save (beads/species.ts). */
+export const LOOK: Record<HabitOf, { ground: string; who: SpeciesKey }> = {
+  hank: { ground: GROUND.sun, who: "bibo" },
+  viv: { ground: GROUND.pink, who: "lumi" },
+  deb: { ground: GROUND.sky, who: "mochi" },
+  jeff: { ground: GROUND.green, who: "pip" },
+};
 
 export function Habits() {
   return (
     <section className="k-habits">
-      <h2>Which one is&nbsp;yours?</h2>
+      <h2><a href={href("which")}>Which one is&nbsp;yours?&nbsp;<ArrowRight aria-hidden="true" /></a></h2>
       <div className="k-four">
-        {(Object.keys(HABITS) as HabitOf[]).map((name) => {
+        {NAMES.map((name) => {
           const { habit, Act } = HABITS[name];
           return (
             <a key={name} href={href(name)} className={`k-habit k-${name}`}>
-              <h3>{habit} <ArrowRight aria-hidden="true" /></h3>
+              <h3>{habit}&nbsp;<ArrowRight aria-hidden="true" /></h3>
               <Act />
             </a>
           );

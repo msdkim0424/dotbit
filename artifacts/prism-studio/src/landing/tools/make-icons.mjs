@@ -56,8 +56,9 @@ if (!only.length) {
   save("opengraph.png", await page.screenshot());
 }
 
-for (const [name, { picture }] of Object.entries(HEADS)) {
-  if (!picture || (only.length && !only.includes(name))) continue;
+for (const [name, { picture, like }] of Object.entries(HEADS)) {
+  // A page like another one has a picture that is made already.
+  if (!picture || like || (only.length && !only.includes(name))) continue;
   await page.goto(`http://127.0.0.1:5199/${name}`);
   await page.waitForSelector("h1");
   await page.addStyleTag({ content: look });

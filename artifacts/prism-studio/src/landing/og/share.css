@@ -121,3 +121,30 @@
 .c h1 {
   font-size: 104px;
 }
+/* The question, and the four of them in a row under it */
+.w .site-header > span,
+.w-says,
+.w-keys,
+.w-quiz .buddy {
+  display: none;
+}
+.w .w-top {
+  grid-template: "head" auto "text" auto "stage" 1fr / minmax(0, 1fr);
+  height: 630px;
+  min-height: 0;
+}
+.w .w-text {
+  padding: 26px 60px 0;
+}
+.w .w-quiz h1 {
+  font-size: 114px;
+  white-space: nowrap;
+}
+.w .w-stage {
+  --bead: 0px;
+  --wide: 214px;
+  padding: 0 60px 26px;
+}
+.w .w-stage b {
+  font-size: 36px;
+}

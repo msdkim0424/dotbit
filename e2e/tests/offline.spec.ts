@@ -29,7 +29,7 @@ async function answerCounting(page: Page) {
   await expect(main).toHaveAttribute("data-turn", "1", { timeout: 15_000 });
 }
 
-for (const path of ["/", "/play", "/parent", "/privacy", "/terms"]) {
+for (const path of ["/", "/play", "/parent", "/chart", "/which", "/privacy", "/terms"]) {
   test(`production: a direct visit to ${path} works and logs no errors`, async ({ page }, info) => {
     const errors = watchErrors(page);
     const res = await page.goto(path);
@@ -40,6 +40,16 @@ for (const path of ["/", "/play", "/parent", "/privacy", "/terms"]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("production: a link someone sent says what they got, and opens the questions", async ({ page, request }) => {
+  const html = await (await request.get("/a-jeff/")).text();
+  expect(html).toContain('<meta property="og:title" content="We have a Jeff. Which one is yours?" />');
+  expect(html).toContain('<meta property="og:image" content="https://kids.fivestudy.com/share-jeff.jpg" />');
+  expect(html).toContain('<link rel="canonical" href="https://kids.fivestudy.com/which/" />');
+  await page.goto("/a-jeff/");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Which one is yours?");
+  await expect(page.getByRole("button", { name: "Already outside. In socks." })).toBeVisible();
+});
 
 test("offline after one visit to the landing page: /play opens, a child is set up, and the first puzzle plays", async ({ page, context }, info) => {
   const errors = watchErrors(page);

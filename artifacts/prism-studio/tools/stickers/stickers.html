@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Stickers</title>
+<style>
+  @font-face { font-family: Gabarito; src: url(/fonts/gabarito-latin.woff2) format("woff2"); font-weight: 400 900; }
+</style>
+<canvas width="1024" height="1024"></canvas>
+<script type="module">
+  import { beadReady } from "/src/beads/paint.ts";
+  import { drawSticker, SIDE, STICKERS } from "./stickers.ts";
+  const canvas = document.querySelector("canvas");
+  const small = Object.assign(document.createElement("canvas"), { width: 512, height: 512 });
+  await Promise.all([beadReady(), document.fonts.load("800 100px Gabarito")]);
+  const draw = (name, p, size = 512) => {
+    drawSticker(canvas.getContext("2d", { willReadFrequently: true }), STICKERS[name], p);
+    small.width = small.height = size;
+    const ctx = small.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(canvas, 0, 0, size, size);
+    return small;
+  };
+  window.stickers = {
+    names: Object.entries(STICKERS).map(([name, { seconds }]) => ({ name, seconds })),
+    frame: (name, p, size) => draw(name, p, size).toDataURL("image/png"),
+    /** All of them at a glance, in a light chat and in a dark one. */
+    sheet(moments = [0, 0.35, 0.7], size = 170) {
+      const names = Object.keys(STICKERS);
+      const sheet = Object.assign(document.createElement("canvas"), { width: names.length / 2 * (size + 8), height: 2 * moments.length * (size + 8) });
+      const ctx = sheet.getContext("2d");
+      names.forEach((name, i) => moments.forEach((p, m) => {
+        const [x, y] = [(i % 9) * (size + 8), (Math.floor(i / 9) * moments.length + m) * (size + 8)];
+        ctx.fillStyle = m % 2 ? "#17212b" : "#e9eef2";
+        ctx.fillRect(x, y, size + 8, size + 8);
+        ctx.drawImage(draw(name, p, size), x + 4, y + 4);
+      }));
+      return sheet.toDataURL("image/jpeg", 0.9);
+    },
+  };
+</script>
