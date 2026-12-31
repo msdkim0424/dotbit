@@ -1,5 +1,6 @@
 // Puts a finished recording into the app: copies the clips the buddy can say into public/voice/, lists them in
-// src/session/clips.json, and deletes files nothing plays any more. See README.md for how they are recorded.
+// src/session/clips.json (and clips.txt, the same list as the app gets it), and deletes files nothing plays any more. See
+// README.md for how they are recorded.
 //
 //   node tools/voice/publish.ts DIR    DIR: what gpu/finish.py made, MP3s and made.json
 //   node tools/voice/publish.ts        only tidies up, after lines changed
@@ -7,6 +8,7 @@
 // Recording a few lines is enough: the clips already in the app stay, as long as they are in the same voice.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { packClips } from "../../src/session/voicePieces.ts";
 import { allKeys, CLIPS, LIST, readClips } from "./enumerate.ts";
 
 const from = process.argv[2];
@@ -26,6 +28,7 @@ for (const key of allKeys()) {
 }
 // One clip to a line, so git shows which ones changed.
 writeFileSync(LIST, `{"source":${JSON.stringify(source)},"clips":{\n${Object.entries(clips).map(([key, file]) => `${JSON.stringify(key)}:${JSON.stringify(file)}`).join(",\n")}\n}}\n`);
+writeFileSync(LIST.replace(/json$/, "txt"), packClips(clips));
 
 const used = new Set(Object.values(clips));
 const unused = readdirSync(CLIPS).filter((name) => name.endsWith(".mp3") && !used.has(name));

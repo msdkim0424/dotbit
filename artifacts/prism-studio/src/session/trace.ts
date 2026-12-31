@@ -1,7 +1,7 @@
 // Tracing a letter with a finger, without a screen: the dots along each stroke, and a pen that judges where a
 // stroke started and which way it went. In plain code, so the rules can be tested. tasks/TraceTasks.tsx draws it.
 
-import { diagnoseWriting, type Diagnosis, type StrokeTrace } from "./engine.ts";
+import type { Diagnosis } from "./engine.ts";
 
 export interface Point {
   x: number;
@@ -65,6 +65,23 @@ export function dotsAlong(d: string): Point[] {
     const f = Math.min(1, Math.max(0, (want - lengths[j]) / span));
     return { x: pts[j].x + (pts[j + 1].x - pts[j].x) * f, y: pts[j].y + (pts[j + 1].y - pts[j].y) * f };
   });
+}
+
+export interface StrokeTrace {
+  /** Which dot of the stroke (0 to 1 along it) was nearest where the finger first landed. */
+  startedAt: number;
+  /** Dots passed in the wrong order. */
+  reversed: number;
+  /** They kept lifting off without getting any further along. */
+  lost?: boolean;
+}
+
+/** Wobbly lines are fine at five. Where a stroke starts and which way it runs is the habit that sticks. */
+export function diagnoseWriting(strokes: StrokeTrace[]): Diagnosis {
+  if (strokes.some((s) => s.reversed >= 3)) return { correct: false, finding: "backwards" };
+  if (strokes.some((s) => s.lost)) return { correct: false, finding: "lost-path" };
+  if (strokes.some((s) => s.startedAt > 0.6)) return { correct: false, finding: "starts-low" };
+  return { correct: true, finding: "wrote-it" };
 }
 
 export interface Pen {

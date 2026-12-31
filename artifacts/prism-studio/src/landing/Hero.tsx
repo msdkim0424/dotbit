@@ -6,13 +6,10 @@ import { castBeads } from "../beads/cast";
 import { pour } from "../beads/field";
 import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
 import { AWAKE } from "../beads/pose";
-import { WOOL_COLORS } from "../beads/wool";
 import { Hill } from "../components/Hill";
-import { playWoken } from "../lib/sfx";
+import { WOOL } from "./coat";
 import { PlayLink, SiteHeader } from "./site";
 
-/** Her wool after a week or so. */
-export const WOOL = [0, 1, 2, 4, 3, 2, 0].map((i) => WOOL_COLORS[i]);
 /** How long she stays awake. In the app it is ten minutes. */
 const AWAKE_FOR = 11_000;
 const HAPPY = 1100;
@@ -28,6 +25,8 @@ export function Hero() {
   const [watch, setWatch] = useState<{ x: number; y: number }>();
   /** Goes up with every tap, so she stays awake for a while again. */
   const [taps, setTaps] = useState(0);
+  /** Her sounds, which nobody needs before she sleeps. */
+  const sounds = useRef<typeof import("../lib/sfx")>(null);
 
   useEffect(() => {
     if (poured) return;
@@ -44,7 +43,10 @@ export function Hero() {
   }, [poured, here]);
   useEffect(() => {
     if (!poured || isCalm()) return;
-    const sleep = setTimeout(() => setMood("asleep"), AWAKE_FOR);
+    const sleep = setTimeout(() => {
+      setMood("asleep");
+      void import("../lib/sfx").then((sfx) => (sounds.current = sfx), () => {});
+    }, AWAKE_FOR);
     const calm = setTimeout(() => setMood("idle"), HAPPY);
     return () => {
       clearTimeout(sleep);
@@ -61,7 +63,7 @@ export function Hero() {
   }
   function tap() {
     if (!poured) return;
-    if (mood === "asleep") playWoken();
+    if (mood === "asleep") sounds.current?.playWoken();
     // Asleep, she wakes with a start of her own.
     setMood(mood === "asleep" ? "idle" : "celebrating");
     setTaps(taps + 1);

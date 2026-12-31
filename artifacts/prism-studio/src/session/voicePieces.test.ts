@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { listItemsOf, planClips, sentencesOf } from "./voicePieces.ts";
+import { listItemsOf, packClips, planClips, sentencesOf, unpackClips } from "./voicePieces.ts";
 import { ALL_SKILLS, makeItem, type Rng } from "./engine.ts";
 import { AFTER_HELP, askLine, hintLine, line, PRAISE, read2ShowingLines, togetherLine } from "./lines.ts";
 import { allKeys, CLIPS, FINDINGS, readClips } from "../../tools/voice/enumerate.ts";
@@ -35,6 +35,15 @@ test("the enumerator knows every finding the engine has", () => {
   const union = /export type Finding =([\s\S]*?);/.exec(src)![1];
   const inEngine = [...union.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]).sort();
   assert.deepEqual([...FINDINGS].sort(), inEngine);
+});
+
+test("the app's list has every clip, and nothing else", () => {
+  const { clips } = readClips();
+  const list = readFileSync(path.join(import.meta.dirname, "clips.txt"), "utf8");
+  assert.ok(list === packClips(clips), "clips.txt is old: node tools/voice/publish.ts");
+  const fileOf = unpackClips(list);
+  for (const [key, file] of Object.entries(clips)) assert.equal(fileOf(key), file, key);
+  for (const key of ["normal|Hi Mina!", "slow|How many?", "normal|", "", "sound|how"]) assert.equal(fileOf(key), undefined, key);
 });
 
 function seeded(seed: number): Rng {

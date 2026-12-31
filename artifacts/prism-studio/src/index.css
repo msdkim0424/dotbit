@@ -7,7 +7,7 @@
   - Corners are round and only beads have shadows. The ten rules for every FiveStudy screen are in docs/DESIGN.md.
 */
 @theme static {
-  --font-sans: "Gabarito", "Hiragino Maru Gothic ProN", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Gabarito", "Gabarito places", "Hiragino Maru Gothic ProN", ui-rounded, system-ui, sans-serif;
 
   --color-ink: #1b1c21;
   --color-ink-2: #5b5e68;

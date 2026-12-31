@@ -10,7 +10,7 @@ import { inAnotherApp } from "../lib/install";
 import { HEADS } from "../pages";
 import { canSend, sendPicture } from "../parent/picture";
 import { loadDevice } from "../session/store";
-import { WOOL } from "./Hero";
+import { WOOL } from "./coat";
 import { drawSheet, HIGH, WIDE } from "./sheet";
 import { PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";

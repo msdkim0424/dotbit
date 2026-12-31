@@ -1,7 +1,7 @@
 // The buddy's voice. Nothing here listens: no microphone, and nothing about the child leaves the device.
 //
 // Most lines are recorded ahead of time (tools/voice/README.md) and ship as files in public/voice/, listed in
-// clips.json. A line plays from its clips when every piece of it has one (voicePieces.ts);
+// clips.json (clips.txt for the app). A line plays from its clips when every piece of it has one (voicePieces.ts);
 // anything else, such as a line with the child's name, is read by the device's own voice. One line is never
 // said in two voices. The clips are made at build time; nothing the child does is ever sent anywhere to be spoken.
 //
@@ -12,9 +12,9 @@
 
 import { playTapSound, setSfxMuted, unlockSfx } from "../lib/sfx";
 // By address, so it isn't part of the code. Its name changes with what is in it, so no device keeps an old list.
-import clipList from "./clips.json?url";
+import clipList from "./clips.txt?url";
 import { pickVoice } from "./pickVoice";
-import { planClips, soundKey, speedOf } from "./voicePieces";
+import { planClips, soundKey, speedOf, unpackClips } from "./voicePieces";
 import { askLine, togetherLine } from "./lines";
 import type { Item } from "./engine";
 
@@ -187,6 +187,12 @@ export function retrySpeech() {
   if (speechWorks === false) speechWorks = null;
 }
 
+/** From inside a tap on her dream: the word in it, sleepily. */
+export function sayDream(word: string) {
+  unlockAudio();
+  void say(word, { rate: 0.5 });
+}
+
 /** One sound of a word: the recording if there is one, otherwise a rising note. */
 export async function saySound(sound: string, index: number): Promise<void> {
   if (!muted) {
@@ -194,7 +200,7 @@ export async function saySound(sound: string, index: number): Promise<void> {
     // a new line still cuts the sound off, as any line does.
     const mine = turn;
     await listReady(400);
-    const file = clipsOn ? clips[soundKey(sound)] : undefined;
+    const file = clipsOn ? fileOf(soundKey(sound)) : undefined;
     if (file && (await playFiles([file], mine, 0)) === "done") {
       await wait(180);
       return;
@@ -225,15 +231,16 @@ const clipsOn = (() => {
   }
   return !(typeof navigator !== "undefined" && navigator.webdriver);
 })();
-let clips: Record<string, string> = {};
+/** The file of a clip. There are none until the list is here. */
+let fileOf: ReturnType<typeof unpackClips> = () => undefined;
 let listLoaded = false;
 const listPromise: Promise<void> =
   typeof window === "undefined" || typeof fetch === "undefined"
     ? Promise.resolve()
     : fetch(clipList)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((m: { clips?: Record<string, string> } | null) => {
-          clips = m?.clips ?? {};
+        .then((r) => (r.ok ? r.text() : ""))
+        .then((list) => {
+          fileOf = unpackClips(list);
         })
         .catch(() => {})
         .finally(() => {
@@ -375,7 +382,7 @@ async function playFiles(files: string[], mine: number, gapMs: number): Promise<
 
 async function sayFromClips(text: string, speed: ReturnType<typeof speedOf>, mine: number): Promise<Played> {
   await listReady(400);
-  const plan = planClips(text, speed, (key) => key in clips);
+  const plan = planClips(text, speed, (key) => !!fileOf(key));
   if (!plan) {
     stats.device++;
     if (stats.misses.length < 200 && !stats.misses.includes(text)) stats.misses.push(text);
@@ -383,7 +390,7 @@ async function sayFromClips(text: string, speed: ReturnType<typeof speedOf>, min
   }
   // A list of options gets a little more room between them than sentences do.
   const gap = plan.length > 2 ? 220 : 150;
-  const played = await playFiles(plan.map((key) => clips[key]), mine, gap);
+  const played = await playFiles(plan.map((key) => fileOf(key)!), mine, gap);
   if (played === "none") stats.failed++;
   else stats.clips++;
   return played;
@@ -398,8 +405,8 @@ function warm(texts: string[]) {
   if (!clipsOn || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
   for (const text of texts) {
     for (const speed of ["normal", "slow"] as const) {
-      const plan = planClips(text, speed, (key) => key in clips);
-      if (plan) for (const key of plan) void load(clips[key]);
+      const plan = planClips(text, speed, (key) => !!fileOf(key));
+      if (plan) for (const key of plan) void load(fileOf(key)!);
     }
   }
 }

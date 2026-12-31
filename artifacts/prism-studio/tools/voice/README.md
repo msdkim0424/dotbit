@@ -1,7 +1,7 @@
 # The buddy's recorded voice
 
 The buddy's lines are recorded ahead of time and ship as small MP3 files in `public/voice/`, listed in
-`src/session/clips.json`. The app plays a clip when it has one and uses the device's own voice for the rest, which is
+`src/session/clips.json` (the app reads `clips.txt`, the same list in a quarter of the space). The app plays a clip when it has one and uses the device's own voice for the rest, which is
 only lines with the child's name in them. Nothing is sent anywhere to be spoken while a child plays: under Korea's
 privacy law (and our own promise), no child data leaves the device for speech.
 

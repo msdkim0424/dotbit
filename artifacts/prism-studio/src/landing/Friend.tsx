@@ -8,7 +8,7 @@ import { useGround } from "../lib/ground";
 import { HEADS } from "../pages";
 import { ADVICE } from "./friends";
 import { HABITS, LOOK, NAMES } from "./Habits";
-import { WOOL } from "./Hero";
+import { WOOL } from "./coat";
 import { Puzzle } from "./Puzzle";
 import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";

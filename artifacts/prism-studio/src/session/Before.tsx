@@ -14,7 +14,7 @@ import { DreamingNora } from "./DreamingNora";
 import { dayNumber, SESSION_PLAN } from "./engine";
 import { HoldButton } from "./HoldButton";
 import type { Child, StoredChild, Wool } from "./store";
-import { unlockAudio } from "./voice";
+import { sayDream, unlockAudio } from "./voice";
 
 /** From the bubble's burst to the first puzzle: long enough to see Nora jump. */
 const WAKING = 1150;
@@ -98,7 +98,7 @@ export function Ready({ child, nights, wool, dream, done, again, others, onPlay,
       <div className="stand stand-nora">
         <div>
           {over ? (
-            <DreamingNora {...herd} friends={friends} mood={awake ? "idle" : "asleep"} dream={dream} />
+            <DreamingNora {...herd} friends={friends} mood={awake ? "idle" : "asleep"} dream={dream} say={sayDream} />
           ) : (
             <>
               <LiveBuddy who="nora" {...herd} friends={friends} mood={awake ? "idle" : "asleep"} snore={4.7} inBubble={bubble} />

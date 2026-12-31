@@ -1,5 +1,5 @@
 // What each page is called in its tab, in a search result and in a shared link. The build writes this into the page's own
-// index.html (vite.config.ts), for everyone who reads a page without running it. "/" has its words in index.html itself.
+// index.html (tools/first), for everyone who reads a page without running it. "/" has its words in index.html itself.
 export const SITE = "https://kids.fivestudy.com/";
 
 export interface Head {
@@ -84,22 +84,16 @@ export const HEADS = {
   },
 } satisfies Record<string, Head>;
 
-/** The app itself: they have the head of the landing page. */
-export const SCREENS = ["play", "parent"];
-
-export const escaped = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+const escaped = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 /** Each page is a folder on the host, which sends /make on to /make/. */
 const addressOf = (name: string) => SITE + (name && `${name}/`);
 
-/**
- * index.html as another page: its own head, and `words` for whoever doesn't run it (landing/plain.ts).
- * Throws when index.html no longer has a line this one changes.
- */
-export function pageOf(html: string, name: keyof typeof HEADS, words: string): string {
+/** index.html with the head of another page. Throws when index.html no longer has a line this one changes. */
+export function pageOf(html: string, name: keyof typeof HEADS): string {
   const { title, description, picture, alt, like = name }: Head = HEADS[name];
-  const put = (find: RegExp, value: string, as = escaped) => {
+  const put = (find: RegExp, value: string) => {
     if (!find.test(html)) throw new Error(`index.html has no ${find}`);
-    html = html.replace(find, (_, before: string, after: string) => before + as(value) + after);
+    html = html.replace(find, (_, before: string, after: string) => before + escaped(value) + after);
   };
   put(/(<title>)[^<]*(<\/title>)/, title);
   put(/(<meta name="description" content=")[^"]*(")/, description);
@@ -112,7 +106,6 @@ export function pageOf(html: string, name: keyof typeof HEADS, words: string): s
     put(new RegExp(`(<meta ${kind}:image" content=")[^"]*(")`), SITE + picture);
     put(new RegExp(`(<meta ${kind}:image:alt" content=")[^"]*(")`), alt);
   }
-  put(/(<noscript>)[^<]*(<\/noscript>)/, words, String);
   return html;
 }
 

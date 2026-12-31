@@ -72,3 +72,36 @@ export function planClips(text: string, speed: Speed, has: (key: string) => bool
 
 /** The name of a single speech sound in clips.json, e.g. "sound|sh". */
 export const soundKey = (sound: string): string => `sound|${sound}`;
+
+// The app gets the list as clips.txt: 15 characters for a clip instead of its whole sentence, a quarter of clips.json. A phone
+// needs it before Nora's first line. The first 7 tell which clip it is, and the other 8 are the name of its file.
+const DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const digits = (n: number, length: number) => Array.from({ length }, (_, i) => DIGITS[Math.floor(n / 64 ** i) % 64]).join("");
+const numberOf = (text: string) => [...text].reduce((n, c, i) => n + DIGITS.indexOf(c) * 64 ** i, 0);
+
+/** 42 bits of cyrb53. A line that isn't recorded has a chance of 1 in 500 million to be taken for one that is. */
+function mark(key: string): string {
+  let [a, b] = [0xdeadbeef, 0x41c6ce57];
+  for (let i = 0; i < key.length; i++) {
+    a = Math.imul(a ^ key.charCodeAt(i), 2654435761);
+    b = Math.imul(b ^ key.charCodeAt(i), 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return digits((b & 1023) * 2 ** 32 + (a >>> 0), 7);
+}
+
+export function packClips(clips: Record<string, string>): string {
+  const packed = Object.entries(clips).map(([key, file]) => [mark(key), digits(parseInt(file, 16), 8)]);
+  if (new Set(packed.map(([m]) => m)).size < packed.length) throw new Error("Two clips look the same in clips.txt");
+  return packed.flat().join("");
+}
+
+/** The file of a clip, by its name in clips.json. */
+export function unpackClips(text: string): (key: string) => string | undefined {
+  const files = new Map((text.match(/.{15}/g) ?? []).map((clip) => [clip.slice(0, 7), clip.slice(7)]));
+  return (key) => {
+    const file = files.get(mark(key));
+    return file && `${numberOf(file).toString(16).padStart(12, "0")}.mp3`;
+  };
+}

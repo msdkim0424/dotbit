@@ -39,9 +39,12 @@ import {
 } from "./contentRead2.ts";
 
 import type { Dream } from "./dream.ts";
+import type { Strand } from "./plan.ts";
 import type { Idea } from "./talk.ts";
 
-export type Strand = "math" | "read" | "write";
+export { SESSION_PLAN, type Strand } from "./plan.ts";
+export { diagnoseWriting, type StrokeTrace } from "./trace.ts";
+
 export type SkillId =
   // Math
   | "count" | "subitize" | "compare" | "one-more" | "one-less" | "add-see" | "count-20" | "add-cover"
@@ -527,23 +530,6 @@ export function diagnoseSight(word: SightWord, picked: string): Diagnosis {
   return { correct: false, finding: "guess" };
 }
 
-export interface StrokeTrace {
-  /** Which dot of the stroke (0 to 1 along it) was nearest where the finger first landed. */
-  startedAt: number;
-  /** Dots passed in the wrong order. */
-  reversed: number;
-  /** They kept lifting off without getting any further along. */
-  lost?: boolean;
-}
-
-/** Wobbly lines are fine at five. Where a stroke starts and which way it runs is the habit that sticks. */
-export function diagnoseWriting(strokes: StrokeTrace[]): Diagnosis {
-  if (strokes.some((s) => s.reversed >= 3)) return { correct: false, finding: "backwards" };
-  if (strokes.some((s) => s.lost)) return { correct: false, finding: "lost-path" };
-  if (strokes.some((s) => s.startedAt > 0.6)) return { correct: false, finding: "starts-low" };
-  return { correct: true, finding: "wrote-it" };
-}
-
 // ---------------------------------------------------------------------------
 // What the child knows
 // ---------------------------------------------------------------------------
@@ -640,11 +626,6 @@ export interface LogEntry {
   /** What it was about, for Nora to dream of. */
   thing?: Dream;
 }
-
-/** Numbers and words take turns, with writing as a change of pace. About ten minutes. */
-export const SESSION_PLAN: Strand[] = [
-  "math", "read", "math", "read", "write", "math", "read", "math", "read", "write", "math", "read",
-];
 
 /** How far a child who has never missed jumps once a rung is solid. Writing has two turns a night, so it leaps too. */
 const JUMP: Record<Strand, number> = { math: 3, read: 2, write: 2 };

@@ -1,9 +1,10 @@
-import React, { lazy, Suspense } from "react";
+import React from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import { keepOffer } from "./lib/install";
 
-// One small router: each page loads only its own code.
+// One small router: each page loads only its own code. Until that is here, a page to read shows what is in its index.html
+// already, which looks the same but for the animals (tools/first).
 //   /        landing page (parents)
 //   /play    the ten-minute nightly session (the product)
 //   /parent  parent page: the week, the notes, what the child knows, settings
@@ -13,7 +14,7 @@ import { keepOffer } from "./lib/install";
 //   /which   which of Nora's friends a child is like. /a-hank and so on are the same page, with a link's own picture
 //   /hank, /viv, /deb, /jeff  what each of Nora's friends always does, and what helps a child who does it too
 //   /privacy, /terms  legal pages
-// A new page needs its words in pages.ts too, and its ground in index.html.
+// A new page needs its words in pages.ts too, its file in tools/first and its ground in index.html.
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const path = window.location.pathname.replace(/\/$/, "").slice(base.length) || "/";
 
@@ -37,13 +38,6 @@ const pages: Record<string, () => Promise<{ default: React.ComponentType }>> = {
   "/privacy": () => import("./landing/Privacy"),
   "/terms": () => import("./landing/Terms"),
 };
-const Page = lazy(pages[path] ?? pages["/"]);
 keepOffer();
-
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <Suspense fallback={null}>
-      <Page />
-    </Suspense>
-  </React.StrictMode>
-);
+const root = ReactDOM.createRoot(document.getElementById("root")!);
+void (pages[path] ?? pages["/"])().then(({ default: Page }) => root.render(<React.StrictMode><Page /></React.StrictMode>));

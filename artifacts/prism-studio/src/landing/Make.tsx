@@ -13,7 +13,7 @@ import { GROUND, useGround } from "../lib/ground";
 import { playTapSound } from "../lib/sfx";
 import { HEADS } from "../pages";
 import { loadDevice } from "../session/store";
-import { WOOL } from "./Hero";
+import { WOOL } from "./coat";
 import { PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";
 import "./make.css";

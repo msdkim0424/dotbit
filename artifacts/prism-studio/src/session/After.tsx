@@ -23,7 +23,7 @@ import { line, noteAsText, type ParentNote } from "./lines";
 import { NextStep } from "./NextStep";
 import { NumberStairs } from "./NumberStairs";
 import type { Child, StoredChild, Wool } from "./store";
-import { hush, pause, say, unlockAudio } from "./voice";
+import { hush, pause, say, sayDream, unlockAudio } from "./voice";
 
 /** The game is offered only if this much of the ten minutes is left. */
 const STAIRS_MIN_MS = 90 * 1000;
@@ -144,7 +144,7 @@ export function Bye({ child, nights, wool, dream, played, greet, msLeft, onGreet
       <div className="stand stand-nora">
         <div ref={nora}>
           <DreamingNora mood={mood} tired={0.75} {...herd} soon={herd.wool.length >= SOON}
-            dream={picked ? dream : undefined}
+            dream={picked ? dream : undefined} say={sayDream}
             onBreath={() => snores.current++ < SNORES && playSnore()}
             onGive={(beads) => {
               playTapSound(Math.floor(beads / 2.6));

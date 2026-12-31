@@ -30,9 +30,10 @@ const MATCH_PAGE = { ignoreVary: true, ignoreSearch: true };
 
 const scope = new URL(self.registration.scope);
 const at = (path) => new URL(path, scope).href;
-const SHELL = at("./");
+/** For a page nobody has opened here before. The app's own page shows nothing by itself, so it can stand for any other. */
+const SHELL = at("play");
 
-const PRECACHE_PAGES = [at("./"), at("play")];
+const PRECACHE_PAGES = [at("./"), SHELL];
 const PRECACHE_FILES = [
   "manifest.webmanifest",
   "favicon.svg",
@@ -106,10 +107,7 @@ async function clip(request) {
 async function page(request) {
   const cache = await caches.open(PAGES);
   const fromNetwork = fetch(request).then(async (response) => {
-    if (response.ok && response.type === "basic") {
-      await cache.put(request, response.clone());
-      await cache.put(SHELL, response.clone());
-    }
+    if (response.ok && response.type === "basic") await cache.put(request, response.clone());
     return response;
   });
   fromNetwork.catch(() => {});

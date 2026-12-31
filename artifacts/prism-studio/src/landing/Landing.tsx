@@ -10,11 +10,12 @@ import { FULL, WOOL_COLORS } from "../beads/wool";
 import { Hill } from "../components/Hill";
 import { Points } from "../components/Points";
 import { DreamingNora } from "../session/DreamingNora";
-import { SESSION_PLAN } from "../session/engine";
 import type { ParentNote } from "../session/lines";
+import { SESSION_PLAN } from "../session/plan";
+import { WOOL } from "./coat";
 import { CountToy } from "./CountToy";
 import { Habits } from "./Habits";
-import { Hero, WOOL } from "./Hero";
+import { Hero } from "./Hero";
 import { ReadToy } from "./ReadToy";
 import { PlayLink, SiteFooter, useTitle } from "./site";
 import { WriteToy } from "./WriteToy";
@@ -47,6 +48,11 @@ function useSeen<T extends Element>(threshold = 0.35) {
 /** A whole night on a string. When its last bead is on, everyone is asleep. */
 function Night() {
   const [ref, seen] = useSeen<HTMLElement>();
+  /** More to load than the rest of this page, so it waits until she is asleep. */
+  const voice = useRef<typeof import("../session/voice")>(null);
+  useEffect(() => {
+    if (seen) void import("../session/voice").then((v) => (voice.current = v), () => {});
+  }, [seen]);
   return (
     <section ref={ref} className="k-night">
       <BeadString done={seen ? SESSION_PLAN.length : 0} over delay={170} />
@@ -60,7 +66,7 @@ function Night() {
         </figure>
       </div>
       <div className="k-sleeper">
-        <DreamingNora dream={DREAM} wool={WOOL} tired={0.8} mood={seen ? "asleep" : "idle"}
+        <DreamingNora dream={DREAM} say={(word) => voice.current?.sayDream(word)} wool={WOOL} tired={0.8} mood={seen ? "asleep" : "idle"}
           friends={EVERYONE.map((species) => ({ species, mood: seen ? "asleep" : "idle" }))} />
       </div>
       <Hill side />

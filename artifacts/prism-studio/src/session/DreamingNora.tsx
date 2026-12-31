@@ -3,11 +3,13 @@ import { isCalm } from "../beads/buddy";
 import { LiveBuddy } from "../beads/LiveBuddy";
 import { DotPicture } from "./DotPicture";
 import type { Dream } from "./dream";
-import { say, unlockAudio } from "./voice";
 import "./dream.css";
 
-/** Nora. Once she is asleep, a bubble floats up from her with what she dreams about. Pressing it says the word, sleepily. */
-export function DreamingNora({ dream, onBreath, ...nora }: Omit<React.ComponentProps<typeof LiveBuddy>, "who"> & { dream?: Dream }) {
+/** Nora. Once she is asleep, a bubble floats up from her with what she dreams about. Pressing it says the word (voice.ts, sayDream). */
+export function DreamingNora({ dream, say, onBreath, ...nora }: Omit<React.ComponentProps<typeof LiveBuddy>, "who"> & {
+  dream?: Dream;
+  say: (word: string) => void;
+}) {
   const [snored, setSnored] = useState(isCalm);
   return (
     <div className="dreamer" data-dream={!!dream || undefined}>
@@ -19,11 +21,7 @@ export function DreamingNora({ dream, onBreath, ...nora }: Omit<React.ComponentP
       {dream && snored && nora.mood === "asleep" && (
         <>
           <i className="dream-breath" />
-          <button type="button" className="dream" aria-label={`Nora dreams about: ${dream.text}`}
-            onClick={() => {
-              unlockAudio();
-              void say(dream.text, { rate: 0.5 });
-            }}>
+          <button type="button" className="dream" aria-label={`Nora dreams about: ${dream.text}`} onClick={() => say(dream.text)}>
             <DotPicture picture={dream.picture} className="dream-picture" />
           </button>
         </>

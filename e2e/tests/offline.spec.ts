@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);
 });
 
-/** Waits for the offline worker to control the page and for the warm-up (registerSW.ts keeps files after 2.5 s). */
+/** Waits for the offline worker to control the page and for the warm-up (ahead.ts keeps files after 2.5 s). */
 async function workerReady(page: Page) {
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15_000 });
   await page.waitForTimeout(3500);

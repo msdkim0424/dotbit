@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { TraceBeads, TraceLines } from "../beads/Trace";
-import { LETTERS } from "../session/content";
+import { LETTERS } from "../session/letters";
 import { createPen, dotsAlong, fingerAlong, REACH, type Point } from "../session/trace";
 
 const WORD = ["s", "u", "n"];

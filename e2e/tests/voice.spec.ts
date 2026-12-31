@@ -1,6 +1,7 @@
 // Nora's recorded voice (public/voice/, c4a18fb). Clips are off in automated browsers unless
 // localStorage "dotbit:voice" = "clips". This spec turns them on and watches Web Audio itself: which clip file each
 // AudioBufferSourceNode plays, when it starts and stops, and when the device voice speaks.
+import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { backToReady, byeHold, fakeSpeech, freshStart, playButton, playSession, setUp, stopSession, watchErrors } from "./helpers";
 import { expect, test } from "./fixtures";
@@ -71,11 +72,9 @@ async function watchClips(page: Page) {
 
 const clipsOf = (page: Page) => page.evaluate(() => (window as unknown as { __clips: ClipEvent[] }).__clips);
 const speechOf = (page: Page) => page.evaluate(() => (window as unknown as { __speech: { text: string; start: number; end: number }[] }).__speech);
-/** The list of clips the page loaded. */
-const clipList = (page: Page) => page.evaluate(async () => {
-  const list = performance.getEntriesByType("resource").find((r) => /\/clips[^/]*\.json$/.test(r.name))!;
-  return (await (await fetch(list.name)).json()).clips as Record<string, string>;
-});
+/** Every line that is recorded, by the name of its file. */
+const { clips: recorded } = JSON.parse(readFileSync(new URL("../../artifacts/prism-studio/src/session/clips.json", import.meta.url), "utf8")) as { clips: Record<string, string> };
+const byFile = Object.fromEntries(Object.entries(recorded).map(([key, file]) => [file, key]));
 
 /** No two clips at once, and no clip while the device voice speaks (allowing a 30 ms hand-over). */
 function overlaps(clips: ClipEvent[], speech: { text: string; start: number; end: number }[]) {
@@ -120,7 +119,6 @@ test("a night with recorded clips: they load, play one after another, never over
 
   const clips = await clipsOf(page);
   const speech = await speechOf(page);
-  const byFile = Object.fromEntries(Object.entries(await clipList(page)).map(([k, f]) => [f, k]));
   expect(failedClips, "clip files that failed to load").toEqual([]);
   expect(clips.length, "no clip ever played").toBeGreaterThan(20);
   expect(clips.filter((c) => !byFile[c.file]), "played a file that isn't in the list").toEqual([]);
@@ -133,7 +131,7 @@ test("a night with recorded clips: they load, play one after another, never over
     const key = byFile[c.file];
     const text = key.slice(key.indexOf("|") + 1);
     if (c.bubble && c.bubble === text) checked++;
-    else if (c.bubble && Object.prototype.hasOwnProperty.call(await Promise.resolve(byFile), c.file) && key.startsWith("normal|") && c.bubble.length < 60 && !c.bubble.includes(text)) {
+    else if (c.bubble && key.startsWith("normal|") && c.bubble.length < 60 && !c.bubble.includes(text)) {
       wrong.push(`bubble "${c.bubble}" but clip "${text}"`);
     }
   }

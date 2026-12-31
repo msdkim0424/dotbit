@@ -12,7 +12,7 @@ import { useSend } from "../lib/send";
 import { HEADS, SITE } from "../pages";
 import { sendPicture } from "../parent/picture";
 import { type HabitOf, LOOK, NAMES } from "./Habits";
-import { WOOL } from "./Hero";
+import { WOOL } from "./coat";
 import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import { about, named, result, SCENES, yours } from "./scenes";
 import { whichPicture } from "./whichPicture";

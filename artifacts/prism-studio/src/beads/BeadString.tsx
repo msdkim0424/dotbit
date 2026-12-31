@@ -1,5 +1,5 @@
 import React from "react";
-import { SESSION_PLAN, type Strand } from "../session/engine";
+import { SESSION_PLAN, type Strand } from "../session/plan";
 
 export const STRAND_COLOR: Record<Strand, string> = { math: "var(--color-blue)", read: "var(--color-coral)", write: "var(--color-mint)" };
 

@@ -7,8 +7,8 @@ import { DotPicture } from "../session/DotPicture";
 import { answerOf, diagnoseAdd, diagnoseCount, diagnoseLetter, diagnoseRead, type Diagnosis, type Item, type Tap } from "../session/engine";
 import { AFTER_HELP, askLine, hintLine, PRAISE } from "../session/lines";
 import { Cup } from "../session/tasks/parts";
+import { WOOL } from "./coat";
 import type { HabitOf } from "./Habits";
-import { WOOL } from "./Hero";
 
 type Of<K extends Item["kind"]> = Extract<Item, { kind: K }>;
 type Asked = Of<"count"> | Of<"add"> | Of<"letter"> | Of<"read">;
