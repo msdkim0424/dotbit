@@ -144,7 +144,7 @@ test("what the note says, night by night", () => {
   assert.deepEqual(notes.map((n) => n.points.find((p) => p.label === "Try this tomorrow")!.text.split(".")[0]),
     ["One letter at a time", "Write it big", "The bat, then the ball"]);
   assert.ok(notes.every((n) => !n.points.some((p) => p.label === "Still tricky")));
-  assert.equal(text(play(sure, 1, "hank").notes[0]), "3 sums tonight, and Ida never counted everything from one. Two nights to go.");
+  assert.equal(text(play(sure, 1, "hank").notes[0]), "3 problems tonight, and Ida never counted everything from one. Two nights to go.");
   assert.match(text(play(sure, 1, "jeff").notes[0]), /^\d+ things to count tonight, and Ida never answered before counting\./);
   // Went to bed after one puzzle
   const none = sawTonight("Ida", { who: "deb", nights: [], before: null, on: true }, [], 10);
@@ -155,15 +155,15 @@ test("the answer is a word and the numbers, and the second time it says what has
   const nights = (...did: number[]) => did.map((d, i) => ({ day: 20 + i, night: i + 1, chances: 3, did: d }));
   const say = (now: number[], before: number[] | null = null) =>
     answer({ who: "hank", nights: nights(...now), before: before && nights(...before) }).join(" ").replaceAll("\u00a0", " ");
-  assert.equal(say([0, 0, 0]), "No. In three nights: none of 9 sums.");
-  assert.equal(say([0, 1, 0]), "Hardly. In three nights: 1 of 9 sums.");
-  assert.equal(say([1, 1, 1]), "Sometimes. In three nights: 3 of 9 sums.");
-  assert.equal(say([2, 1, 2]), "Yes, often. In three nights: 5 of 9 sums.");
-  assert.equal(say([0, 0, 0], [3, 2, 2]), "Not any more. In three nights: none of 9 sums. Last time it was 7 of 9.");
-  assert.equal(say([1, 1, 1], [3, 2, 2]), "Less than last time. In three nights: 3 of 9 sums. Last time it was 7 of 9.");
-  assert.equal(say([2, 2, 2], [2, 2, 3]), "As often as last time. In three nights: 6 of 9 sums. Last time it was 7 of 9.");
+  assert.equal(say([0, 0, 0]), "No. In three nights: none of 9 problems.");
+  assert.equal(say([0, 1, 0]), "Hardly ever. In three nights: 1 of 9 problems.");
+  assert.equal(say([1, 1, 1]), "Sometimes. In three nights: 3 of 9 problems.");
+  assert.equal(say([2, 1, 2]), "Yes, often. In three nights: 5 of 9 problems.");
+  assert.equal(say([0, 0, 0], [3, 2, 2]), "Not anymore. In three nights: none of 9 problems. Last time it was 7 of 9.");
+  assert.equal(say([1, 1, 1], [3, 2, 2]), "Less than last time. In three nights: 3 of 9 problems. Last time it was 7 of 9.");
+  assert.equal(say([2, 2, 2], [2, 2, 3]), "As often as last time. In three nights: 6 of 9 problems. Last time it was 7 of 9.");
   const look: Looking = { who: "hank", nights: [], before: nights(3, 2, 2), on: true };
-  assert.deepEqual(news(look), ["Nora is looking again.", "Three nights to go.", "Last time it was 7 of 9 sums."]);
+  assert.deepEqual(news(look), ["Nora is looking again.", "Three nights to go.", "Last time it was 7 of 9 problems."]);
   assert.deepEqual(news({ ...look, before: null }), ["Nora is looking.", "Three nights to go."]);
   assert.deepEqual(news({ ...look, nights: nights(1, 2) }), ["Nora is looking.", "One night to go."]);
 });

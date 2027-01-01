@@ -38,7 +38,7 @@ function four(s: Stage, top: number, high: number, inside: (i: number, x: number
 
 /** Half a bar of the tune. Everything changes on one. */
 const HALF = (60 / 126 / 2) * 4;
-const [VIV, DEB, HANK, JEFF, ASKS, ENDS] = [2, 5, 8, 12, 15, 19].map((n) => n * HALF);
+const [VIV, DEB, HANK, JEFF, ASKS, ENDS] = [2, 5, 8, 13, 17, 21].map((n) => n * HALF);
 
 /** A shoe around the middle of its sole at x, y. `toe` is 1 with its toe to the right. */
 function shoe(s: Stage, x: number, y: number, step: number, color: string, toe: number, turn = 0, big = 1) {
@@ -69,12 +69,12 @@ const shoes: Film = {
           // Next to each other, as shoes stand in a hall.
           for (const side of [-1, 1]) shoe(s, x + side * 74, y + 452, 13, ALL[i].shoes, 1);
         });
-        s.words(["“Shoes on,", "please.”"], { size: 188, y: 318 });
+        s.words(["“Shoes on,", "please.”"], { size: 188, y: 318, told: "Shoes on, please." });
         if (s.now(1.3)) s.sound("land", { loud: 0.7 });
       },
       viv(t) {
         s.fill(PINK);
-        s.words(["Viv heard", "“shop”."], { size: 180, y: 400, from: s.t - t });
+        s.words(["Viv heard", "“shop”."], { size: 180, y: 400, from: VIV, told: "Viv heard shop." });
         for (const at of [0.2, 1.0, 1.8]) if (s.now(VIV + at)) viv.jump(3);
         const pose = viv.step(s.dt, { mood: "idle", watch: { x: 0.9, y: 0.1 } });
         Object.assign(pose, { joy: true, ears: 0.8, ear2: 0.8 });
@@ -94,8 +94,8 @@ const shoes: Film = {
       deb(t) {
         s.fill(SKY);
         const sees = 1.43;
-        s.words(["Deb has", "hers on."], { size: 180, y: 400, from: s.t - t, to: DEB + sees - 0.12 });
-        s.words(["On the", "wrong feet."], { size: 180, y: 400, from: DEB + sees });
+        s.words(["Deb has", "hers on."], { size: 180, y: 400, from: DEB, to: DEB + sees - 0.12, told: "Deb has hers on." });
+        s.words(["On the", "wrong feet."], { size: 180, y: 400, from: DEB + sees, told: "On the wrong feet." });
         if (s.now(DEB + 0.1)) deb.jump(1.6);
         if (s.now(DEB + sees)) s.sound("boop");
         const pose = deb.step(s.dt, { mood: "idle", watch: t < sees ? { x: 0, y: -0.4 } : { x: Math.sin(t * 6) * 0.4, y: 1 } });
@@ -108,11 +108,11 @@ const shoes: Film = {
       hank(t) {
         s.fill(SUN);
         // On, no, off. Faster every time.
-        const rounds = [0, 1.43, 2.62];
+        const rounds = [0, 1.9, 3.33];
         const n = rounds.filter((at) => t >= at).length - 1;
-        const [from, long] = [rounds[n], n ? 1.19 : 1.43];
+        const [from, long] = [rounds[n], n ? 1.43 : 1.9];
         const said = [["Hank's sock", "feels funny."], ["He starts", "again."], ["And", "again."]];
-        said.forEach((lines, i) => s.words(lines, { size: 172, y: 400, from: HANK + rounds[i], to: HANK + (rounds[i + 1] ?? 9) - 0.12 }));
+        said.forEach((lines, i) => s.words(lines, { size: 172, y: 400, from: HANK + rounds[i], to: HANK + (rounds[i + 1] ?? 9) - 0.12, told: `${lines.join(" ")}` }));
         const q = (t - from) / long;
         const [on, off] = [0.26, 0.74];
         if (s.now(HANK + from + on * long)) {
@@ -143,7 +143,7 @@ const shoes: Film = {
         const x = W / 2 - 40 + (Math.max(0, t - goes) / 0.24) ** 2 * 420;
         const step = 660 / COLS;
         if (s.now(JEFF + goes)) s.sound("whoosh", { loud: 1.3 });
-        const back = ease(t, 1.95, 2.2) - ease(t, 2.6, 2.8);
+        const back = ease(t, 2.1, 2.35) - ease(t, 3.2, 3.4);
         const at = t < 1.4 ? x : W + 380 - back * 330;
         const pose = jeff.step(s.dt, { mood: "idle", watch: t < goes ? { x: 1, y: 0 } : { x: -0.9, y: 0.6 } });
         if (t < 1.4) pose.lean += 0.2 * ease(t, goes - 0.16, goes + 0.1);
@@ -154,9 +154,9 @@ const shoes: Film = {
           if (s.now(JEFF + goes + 0.6 + i * 0.07)) s.sound("land", { pitch: 1.6, loud: 0.6 });
           shoe(s, W / 2 - 40 + side * 200 + 60 * Math.sin((q * Math.PI) / 2), 1500 - Math.sin(q * Math.PI) * 170, step, SUN, side, q * Math.PI * 2);
         });
-        s.words(["Jeff is", "outside."], { size: 184, y: 400, color: WHITE, from: JEFF + 0.95, to: JEFF + 1.83 });
-        s.words(["In socks."], { size: 200, y: 480, color: WHITE, from: JEFF + 1.95 });
-        if (s.now(JEFF + 2)) s.sound("pop", { pitch: 0.8 });
+        s.words(["Jeff is", "outside."], { size: 184, y: 400, color: WHITE, from: JEFF + 0.6, to: JEFF + 1.98, told: "Jeff is outside." });
+        s.words(["In socks."], { size: 200, y: 480, color: WHITE, from: JEFF + 2.1, told: "In socks." });
+        if (s.now(JEFF + 2.15)) s.sound("pop", { pitch: 0.8 });
       },
       asks(t) {
         four(s, 700, 440, (i, x, y) => {
@@ -171,7 +171,7 @@ const shoes: Film = {
           s.cast(who, x, y + 338, 330, pose);
           s.plain(name, x, y + 412, 66, ALL[i].ground === GREEN ? WHITE : INK, { alpha: ease(t, 0.3 + i * 0.238, 0.5 + i * 0.238) });
         });
-        s.words(["Which one", "is yours?"], { size: 188, y: 318, from: ASKS });
+        s.words(["Which one", "is yours?"], { size: 188, y: 318, from: ASKS, told: "Which one is yours?" });
         const p = ease(t, 0.5, 0.8);
         s.ctx.save();
         s.ctx.globalAlpha = p;

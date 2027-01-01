@@ -51,7 +51,7 @@ export function CountToy() {
   return (
     <article className="k-toy k-math">
       <h2>Math</h2>
-      <p>From counting to two-digit sums.</p>
+      <p>From counting to two-digit addition.</p>
       <div className="k-beads" role="group" aria-label="Beads to count" data-right={right || undefined}>
         {places.map((loose, i) => {
           const [x, y] = right ? inRows(n, i) : loose;

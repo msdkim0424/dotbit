@@ -12,7 +12,7 @@ import { between, clamp, ease, type Film, INK, NIGHT, NIGHT_HILL, Pile, PINK, SK
 /** Half a bar of the tune. Everything changes on one. */
 const HALF = (60 / 126 / 2) * 4;
 /** The question, Nora with her looking glass, the three nights, the answer, and where to find out. */
-const [LOOKS, FIRST, SECOND, THIRD, ANSWER, CARD, ENDS] = [3, 5, 9, 11, 12.5, 16.5, 20.5].map((n) => n * HALF);
+const [LOOKS, FIRST, SECOND, THIRD, ANSWER, CARD, ENDS] = [4, 6, 10, 12, 13.5, 19, 23].map((n) => n * HALF);
 const NIGHTS = [FIRST, SECOND, THIRD, ANSWER];
 
 const WOOL = Array.from({ length: 9 }, (_, i) => WOOL_COLORS[(i * 2 + Math.floor(i / 5)) % 5]);
@@ -38,9 +38,10 @@ interface Asked {
   of: HabitOf;
   /** The second that shows it best. */
   cover: number;
-  /** The question, and how big. */
+  /** The question, and how big. She says it too, so nobody else does until she has finished. */
   asks: string[];
   size: number;
+  told: string;
   /** What the friend does under it. */
   does: (s: Stage, who: Actor, t: number) => void;
   /** Draws the question itself, if it does something too. */
@@ -51,8 +52,9 @@ interface Asked {
   /** What she tells the child the first night: the app's own line, and which part of the recording. */
   hint: { at: number; line: string; cut: [number, number]; text: string[] };
   answer: string;
-  /** What she tells the parent, or what the friend has to say about it. */
+  /** What she tells the parent, and says, or what the friend has to say about it. */
   helps?: string[];
+  tells?: string;
   ends?: (s: Stage, pile: Pile, t: number) => void;
 }
 
@@ -254,7 +256,7 @@ export function film(a: Asked): Film {
       const question = (t: number) => {
         s.fill(ground);
         if (a.question) a.question(s, t);
-        else s.words(a.asks, { size: a.size, y: 320, color: ink });
+        else s.words(a.asks, { size: a.size, y: 320, color: ink, told: a.told });
         a.does(s, friend, t);
       };
 
@@ -276,7 +278,7 @@ export function film(a: Asked): Film {
           s.cast("nora", W / 2, floor, width, pose, WOOL);
         };
         world();
-        s.words(["Nora looks", "for it."], { size: 180, y: 330, color: WHITE, from: LOOKS });
+        s.words(["Nora looks", "for it."], { size: 180, y: 330, color: WHITE, from: LOOKS, told: "Nora looks for it." });
         glass(s, x, eye.y - Math.sin(over * Math.PI) * 60, 172, 2.1, { x: x + 130, y: eye.y + 400 }, world);
       };
 
@@ -341,7 +343,7 @@ export function film(a: Asked): Film {
         s.fill(ground);
         const did = a.nights.reduce((sum, [, n]) => sum + n, 0);
         if (s.now(ANSWER)) s.sound("fanfare", { loud: 0.9 });
-        s.words([a.answer], { size: a.answer.length > 8 ? 196 : 220, y: 330, color: ink, from: ANSWER });
+        s.words([a.answer], { size: a.answer.length > 8 ? 196 : 220, y: 330, color: ink, from: ANSWER, told: a.answer });
         s.plain(`In three nights: ${did} of 9.`, W / 2, 440, 74, ink, { weight: 600, alpha: ease(t, 0.3, 0.5) });
         a.nights.forEach(([, n], r) => {
           const y = 568 + r * 124;
@@ -363,8 +365,9 @@ export function film(a: Asked): Film {
           if (s.now(ANSWER + tells)) {
             pile.nora.bump();
             s.sound("pop");
+            s.tell(a.tells!);
           }
-          pile.step({ mood: t > tells && t < tells + 1.5 ? "speaking" : "idle", watch: { x: 0, y: 0 } }, () => ({ mood: "idle", watch: { x: 0, y: 0 } }));
+          pile.step({ mood: t > tells && t < tells + 3 ? "speaking" : "idle", watch: { x: 0, y: 0 } }, () => ({ mood: "idle", watch: { x: 0, y: 0 } }));
           pile.draw(HERS.x, HERS.floor, 500, WOOL);
           bubble(s, 528, 1290, spring(t, tells, 0.36), a.helps!);
         }
@@ -381,7 +384,7 @@ export function film(a: Asked): Film {
           end.step({ mood: "asleep", snore: 3.4 }, () => ({ mood: "asleep" }));
           s.fill(NIGHT);
           s.hill(NIGHT_HILL, 1190);
-          s.card(CARD + 0.05, WHITE, { title: ["Find out in", "three nights."], what: "Ten minutes a night, for ages 4 to 8. Free to try.", where: `kids.fivestudy.com/${a.of}` });
+          s.card(CARD + 0.05, WHITE, { title: ["Find out in", "three nights."], told: "Find out in three nights.", what: "Ten minutes a night, for ages 4 to 8. Free to try.", where: `kids.fivestudy.com/${a.of}` });
           end.draw(W / 2, 1290, 700, WOOL);
         }
       };
@@ -398,14 +401,15 @@ const calls = (s: Stage, x: number, y: number, big: number, text: string, wide =
   s.says(x, y, big, wide, () => s.plain(text, 0, 60, text.length > 2 ? 120 : 172, INK));
 
 /** The letters in the question turn round themselves, and she goes along. */
-const TURNS = [0.95, 1.9];
+const TURNS = [1.2, 2.5];
 const deb: Asked = {
   of: "deb",
-  cover: 2.7,
+  cover: 3.3,
   asks: ["Does yours", "mix up"],
   size: 184,
+  told: "Does yours mix up b and d?",
   question(s, t) {
-    s.words(["Does yours", "mix up"], { size: 184, y: 320 });
+    s.words(["Does yours", "mix up"], { size: 184, y: 320, told: "Does yours mix up b and d?" });
     const { ctx } = s;
     ctx.save();
     ctx.font = "800 184px Gabarito";
@@ -442,14 +446,16 @@ const deb: Asked = {
   hint: { at: 1.42, line: "Those two look like twins! Look which way it's facing.", cut: [0, 2.4], text: ["Those two", "look like", "twins!"] },
   answer: "Yes, often.",
   helps: ["Try one letter", "at a time.", "Start with b."],
+  tells: "Try one letter at a time. Start with b.",
 };
 
-const WORDS = [{ word: "frog", at: 0, calls: 0.4 }, { word: "flag", at: 0.95, calls: 1.3 }, { word: "fox", at: 1.9, calls: 2.2 }];
+const WORDS = [{ word: "frog", at: 0, calls: 0.4 }, { word: "flag", at: 1.2, calls: 1.6 }, { word: "fox", at: 2.6, calls: 2.95 }];
 const viv: Asked = {
   of: "viv",
   cover: 0.75,
   asks: ["Does yours read", "the first letter", "and guess?"],
   size: 134,
+  told: "Does yours read the first letter and guess?",
   // Whatever starts with f is a fish.
   does(s, who, t) {
     const now = WORDS.filter((w) => t >= w.at).at(-1)!;
@@ -457,7 +463,8 @@ const viv: Asked = {
       if (i && s.now(w.at)) s.sound("pop");
       if (!s.now(w.calls)) return;
       who.jump(2.2 + i * 0.5);
-      s.say("fish", { rate: 1.2 });
+      if (i === 2) s.say("fish", { rate: 1.2 });
+      else s.sound("boop", { pitch: 1.4 });
     });
     const { ctx } = s;
     const big = now.at ? 0.8 + 0.2 * spring(t, now.at, 0.3) : 1;
@@ -484,15 +491,17 @@ const viv: Asked = {
   hint: { at: 1.42, line: "Good start! That one begins the same. Now read all the way to the end.", cut: [1.42, 3.72], text: ["That one", "begins", "the same."] },
   answer: "Sometimes.",
   helps: ["Cover the", "picture. Say", "every sound."],
+  tells: "Cover the picture. Say every sound.",
 };
 
 /** When each bead is there, and when he has to start again because of it. */
-const ROUNDS = [{ n: 5, drops: -1, from: 0.24, each: 0.13 }, { n: 6, drops: 1.0, from: 1.2, each: 0.105 }, { n: 7, drops: 1.92, from: 2.1, each: 0.095 }];
+const ROUNDS = [{ n: 5, drops: -1, from: 0.24, each: 0.15 }, { n: 6, drops: 1.25, from: 1.45, each: 0.12 }, { n: 7, drops: 2.2, from: 2.36, each: 0.08 }];
 const hank: Asked = {
   of: "hank",
   cover: 0.6,
   asks: ["Does yours", "count everything", "from one?"],
   size: 128,
+  told: "Does yours count everything from one?",
   does(s, who, t) {
     const round = ROUNDS.filter((r) => t >= r.drops).at(-1)!;
     const n = clamp(Math.floor((t - round.from) / round.each) + 1, 0, round.n);
@@ -507,7 +516,7 @@ const hank: Asked = {
         who.bump();
       }
       for (let i = 0; i < r.n; i++) if (s.now(r.from + i * r.each)) s.sound("tap", { pitch: i, loud: 0.8 });
-      if (k < 2 && s.now(r.from + (r.n - 1) * r.each)) s.say(String(r.n), { rate: 0.86 });
+      if (k === 2 && s.now(r.from + (r.n - 1) * r.each)) s.say(String(r.n), { rate: 0.86 });
     });
     const shock = round.drops > 0 && t < round.drops + 0.3;
     const pose = who.step(s.dt, { mood: n > 0 && n < round.n ? "speaking" : "idle", watch: { x: ((n - 1) % 4) / 2 - 0.75, y: -1 } });
@@ -520,21 +529,24 @@ const hank: Asked = {
   hint: { at: 1.42, line: "Let's keep the bigger number in our head, and count on.", cut: [0, 2.72], text: ["Let's keep the", "bigger number", "in our head."] },
   answer: "Yes, often.",
   helps: ["Hide the five.", "Then count on:", "six, seven."],
+  tells: "Hide the five. Then count on: six, seven.",
 };
 
-const GUESSES = [{ at: 0.3, text: "9!", line: "9" }, { at: 1.15, text: "4!", line: "4" }, { at: 2.0, text: "100!", line: "100" }];
+const GUESSES = [{ at: 0.35, text: "9!" }, { at: 1.4, text: "4!" }, { at: 2.5, text: "100!", line: "100" }];
 const jeff: Asked = {
   of: "jeff",
   cover: 0.5,
   asks: ["Does yours", "answer before", "counting?"],
   size: 152,
+  told: "Does yours answer before counting?",
   // He has the answer before there is anything to count.
   does(s, who, t) {
     const now = GUESSES.filter((g) => t >= g.at).at(-1);
     GUESSES.forEach((g) => {
       if (!s.now(g.at)) return;
       who.jump(3);
-      s.say(g.line, { rate: 1.32 });
+      if (g.line) s.say(g.line, { rate: 1.32 });
+      else s.sound("boop", { pitch: 1.4 });
     });
     s.beads(Array.from({ length: 6 }, (_, i) => {
       const at = 0.36 + i * 0.3;
@@ -549,7 +561,7 @@ const jeff: Asked = {
   card: SKY,
   nights: [[counts(6, ["6", "7", "9"], 2, 0.5), 1], [counts(5, ["4", "5", "8"], 1, 1.2, 0.34, 0.13), 0], [counts(4, ["3", "4", "6"], 1, 0.62, 0.18, 0.08), 0]],
   hint: { at: 1.42, line: "Let's find out for sure. Touch each one and count.", cut: [1.96, 4.15], text: ["Touch each", "one and", "count."] },
-  answer: "Hardly.",
+  answer: "Hardly ever.",
   // His own answer is as quick as ever.
   ends(s, pile, t) {
     const at = 1.43;

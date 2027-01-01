@@ -8,7 +8,8 @@ import { WOOL_COLORS } from "../../src/beads/wool";
 import { hillAt } from "../../src/landing/card";
 import { between, clamp, dice, ease, type Film, GREEN, mix, NIGHT, NIGHT_HILL, Pile, spring, SUN, W, WHITE } from "./stage";
 
-interface Words { count: string[]; is: string[]; told: string[]; next: string[]; card?: { title: string[]; what: string } }
+/** `aloud` is what she says with the last three. In Korean there is only music. */
+interface Words { count: string[]; is: string[]; told: string[]; next: string[]; aloud?: [is: string, told: string, next: string]; card?: { title: string[]; what: string } }
 
 /** Half a bar of the tune. */
 const HALF = (60 / 126 / 2) * 4;
@@ -23,7 +24,7 @@ const [TOP, STEEP, FLOOR, WIDE] = [1390, 130, 1500, 700];
 /** How hard a bead is pulled down. */
 const G = 3000;
 
-const year = ({ count, is, told, next, card }: Words, colors: readonly string[]): Film => ({
+const year = ({ count, is, told, next, aloud, card }: Words, colors: readonly string[]): Film => ({
   seconds: CARD + 3.7,
   cover: HUSH - 0.25,
   music: [{ kind: "bounce", from: BANG, to: HUSH - 0.05 }, { kind: "lullaby", from: CARD + 0.3, to: CARD + 3.7 }],
@@ -61,6 +62,7 @@ const year = ({ count, is, told, next, card }: Words, colors: readonly string[])
       [0, 1, 2].forEach((n) => {
         if (!s.now(n * HALF)) return;
         s.sound("note", { pitch: n * 2, loud: 1.1 });
+        if (aloud) s.say(String(3 - n));
         pile.others.forEach(({ actor }) => actor.jump(2.4));
       });
       if (s.now(BANG)) s.sound("fanfare", { loud: 1.1 });
@@ -107,9 +109,9 @@ const year = ({ count, is, told, next, card }: Words, colors: readonly string[])
         s.beads([{ x: at.x, y: at.y - 40, r: 40, color: "#ff7a6b" }]);
       }
 
-      s.words(is, { size: 150, y: 290, from: BANG, to: HUSH - 0.1, step: 0.06 });
-      s.words(told, { size: 172, y: 356, from: HUSH + 0.55, to: NEXT - 0.12 });
-      s.words(next, { size: 172, y: 356, from: NEXT, to: CARD - 0.9 });
+      s.words(is, { size: 150, y: 290, from: BANG, to: HUSH - 0.1, step: 0.06, told: aloud?.[0] });
+      s.words(told, { size: 172, y: 356, from: HUSH + 0.55, to: NEXT - 0.12, told: aloud?.[1] });
+      s.words(next, { size: 172, y: 356, from: NEXT, to: CARD - 0.9, told: aloud?.[2] });
     };
   },
 });
@@ -120,6 +122,7 @@ export const YEAR: Record<string, Film> = {
     is: ["2027 is", "the year of", "the sheep."],
     told: ["Nobody", "told Nora."],
     next: ["The next one", "is in 2039."],
+    aloud: ["2027 is the year of the sheep.", "Nobody told Nora.", "The next one is in 2039."],
   }, WOOL_COLORS),
   "year-ko": year({
     count: ["양의 해까지"],

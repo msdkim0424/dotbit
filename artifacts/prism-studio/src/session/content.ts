@@ -195,7 +195,7 @@ export const SIGHT_WORDS: SightWord[][] = [
     s("my", "my hat"), s("go", "ready, set, go"), s("we", "we can play"), s("see", "I see you"), s("no", "no thank you"),
   ],
   [
-    s("he", "he is tall"), s("she", "she is fast"), s("was", "it was fun"), s("said", "Mum said yes"), s("you", "I see you"),
+    s("he", "he is tall"), s("she", "she is fast"), s("was", "it was fun"), s("said", "Mom said yes"), s("you", "I see you"),
     s("are", "you are kind"), s("they", "they play"), s("like", "I like cake"), s("of", "a cup of milk"), s("for", "a gift for you"),
   ],
   [

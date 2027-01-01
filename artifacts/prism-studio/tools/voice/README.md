@@ -21,6 +21,23 @@ is recorded.
 
 Without a new recording, `node tools/voice/publish.ts` just tidies up after lines were removed.
 
+### A few lines, on a Mac
+
+Renting the GPU for a handful of lines isn't worth it. `mac.py` says them on a Mac with Apple silicon, with MOSS-TTS-Nano, the
+smallest of the family (0.1B, Apache 2.0, 0.3 GB), which copies the same 14 seconds:
+
+```
+node tools/voice/enumerate.ts --missing | uv run tools/voice/mac.py app final
+node tools/voice/publish.ts final
+```
+
+Most of what it says is worse than the clips in the app, and a take now and then is as good. So it says a line up to 96 times, and
+keeps one only if it is as natural and as much like her as the app's own clips of that length are, and if every word is heard. That
+takes about half a minute for a line. The big model needs 17 GB and doesn't fit next to anything else. Words alone, drawn-out words
+and single sounds still need the GPU, and so does any language but English.
+
+What Nora tells in the films is made the same way (`docs/MASCOT.md`).
+
 ## What gets recorded
 
 `enumerate.ts` lists every line the session can say without the child's name: every question, hint, "let's do it

@@ -131,7 +131,7 @@ export function toldText(idea: Idea, sum: string): string | null {
   switch (idea) {
     case "counted": return `Said they counted to work out ${sum}.`;
     case "groups": return `Said they made groups to work out ${sum}.`;
-    case "fact": return `Said they used a sum they already knew for ${sum}.`;
+    case "fact": return `Said they used a math fact they already knew for ${sum}.`;
     case "knew": return `Said they just knew ${sum}.`;
     case "unsure": return null;
   }

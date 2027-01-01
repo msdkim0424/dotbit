@@ -62,6 +62,8 @@ export function dice(seed: number) {
   };
 }
 
+const TEN = ["Ten minutes", "a night."];
+
 export class Stage {
   t = 0;
   dt = 0;
@@ -78,9 +80,15 @@ export class Stage {
   say(line: string, more: Partial<Heard> = {}) {
     this.sound("say", { line, ...more });
   }
+  /** The same voice, telling the story. Only films have these lines: tools/film/lines, one file for each. */
+  tell(line: string, more: Partial<Heard> = {}) {
+    this.sound("say", { line: `told|${line}`, ...more });
+  }
   /** True in the one frame that gets to this moment. */
   now(at: number) {
-    return this.t >= at && (this.t - this.dt < at || this.t === 0);
+    // A moment that is right on a frame is no other one's, whatever the last digits say.
+    const late = this.t - at + 1e-6;
+    return late >= 0 && (late < this.dt || this.t === 0);
   }
   actor(who: Who, mood: Cue["mood"] = "idle") {
     return new Actor(mood, PACE[who], dice((this.seed += 97)));
@@ -127,10 +135,13 @@ export class Stage {
   }
 
   /** Words that come up one after another, and go together. A new line for each entry; `y` is where the first one stands. */
-  words(lines: string[], { y = 320, size = 156, color = INK, from = -1, to = Infinity, step = 0.07 }: {
+  words(lines: string[], { y = 320, size = 156, color = INK, from = -1, to = Infinity, step = 0.07, told }: {
     y?: number; size?: number; color?: string; from?: number; to?: number; step?: number;
+    /** What she says as they come up. */
+    told?: string;
   }) {
     const { ctx, t } = this;
+    if (told && this.now(Math.max(from, 0.08))) this.tell(told);
     if (t < from || t > to + 0.12) return;
     ctx.save();
     ctx.font = `800 ${size}px Gabarito`;
@@ -195,9 +206,9 @@ export class Stage {
   }
 
   /** What it is, and where. The room between 600 and 1300 is for a picture. */
-  card(from: number, color: string, { title = ["Ten minutes", "a night."], what = "Math, reading and writing for ages 4 to 8.", where = "kids.fivestudy.com" } = {}) {
+  card(from: number, color: string, { title = TEN, what = "Math, reading and writing for ages 4 to 8.", where = "kids.fivestudy.com", told = title === TEN ? "Ten minutes a night." : undefined }: { title?: string[]; what?: string; where?: string; told?: string } = {}) {
     const { ctx, t } = this;
-    this.words(title, { color, from });
+    this.words(title, { color, from, told });
     const p = ease(t, from + 0.4, from + 0.7);
     if (!p) return;
     this.plain(what, W / 2, 574, 46, color, { weight: 600, alpha: p });

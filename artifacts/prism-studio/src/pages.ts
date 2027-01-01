@@ -40,7 +40,7 @@ export const HEADS = {
     title: "Color by number to print: what is Nora dreaming about?",
     description: "Free color by number pages for ages 4 to 8, with numbers, adding, taking away, or b and d. Do the math, color the beads, and see what Nora dreams about.",
     picture: "share-color.jpg",
-    alt: "Nora, a sheep made of beads, is asleep under a dream full of sums. Half of the beads are colored in, and it is a frog.",
+    alt: "Nora, a sheep made of beads, is asleep under a dream full of math problems. Half of the beads are colored in, and it is a frog.",
   },
   "b-and-d": {
     title: "b and d worksheets, free to print: trace, find and color",
@@ -129,6 +129,7 @@ export function pageOf(html: string, name: keyof typeof HEADS): string {
     if (!find.test(html)) throw new Error(`index.html has no ${find}`);
     html = html.replace(find, (_, before: string, after: string) => before + escaped(value) + after);
   };
+  html = html.replace(/\n *<script type="application\/ld\+json">.*<\/script>/, "");
   put(/(<html lang=")[^"]*(")/, lang);
   put(/(<title>)[^<]*(<\/title>)/, title);
   put(/(<meta name="description" content=")[^"]*(")/, description);

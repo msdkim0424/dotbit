@@ -173,7 +173,7 @@ export const SPELL_TRICKY: SpellWord[][] = [
     tricky("he", "he is tall", "h ee", "hee"), tricky("she", "she is fast", "sh ee", "shee"),
   ],
   [
-    tricky("was", "it was fun", "w o z", "woz"), tricky("said", "Mum said yes", "s e d", "sed"), tricky("you", "I see you", "y oo", "yoo"),
+    tricky("was", "it was fun", "w o z", "woz"), tricky("said", "Mom said yes", "s e d", "sed"), tricky("you", "I see you", "y oo", "yoo"),
     tricky("are", "you are kind", "ar", "ar"), tricky("they", "they play", "th ai", "thay"), tricky("like", "I like cake", "l ie k", "lyk"),
     tricky("of", "a cup of milk", "o v", "ov"),
   ],
@@ -215,7 +215,7 @@ export const SPLIT_VOWEL: Record<string, string> = { a: "ai", e: "ee", i: "ie", 
 
 /**
  * Sentences to build from word tiles, three sets. Each has one sensible order, and every word is one a
- * first or second grader can read. The full stop is its own tile.
+ * first or second grader can read. The period is its own tile.
  */
 export const SENTENCES: string[][] = [
   ["I can run.", "The cat sat.", "We can hop.", "A dog ran.", "I see a bug.", "The sun is hot.", "My hat is red.", "We like cake."],
@@ -228,7 +228,7 @@ export const SENTENCES: string[][] = [
 
 /** Sentences with "I" in the middle, so a small i can be spotted. */
 export const I_SENTENCES: string[] = [
-  "Mum and I can swim.", "Then I ran to the bus.", "Dad and I had fun.", "Can I have a cup?", "Sam and I sat on a log.", "Today I can hop.",
+  "Mom and I can swim.", "Then I ran to the bus.", "Dad and I had fun.", "Can I have a cup?", "Sam and I sat on a log.", "Today I can hop.",
 ];
 /** Sentences with a name in the middle, which needs a capital too. */
 export const NAME_SENTENCES: { text: string; name: string }[] = [
@@ -236,7 +236,7 @@ export const NAME_SENTENCES: { text: string; name: string }[] = [
   { text: "My cat is called Tom.", name: "Tom" }, { text: "The red bus is for Mia.", name: "Mia" }, { text: "I gave a gift to Ana.", name: "Ana" },
 ];
 
-/** A sentence's tiles: its words, then the full stop (or question mark) on its own. */
+/** A sentence's tiles: its words, then the period (or question mark) on its own. */
 export const tokensOf = (sentence: string): string[] => sentence.replace(/([.?!])$/, " $1").split(" ");
 
 // ---------------------------------------------------------------------------

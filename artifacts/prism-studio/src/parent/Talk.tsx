@@ -64,7 +64,7 @@ export function Talk({ child, kids, onBack }: { child: StoredChild; kids: Stored
       <div className="scene-top">
         <h1>{ready ? `${several ? "They" : child.name} can talk to Nora` : `Let ${several ? "them" : child.name} talk to Nora?`}</h1>
         <ul>
-          <li>Once a night, after a sum they get right, Nora asks &quot;How did you know?&quot; and listens.</li>
+          <li>Once a night, after a math problem they get right, Nora asks &quot;How did you know?&quot; and listens.</li>
           <li>The microphone is on only while the big microphone button is lit.</li>
           <li>Their voice is turned into words on this device, then it&apos;s gone. It is never saved or sent to anyone.</li>
           <li>Your note may tell you how they did it.</li>

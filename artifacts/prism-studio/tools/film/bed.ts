@@ -6,12 +6,14 @@ import { type Ctx, fist, FOLD, ON_HANDS, span, strokesOf, tall, THICK } from "..
 import { between, clamp, ease, type Film, INK, LOW, NIGHT, NIGHT_HILL, Pile, PINK, SKY, spring, type Stage, SUN, W, WHITE } from "./stage";
 
 interface Line { text: string[]; size: number }
-interface Words { awake: Line; flip: Line; bed: Line; order: Line; hands: Line; card: { title: string[]; what: string } }
+/** `told` is what she says with it, word for word. In Korean there is only music. */
+interface Line { text: string[]; size: number; told?: string[] }
+interface Words { page: string; awake: Line; flip: Line; bed: Line; order: Line; hands: Line; card: { title: string[]; what: string; told?: string } }
 /** The first line of two, or the only one. */
 const top = ({ text, size }: Line) => (text.length > 1 ? 312 : 390) - (186 - size) * 0.2;
 
 /** When her name turns around, which letter is which, the two hands, and the pages. */
-const [SAYS, FLIP, FIRST, LAST, HANDS, CARD, ENDS] = [2.5, 3.35, 6.3, 7.7, 9.7, 13.3, 17];
+const [SAYS, FLIP, FIRST, LAST, HANDS, CARD, ENDS] = [2.3, 3.45, 6.3, 8.05, 10, 14.1, 17.9];
 /** The word, as on the page (src/landing/Bed.tsx): one unit is a hundredth of a letter's page, and it stands on the hill. */
 const UNIT = 4.1;
 const FLOOR = 1196;
@@ -69,8 +71,8 @@ const bed = (words: Words): Film => ({
         s.sound("whoosh", { loud: 1.2 });
       }
       if (s.now(FLIP + 0.4)) s.sound("land", { loud: 0.9 });
-      if (s.now(FLIP + 0.52)) s.say("Bed!");
-      if (s.now(FLIP + 1.15)) s.sound("yawn", { line: "mochi", loud: 0.8 });
+      if (s.now(FLIP + 0.52) && !words.bed.told) s.say("Bed!");
+      if (s.now(FLIP + (words.bed.told ? 1.6 : 1.15))) s.sound("yawn", { line: "mochi", loud: 0.8 });
       const looks = t < 0.5 ? { x: 0, y: 0 } : t < 1.3 ? { x: -0.8, y: 1 } : t < SAYS ? { x: 0, y: 0 } : { x: t % 0.5 < 0.25 ? -0.7 : 0.7, y: 1 };
       const pose = deb.step(s.dt, asleep ? { mood: "asleep", snore: 0 } : { mood: "idle", watch: looks });
 
@@ -111,25 +113,25 @@ const bed = (words: Words): Film => ({
         write(ctx, strokes, 1, THICK, WHITE);
         if (t > lit) write(ctx, strokes, ease(t, lit + 0.1, lit + 0.95), THICK, SUN);
         ctx.restore();
-        if (s.now(lit + 0.1)) s.say(`sound|${name}`, { loud: 1.2 });
+        if (s.now(lit + 0.1) && !words.order.told) s.say(`sound|${name}`, { loud: 1.2 });
       }
       ctx.restore();
 
       nora.step({ mood: "asleep", snore: 3.4 });
       nora.draw(262, LOW, 410, WOOL);
 
-      s.words(words.awake.text, { size: words.awake.size, y: top(words.awake), color: WHITE, to: SAYS - 0.12 });
-      s.words(words.flip.text, { size: words.flip.size, y: top(words.flip), color: WHITE, from: SAYS, to: FLIP + 0.5 });
-      s.words(words.bed.text, { size: words.bed.size, y: top(words.bed), color: WHITE, from: FLIP + 0.66, to: FIRST - 0.12 });
-      const { text: [first, last], size } = words.order;
-      s.words([first], { size, y: 300, color: WHITE, from: FIRST });
-      s.words([last], { size, y: 300 + size * 1.08, color: WHITE, from: LAST });
+      s.words(words.awake.text, { size: words.awake.size, y: top(words.awake), color: WHITE, to: SAYS - 0.12, told: words.awake.told?.[0] });
+      s.words(words.flip.text, { size: words.flip.size, y: top(words.flip), color: WHITE, from: SAYS, to: FLIP + 0.5, told: words.flip.told?.[0] });
+      s.words(words.bed.text, { size: words.bed.size, y: top(words.bed), color: WHITE, from: FLIP + 0.66, to: FIRST - 0.12, told: words.bed.told?.[0] });
+      const { text: [first, last], size, told } = words.order;
+      s.words([first], { size, y: 300, color: WHITE, from: FIRST, told: told?.[0] });
+      s.words([last], { size, y: 300 + size * 1.08, color: WHITE, from: LAST, told: told?.[1] });
     };
 
     // No bed? Two fists and two thumbs are one.
     const hands = (t: number) => {
       s.fill(SKY);
-      s.words(words.hands.text, { size: words.hands.size, y: 330, from: HANDS });
+      s.words(words.hands.text, { size: words.hands.size, y: 330, from: HANDS, told: words.hands.told?.[0] });
       if (s.now(HANDS + 0.95)) again.fall(40);
       const flew = again.flying;
       const pose = again.step(s.dt * (flew ? 1.5 : 1), { mood: "asleep", snore: 0 });
@@ -149,7 +151,7 @@ const bed = (words: Words): Film => ({
         ctx.restore();
       }
       for (const [i, [name, x]] of ON_HANDS.entries()) {
-        const at = 1.75 + i * 0.62;
+        const at = 2.4 + i * 0.62;
         if (s.now(HANDS + at)) s.say(`sound|${name}`, { loud: 1.2 });
         const much = ease(t, at, at + 0.5);
         if (much <= 0) continue;
@@ -195,14 +197,16 @@ const bed = (words: Words): Film => ({
 
 export const BED: Record<"bed" | "bed-ko", Film> = {
   bed: bed({
-    awake: { text: ["Deb can't", "sleep."], size: 186 },
-    flip: { text: ["Flip her name."], size: 148 },
-    bed: { text: ["It's a bed."], size: 186 },
-    order: { text: ["b comes first.", "d comes last."], size: 150 },
-    hands: { text: ["No bed?", "Use your hands."], size: 142 },
-    card: { title: ["Six pages", "to print. Free."], what: "For a child who mixes up b and d." },
+    page: "b-and-d",
+    awake: { text: ["Deb can't", "sleep."], size: 186, told: ["Deb can't sleep."] },
+    flip: { text: ["So flip", "her name."], size: 180, told: ["So, flip her name."] },
+    bed: { text: ["It's a bed."], size: 186, told: ["It's a bed."] },
+    order: { text: ["b comes first.", "d comes last."], size: 150, told: ["B comes first.", "D comes last."] },
+    hands: { text: ["No bed?", "Use your hands."], size: 142, told: ["No bed? Use your hands."] },
+    card: { title: ["Six pages", "to print. Free."], what: "For a child who mixes up b and d.", told: "Six pages to print. Free." },
   }),
   "bed-ko": bed({
+    page: "b-and-d-ko",
     awake: { text: ["Deb은", "잠이 안 와요."], size: 170 },
     flip: { text: ["이름을", "뒤집어 볼까요?"], size: 156 },
     bed: { text: ["침대네요!"], size: 186 },

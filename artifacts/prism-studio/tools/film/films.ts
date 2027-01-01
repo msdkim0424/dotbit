@@ -126,7 +126,7 @@ const sheep: Film = {
       if (s.now(RUNS[2].over)) s.sound("tap", { pitch: 0, loud: 0.8 });
       // Words first: her friends come down in front of them.
       s.words(["Count", "the sheep."], { color: WHITE, to: 7.45 });
-      s.words(["The sheep fell", "asleep first."], { color: WHITE, size: 140, from: 8.75, to: 10.55 });
+      s.words(["The sheep fell", "asleep first."], { color: WHITE, size: 140, from: 8.75, to: 10.55, told: "The sheep fell asleep first." });
       s.card(10.75, WHITE);
       s.beads(fence(at(FENCE), floor, zoom, shake));
       pile.draw(at(x), floor, WIDE * zoom, wool(9));
@@ -298,7 +298,7 @@ const habits: Film = {
         s.fill(SUN);
         s.words(["Hank always", "starts from one."], { size: 134, from: s.t - t });
         // Seven, and one more: everybody else says eight. He goes back to the first one.
-        const begin = 0.95;
+        const begin = 0.76;
         const each = 0.27;
         const n = clamp(Math.floor((t - begin) / each) + 1, 0, 8);
         s.beads(
@@ -320,7 +320,7 @@ const habits: Film = {
       all(t) {
         s.fill(SKY);
         s.hill(GREEN, 1370);
-        s.words(["Every mistake", "gets its own hint."], { size: 130, from: s.t - t });
+        s.words(["Every mistake", "gets its own hint."], { size: 130, from: ALL, told: "Every mistake gets its own hint." });
         if (s.now(ALL + 0.1)) s.sound("fanfare", { loud: 0.8 });
         pile.step({ mood: t < 1.5 ? "celebrating" : "idle" }, () => ({ mood: t < 1.6 ? "celebrating" : "idle" }));
         pile.draw(W / 2, 1480, 860, wool(9));
@@ -340,7 +340,7 @@ const habits: Film = {
           s.pane(color, x, y, W / 2, i < 2 ? 500 : H - 1090, () => s.cast(who, x + W / 4, y + 452, 440, pose));
         });
         s.fill(WHITE, 0, 0, W, 590);
-        s.words(["Which one", "is yours?"], { size: 172 });
+        s.words(["Which one", "is yours?"], { size: 172, told: "Which one is yours?" });
       } else if (t < DEB) parts.jeff(t - JEFF);
       else if (t < VIV) parts.deb(t - DEB);
       else if (t < HANK) parts.viv(t - VIV);
@@ -362,25 +362,26 @@ const habits: Film = {
 /** When each night's bead comes: slowly first, then faster. */
 const COMING = Array.from({ length: 24 }, (_, i) => (i ? 0.75 + 5 * ((i - 1) / 22) ** 0.62 : 0));
 const FILLED = COMING[23];
-const LOOKS_OUT = 12;
+const SLEEPS = 10;
+const LOOKS_OUT = SLEEPS + 2.8;
 
 const beads: Film = {
-  seconds: 14.6,
+  seconds: SLEEPS + 5.4,
   cover: FILLED + 0.8,
-  music: [{ kind: "lullaby", from: 9.6, to: 14.6 }],
+  music: [{ kind: "lullaby", from: SLEEPS + 0.4, to: SLEEPS + 5.4 }],
   play(s) {
     const pile = new Pile(s, EVERYONE);
     const end = new Pile(s, EVERYONE, "asleep");
     const small = new Actor("idle", 1.35, dice(5));
     return () => {
       const { t } = s;
-      if (t >= 9.2) {
+      if (t >= SLEEPS) {
         end.step({ mood: "asleep", snore: 3.4 }, () => ({ mood: "asleep" }));
         const out = (ease(t, LOOKS_OUT, LOOKS_OUT + 0.3) - ease(t, LOOKS_OUT + 1.7, LOOKS_OUT + 1.95)) * 0.5;
         if (s.now(LOOKS_OUT)) s.sound("pop", { loud: 0.7 });
         if (s.now(LOOKS_OUT + 0.5)) s.sound("bleat", { pitch: 1.6, loud: 0.6 });
         const pose = small.step(s.dt, { mood: "idle", snore: 0, watch: { x: t < LOOKS_OUT + 0.9 ? 0 : 0.9, y: 0 } });
-        return sleeping(s, end, 9.3, 24, out > 0 ? [{ wool: [], pose, out }] : []);
+        return sleeping(s, end, SLEEPS + 0.1, 24, out > 0 ? [{ wool: [], pose, out }] : []);
       }
       const n = COMING.filter((at) => t >= at).length;
       COMING.forEach((at, i) => {
@@ -395,8 +396,8 @@ const beads: Film = {
       s.fill(missed ? SKY : SUN);
       if (s.now(FILLED + 1.75)) s.sound("pop");
       s.hill(GREEN, 1270);
-      s.words(["A bead", "a night."], { size: 172, to: FILLED + 1.6 });
-      s.words(["Miss a night?", "Nothing is lost."], { size: 138, from: FILLED + 1.75 });
+      s.words(["A bead", "a night."], { size: 172, to: FILLED + 1.6, told: "A bead a night." });
+      s.words(["Miss a night?", "Nothing is lost."], { size: 138, from: FILLED + 1.75, told: "Miss a night? Nothing is lost." });
       const [floor, width] = [1390, 860];
       const step = width / COLS;
       const landed = t - (COMING[n - 1] ?? 0) > 0.16;

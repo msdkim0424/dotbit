@@ -20,7 +20,7 @@ const OUT = STARTS + 0.9 / HURRY;
 const HAS = STARTS + GIVEN / HURRY;
 /** Closer to the lamb, and then good night. */
 const CLOSER = HAS + 1.15;
-const SLEEPS = CLOSER + 2.7;
+const SLEEPS = CLOSER + 3.5;
 /** It looks out for a moment, twice, while nobody looks there. */
 const LOOKS = [COMING[9], COMING[18]];
 
@@ -60,15 +60,15 @@ export const lamb: Film = {
         s.sound("whoosh", { loud: 0.8 });
       }
       if (s.now(HAS)) s.sound("fanfare");
-      if (s.now(CLOSER + 0.9)) s.sound("bleat", { pitch: 1.55, loud: 0.9 });
-      if (s.now(CLOSER + 1.75)) s.sound("bleat", { loud: 0.6 });
+      if (s.now(CLOSER + 1.85)) s.sound("bleat", { pitch: 1.55, loud: 0.9 });
+      if (s.now(CLOSER + 2.6)) s.sound("bleat", { loud: 0.6 });
 
       const happy = (t > FILLED + 0.2 && t < OUT) || (t > HAS && t < CLOSER);
       const giving = t > OUT && t < HAS;
       const mood = happy ? "celebrating" : "idle";
-      const asks = t > CLOSER + 0.85 && t < CLOSER + 1.35;
+      const asks = t > CLOSER + 1.8 && t < CLOSER + 2.3;
       pile.step(
-        { mood: t > CLOSER + 1.7 && t < CLOSER + 2.2 ? "speaking" : mood, watch: t > OUT ? { x: -0.95, y: 0.7 } : { x: 0, y: n < 25 ? 0.4 : 0 } },
+        { mood: t > CLOSER + 2.55 && t < CLOSER + 3.05 ? "speaking" : mood, watch: t > OUT ? { x: -0.95, y: 0.7 } : { x: 0, y: n < 25 ? 0.4 : 0 } },
         (i) => (n > 1 + i ? { mood: t > HAS && t < CLOSER ? "celebrating" : mood } : null),
       );
       const young = small.step(s.dt, {
@@ -85,8 +85,9 @@ export const lamb: Film = {
       const step = width / COLS;
       s.fill(t < OUT ? SUN : SKY);
       s.hill(GREEN, floor - between(116, 128, near));
-      s.words(["Wait for", "night 25."], { size: 172, to: OUT - 0.12 });
+      s.words(["Wait for", "night 25."], { size: 172, to: OUT - 0.12, told: "Wait for night 25." });
       s.words(["25 beads", "make a lamb."], { size: 160, from: OUT, to: CLOSER - 0.12 });
+      if (s.now(OUT + 0.5)) s.tell("25 beads make a lamb.");
 
       const share = shared(COAT, given);
       const landed = t - (COMING[n - 1] ?? 0) > 0.16;
@@ -112,7 +113,7 @@ export const lamb: Film = {
         const big = p < 1 ? 1.5 - 0.5 * p : 1 + 0.25 * Math.sin(clamp((t - at) / 0.16) * Math.PI);
         s.beads([{ x: between(i % 2 ? W + 80 : -80, to.x, p), y: between(1500, to.y, p) - Math.sin(p * Math.PI) * 260, r: radius * step * big, color: COAT[i] }]);
       });
-      s.words(["What should", "we call it?"], { y: 1372, size: 164, color: WHITE, from: CLOSER + 0.3 });
+      s.words(["What should", "we call it?"], { y: 1372, size: 164, color: WHITE, from: CLOSER + 0.3, told: "What should we call it?" });
       const seen = 1 - ease(t, OUT - 0.1, OUT + 0.05);
       if (seen) {
         const pop = 1 + 0.14 * Math.exp(-(t - COMING[n - 1]) * 12) * (n > 1 ? 1 : 0);

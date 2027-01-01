@@ -67,9 +67,9 @@ export const HABIT: Record<HabitOf, Habit> = {
     // Lost count on the way: that is counting from one too.
     shows: ["count-all", "double-count", "skipped-one"],
     asks: (name) => `Does ${name} count everything from one?`,
-    came: (n) => `${n} ${n === 1 ? "sum" : "sums"} tonight`,
+    came: (n) => `${n} ${n === 1 ? "problem" : "problems"} tonight`,
     did: "counted everything from one",
-    all: (n) => `${n} sums`,
+    all: (n) => `${n} problems`,
   },
   viv: {
     strand: "read",
@@ -237,10 +237,10 @@ export function answer({ who, nights, before }: Pick<Looking, "who" | "nights" |
   const then = before && total(before);
   if (then && didIt(before)) {
     const change = did / chances - then.did / then.chances;
-    const word = !did ? "Not any more." : did === 1 ? "Hardly any more." : change < -0.15 ? "Less than last time." : change > 0.15 ? "More than last time." : "As often as last time.";
+    const word = !did ? "Not anymore." : did === 1 ? "Hardly ever now." : change < -0.15 ? "Less than last time." : change > 0.15 ? "More than last time." : "As often as last time.";
     return [word, `${numbers} Last time it was ${then.did} of ${then.chances}.`];
   }
-  return [!did ? "No." : did === 1 ? "Hardly." : did * 2 < chances ? "Sometimes." : "Yes, often.", numbers];
+  return [!did ? "No." : did === 1 ? "Hardly ever." : did * 2 < chances ? "Sometimes." : "Yes, often.", numbers];
 }
 
 /** What is still to come. */

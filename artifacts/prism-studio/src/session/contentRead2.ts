@@ -247,7 +247,6 @@ export const DECODE_WORDS: Record<DecodeSkill, ReadWord[][]> = {
       rw("corn", "🌽", "k or n", "c or n", ["cone", "horn", "cord"]),
       rw("horn", "📯", "h or n", "h or n", ["hen", "born", "torn"]),
       rw("storm", "⛈️", "s t or m", "s t or m", ["stem", "form", "stop"]),
-      rw("torch", "🔦", "t or ch", "t or ch", ["porch", "torn", "much"]),
     ],
     [
       rw("bird", "🐦", "b er d", "b ir d", ["bid", "bud", "third"]),
@@ -572,11 +571,11 @@ export const VERBS: Verb[] = [
   verb("rest", "r e s t", "r e s t", "on a rock", "the seal,the frog,Gran"),
   verb("yell", "y e l", "y e ll", "at the fox", "the hen,Meg"),
   verb("help", "h e l p", "h e l p", "the hen", "Sam,Meg,the boy"),
-  verb("pick", "p i k", "p i ck", "a plum", "Mum,Meg"),
+  verb("pick", "p i k", "p i ck", "a plum", "Mom,Meg"),
   verb("hunt", "h u n t", "h u n t", "for bugs", "the frog,the bird"),
-  verb("pack", "p a k", "p a ck", "a bag", "Mum,Dad"),
+  verb("pack", "p a k", "p a ck", "a bag", "Mom,Dad"),
   verb("sniff", "s n i f", "s n i ff", "the cake", "the dog,the pig"),
-  verb("fill", "f i l", "f i ll", "the cup", "Mum,Sam"),
+  verb("fill", "f i l", "f i ll", "the cup", "Mom,Sam"),
   verb("mend", "m e n d", "m e n d", "the net", "Dad,Gran"),
   verb("splash", "s p l a sh", "s p l a sh", "in the pond", "the duck,Meg"),
   verb("play", "p l ai", "p l ay", "in the park", "Sam,Meg,the dog"),
@@ -585,9 +584,9 @@ export const VERBS: Verb[] = [
   verb("skip", "s k i p", "s k i p", "to the shop", "Meg,Sam", 3, "double"),
   verb("hum", "h u m", "h u m", "a song", "Gran,Dad", 3, "double"),
   verb("drop", "d r o p", "d r o p", "the egg", "Sam,the boy", 3, "double"),
-  verb("bake", "b ai k", "b a_e k", "a cake", "Mum,Gran", 3, "drop-e"),
+  verb("bake", "b ai k", "b a_e k", "a cake", "Mom,Gran", 3, "drop-e"),
   verb("skate", "s k ai t", "s k a_e t", "on the pond", "Meg,Sam", 3, "drop-e"),
-  verb("smile", "s m ie l", "s m i_e l", "at Gran", "Mum,Dad", 3, "drop-e"),
+  verb("smile", "s m ie l", "s m i_e l", "at Gran", "Mom,Dad", 3, "drop-e"),
   verb("wave", "w ai v", "w a_e v", "at the bus", "Meg,the boy", 3, "drop-e"),
 ];
 
@@ -646,7 +645,7 @@ export const ORDER_SENTENCES: OrderSentence[] = [
   os("the girl", "reads", "the note", "in bed"),
   os("the fish", "swims in", "the pond", "every day"),
   os("the bird", "sings in", "the tree", "in the spring"),
-  os("Mum", "bakes", "a cake", "for lunch"),
+  os("Mom", "bakes", "a cake", "for lunch"),
   os("the cow", "eats", "the hay", "in the barn"),
   os("Dad", "drives", "the van", "to the shop"),
   os("the duck", "swims in", "the lake", "with her chicks"),
@@ -672,7 +671,7 @@ export const PLAIN = (
   "jug fed red mat bat rat hat cat pig top sun hen pen ten sock rock lock clock bug bed sled sing wing thing ring " +
   "king hill went it at an then that this with did not past hid his him can but much lost duck box fox van cup log " +
   "frog nest tent ship map flag gift drum crab bell net cap dog web pet ant chick fish nut bus sand swam swim dad " +
-  "mum gran sam meg pam ben kim max jen lunch path pond plum dish rest jump kick lick peck yell help pick hunt pack " +
+  "mom gran sam meg pam ben kim max jen lunch path pond plum dish rest jump kick lick peck yell help pick hunt pack " +
   "sniff fill mend splash hop nap skip hum drop bag egg leg can cash catch kit tick tag tug men let get set lap " +
   "lip chop back stick pump drag rob plan pan man glad last mud sit plant"
 ).split(" ").filter(Boolean);

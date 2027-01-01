@@ -51,7 +51,7 @@ function SpellCue({ item, phase, looking, onLook, onHear }: Pick<TaskProps<Of<"s
 }
 
 /**
- * Spell a word. Boxes: one box for each sound, filled from tiles. Line: letters on a line, then the tick. Look,
+ * Spell a word. Boxes: one box for each sound, filled from tiles. Line: letters on a line, then the check mark. Look,
  * cover, write: the word shows for a moment first.
  */
 export function SpellTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"spell">>) {
@@ -201,7 +201,7 @@ export function PickSpellingTask({ item, phase, onAnswer, onShown }: TaskProps<O
 // Sentences
 // ---------------------------------------------------------------------------
 
-const wordLabel = (w: string) => (w === "." ? "Full stop" : `The word ${w}`);
+const wordLabel = (w: string) => (w === "." ? "Period" : `The word ${w}`);
 
 /** Build a sentence from word tiles: tap a tile to add it, tap it on the line to take it back. */
 export function SentenceTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"build-sentence">>) {
@@ -260,7 +260,7 @@ export function SentenceTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"b
 
 const capitalised = (w: string) => w[0].toUpperCase() + w.slice(1);
 
-/** One thing in the sentence is wrong. Tap it, or tap the end if it needs a full stop. */
+/** One thing in the sentence is wrong. Tap it, or tap the end if it needs a period. */
 export function FixSentenceTask({ item, phase, onAnswer, onShown }: TaskProps<Of<"fix-sentence">>) {
   const { words, at } = item;
   const [fixed, setFixed] = useState(false);

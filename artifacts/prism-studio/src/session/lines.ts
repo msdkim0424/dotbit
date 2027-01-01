@@ -59,9 +59,9 @@ export function askLine(item: Item): string {
     case "sound-letter": return "Listen to the sound. Which letter makes it? Then write it.";
     case "spell":
       if (item.lookMs > 0) return "Look at the word. Then I'll cover it, and you write it.";
-      return item.boxes ? "Spell the word. Put one sound in each box." : "Spell the word. Then tap the tick.";
+      return item.boxes ? "Spell the word. Put one sound in each box." : "Spell the word. Then tap the check mark.";
     case "pick-spelling": return "Which one is spelled right?";
-    case "build-sentence": return "Make a sentence. Start with a capital letter, and end with a full stop.";
+    case "build-sentence": return "Make a sentence. Start with a capital letter, and end with a period.";
     case "fix-sentence": return "Something in this sentence needs fixing. Tap it.";
     case "cloze": return "Which word fits in the gap?";
     // Grade 1-2 math. Lines are short sentences that repeat, so the recorded voice can play them in pieces.
@@ -162,7 +162,7 @@ export function hintLine(finding: Finding, item: Item): string {
       return item.kind === "fix-sentence" && item.slip === "name"
         ? "Names start with a capital letter too. Look again."
         : "A sentence starts with a capital letter. Look again.";
-    case "no-full-stop": return "A sentence ends with a full stop. Look again.";
+    case "no-full-stop": return "A sentence ends with a period. Look again.";
     case "small-i": return "When I is a word on its own, it is always a capital.";
     case "word-order": return "Read it out loud. Does it make sense?";
     case "meaning-miss": return "Read it with that word. Does it make sense?";
@@ -493,7 +493,7 @@ const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
   },
   "small-i": {
     saw: "writes “i” as a small letter when it means me",
-    tryThis: "Write “Mum and I” together. When I is a word on its own, it is always a capital.",
+    tryThis: "Write “Mom and I” together. When I is a word on its own, it is always a capital.",
   },
   "word-order": {
     saw: "sometimes puts the words of a sentence in an order that doesn't make sense",

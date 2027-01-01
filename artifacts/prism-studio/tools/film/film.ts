@@ -70,5 +70,11 @@ const film = {
     return sheet.toDataURL("image/jpeg", 0.88);
   },
   heard: () => stage.heard,
+  /** What there is to hear in all of it, without filming it. */
+  async listen(name: string) {
+    const { seconds } = await film.open(name);
+    while (stage.t < seconds) film.next(60);
+    return { seconds, heard: stage.heard };
+  },
 };
 Object.assign(window, { film });

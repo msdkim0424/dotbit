@@ -95,6 +95,15 @@ test("production: a search engine finds the same pages in Korean", async ({ requ
   expect(await (await request.get("/sitemap.xml")).text()).toContain("<loc>https://kids.fivestudy.com/b-and-d-ko/</loc>");
 });
 
+test("production: a search engine knows what the site is called, and has Nora for it", async ({ request }) => {
+  const html = await (await request.get("/")).text();
+  expect(JSON.parse(html.match(/<script type="application\/ld\+json">(.+)<\/script>/)![1])).toMatchObject({ "@type": "WebSite", name: "FiveStudy Kids", url: "https://kids.fivestudy.com/" });
+  expect(html).toContain('<meta name="robots" content="max-image-preview:large" />');
+  // Only the first page speaks for the site.
+  expect(await (await request.get("/b-and-d/")).text()).not.toContain("ld+json");
+  for (const icon of ["/favicon.ico", "/favicon-96.png"]) expect((await request.get(icon)).headers()["content-type"], icon).toContain("image/");
+});
+
 test("offline after one visit to the landing page: /play opens, a child is set up, and the first puzzle plays", async ({ page, context }, info) => {
   const errors = watchErrors(page);
   await page.goto("/");

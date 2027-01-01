@@ -102,6 +102,10 @@ For another year, or another language: `landing/card.ts`.
 All drawn by the app's own code, 1080 by 1920, with nothing important outside the middle: `node tools/film/shoot.mjs [names]`
 in `artifacts/prism-studio`.
 
+Nora tells them, in the voice she has in the app. She says the words that come up (`told`, in `tools/film`), and nobody talks while
+somebody else does: `shoot.mjs` complains. `shoot.mjs --lines` lists what isn't recorded yet, and `tools/voice/mac.py` says it on
+a Mac, for nothing. In Korean there is only music, because nobody would understand that voice.
+
 - `dreams` goes into one dream after the other and never ends. It is the one to start with.
 - `dream-frog`, `dream-sun` and so on are one word in Nora's dream, sound by sound. There is time for a child to read it before
   the picture comes. A picture of beads in `tools/film/pictures.ts` is all a new one needs.

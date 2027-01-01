@@ -60,7 +60,7 @@ export type WriteItem2 =
   | { kind: "pick-spelling"; skill: "spell-long"; word: SpellWord; options: string[] }
   /** Put the word tiles in order. `words` is the sentence; `tiles` may hold a small-letter twin of the first word. */
   | { kind: "build-sentence"; skill: "sentence-build"; words: string[]; tiles: string[] }
-  /** One thing is wrong: tap it. `at` is the word to fix, or words.length for the missing full stop. */
+  /** One thing is wrong: tap it. `at` is the word to fix, or words.length for the missing period. */
   | { kind: "fix-sentence"; skill: "sentence-fix"; words: string[]; slip: SentenceSlip; at: number }
   /** Pick the word that fills the gap. */
   | { kind: "cloze"; skill: "missing-word"; text: string; answer: string; options: string[]; why: Record<string, Misfit> };
@@ -190,7 +190,7 @@ export function diagnoseSoundLetter(item: Extract<WriteItem2, { kind: "sound-let
 }
 
 /**
- * A built sentence. The full stop must come last and the first word must have its capital; then the order.
+ * A built sentence. The period must come last and the first word must have its capital; then the order.
  * `tokens` are the tiles in the order they were placed.
  */
 export function diagnoseSentence(item: Extract<WriteItem2, { kind: "build-sentence" }>, tokens: string[]): Diagnosis {

@@ -219,7 +219,7 @@ test("the letter for a sound: turned round, a close sound, or another letter", (
   assert.equal(X.diagnoseSoundLetter(item("m"), "s").finding, "wrong-letter");
 });
 
-test("sentences: the full stop, the capital, a small i, and the order", () => {
+test("sentences: the period, the capital, a small i, and the order", () => {
   const build = (s: string, extra: string[] = []) => ({ kind: "build-sentence", skill: "sentence-build", words: W.tokensOf(s), tiles: [...W.tokensOf(s), ...extra] }) as Of<"build-sentence">;
   const dog = build("The dog can dig.", ["the"]);
   assert.equal(X.diagnoseSentence(dog, ["The", "dog", "can", "dig", "."]).finding, "wrote-it");
@@ -232,7 +232,7 @@ test("sentences: the full stop, the capital, a small i, and the order", () => {
   const fix = (words: string[], slip: X.SentenceSlip, at: number) => ({ kind: "fix-sentence", skill: "sentence-fix", words, slip, at }) as Of<"fix-sentence">;
   assert.equal(X.diagnoseFix(fix(["the", "pig", "is", "big", "."], "capital", 0), "word-2").finding, "no-capital");
   assert.equal(X.diagnoseFix(fix(["The", "pig", "is", "big"], "stop", 4), "word-0").finding, "no-full-stop");
-  assert.equal(X.diagnoseFix(fix(["Mum", "and", "i", "can", "swim", "."], "i", 2), "end").finding, "small-i");
+  assert.equal(X.diagnoseFix(fix(["Mom", "and", "i", "can", "swim", "."], "i", 2), "end").finding, "small-i");
   assert.equal(X.diagnoseFix(fix(["I", "sat", "next", "to", "ben", "."], "name", 4), "word-0").finding, "no-capital");
   assert.equal(X.diagnoseFix(fix(["I", "sat", "next", "to", "ben", "."], "name", 4), "word-4").correct, true);
 });
@@ -480,7 +480,7 @@ test("spelling words: real sound names, one chunk per sound, and the letters rea
   assert.equal(new Set(texts).size, texts.length);
 });
 
-test("sentences: a capital first, a full stop last, and the twins and gaps make sense", () => {
+test("sentences: a capital first, a period last, and the twins and gaps make sense", () => {
   for (const s of [...W.SENTENCES.flat(), ...W.I_SENTENCES, ...W.NAME_SENTENCES.map((n) => n.text)]) {
     assert.match(s, /^[A-Z][a-z]*( [A-Za-z]+)*[.?]$/, s);
     assert.equal(X.sentenceText(W.tokensOf(s)), s);

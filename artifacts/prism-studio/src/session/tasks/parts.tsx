@@ -250,7 +250,7 @@ export const Speaker = ({ label, onTap, disabled }: { label: string; onTap: () =
   </button>
 );
 
-/** The tick that says "that's my answer". */
+/** The check mark that says "that's my answer". */
 export const Done = ({ label = "Done", disabled, onTap }: { label?: string; disabled: boolean; onTap: () => void }) => (
   <button type="button" data-done className="key key-act" aria-label={label} disabled={disabled} onClick={onTap}>
     <Check aria-hidden="true" />

@@ -1728,13 +1728,13 @@ export function diagnoseRhyme(word: RhymeWord, picked: RhymeWord): Diagnosis {
 }
 
 let rhymeBank: RhymeWord[] | null = null;
-/** Words a child can read by the rhyme rung, with their sounds. */
+/** Words a child can read by the rhyme rung, with their sounds. Not "mom": nothing here rhymes with it. */
 function rhymeWords(): RhymeWord[] {
   if (rhymeBank) return rhymeBank;
   const known = taughtBy("read-rhyme");
   const fine = (x: { sounds: string[]; graphemes: string[] }) =>
     x.sounds.length === x.graphemes.length && x.graphemes.every((g, i) => known.has(`${g}=${x.sounds[i]}`));
-  rhymeBank = [...lexicon().values()].filter((x) => !/[^a-z]/.test(x.text) && fine(x)).map((x) => ({ text: x.text, sounds: x.sounds }));
+  rhymeBank = [...lexicon().values()].filter((x) => !/[^a-z]/.test(x.text) && x.text !== "mom" && fine(x)).map((x) => ({ text: x.text, sounds: x.sounds }));
   for (const [text, sounds] of Object.entries(SIGHT_SOUNDS)) rhymeBank.push({ text, sounds });
   return rhymeBank;
 }
@@ -1790,7 +1790,7 @@ function fitItem(rng: Rng, L: number): Item {
 
 // Which sentence makes sense -------------------------------------------------
 
-const NAMES = new Set(["Mum", "Dad", "Sam", "Meg", "Pam", "Ben", "Kim", "Max", "Gran"]);
+const NAMES = new Set(["Mom", "Dad", "Sam", "Meg", "Pam", "Ben", "Kim", "Max", "Gran"]);
 const sentence = (words: string[]) => {
   const out = words.map((x) => (NAMES.has(x) ? x : x.toLowerCase()));
   return `${out[0][0].toUpperCase()}${out[0].slice(1)} ${out.slice(1).join(" ")}.`;

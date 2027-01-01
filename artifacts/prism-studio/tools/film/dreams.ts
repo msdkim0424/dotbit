@@ -87,7 +87,7 @@ const answer = (word: string) => (word === "sun" || word === "moon" ? `The ${wor
 
 const LONG = 12;
 /** When the first sound comes and how long each one takes, when the child's turn is over, and when the bubble bursts. */
-const FIRST = 1.15;
+const FIRST = 1.75;
 const EACH = 0.82;
 const TURN = 2.7;
 const BURST = LONG - 0.5;
@@ -115,10 +115,10 @@ const dream = (word: string): Film => ({
       const { t } = s;
       s.fill(ground);
       s.hill(hill, 1316);
-      s.words(["What is Nora", "dreaming about?"], { size: 138, y: 262, color, from: -1, to: turn - 0.12 });
-      s.words(["Let your kid", "read it."], { size: 150, y: 268, color, from: turn, to: shown - 0.12 });
+      s.words(["What is Nora", "dreaming about?"], { size: 138, y: 262, color, from: -1, to: turn - 0.12, told: "What is Nora dreaming about?" });
+      s.words(["Let your kid", "read it."], { size: 150, y: 268, color, from: turn, to: shown - 0.12, told: "Let your kid read it." });
       s.words([answer(word)], { size: 190, y: 352, color, from: shown, to: shown + 1.4 });
-      s.words(["A new dream", "every night."], { size: 142, y: 264, color, from: shown + 1.54, to: LONG - 0.6 });
+      s.words(["A new dream", "every night."], { size: 142, y: 264, color, from: shown + 1.54, to: LONG - 0.6, told: "A new dream every night." });
       // It leads to its first line again.
       if (t > LONG - 0.42) s.words(["What is Nora", "dreaming about?"], { size: 138, y: 262, color, from: LONG - 0.42, step: 0.03 });
 
