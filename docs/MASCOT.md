@@ -207,9 +207,26 @@ again: `node src/landing/tools/make-icons.mjs first`.
 `counts.sql` says whether it works. **Don't run it on real families yet:** the privacy page has to say first that we count
 how many children come back, as totals without names.
 
+## The name
+
+The brand is **FiveStudy Kids**. Nora is who you meet there, so an app, a shop or a toy is never called "Nora" or "노라" alone.
+A first look on January 1, 2027, at live marks with that name for apps, toys and education (classes 9, 28 and 41). It is not a
+lawyer's answer:
+
+| | Who has it | For what |
+| --- | --- | --- |
+| United States, apps and education | Nobody for children | Others have it for medical software, television software, recipes, and research (Elsevier's "Nora AI") |
+| United States, toys | Maison Battat, who make Our Generation dolls (registration 7226392) | Dolls, their clothes and playsets. Not soft toys by name, but close to them |
+| United States, things with her on them | Norway's Best (registration 6202640) | Bags, cups and lunch boxes |
+| Korea, apps | 주식회사 올디비, "노라 (Norra)" (registration 45-0070787) | Software and phone apps. It ends on January 10, 2027 unless they renew it, and they can until July 10 |
+| Korea, toys and education | Nobody for that name alone | 청우펀스테이션 have "노리·노라" for both |
+
+Others use the name for children without a mark that we found: Nora Kids Lab (learning games and pages to print, ages 4 to 8)
+and Hey, It's Nora Shae! (a cartoon). So people will know ours by her wool and not by her name: show the beads first.
+
 ## Before paying for an advertisement
 
-- Search for the names and the sheep as trademarks, in Korea and in the United States, for apps, toys and education.
+- Ask a trademark lawyer about "Nora" (see below), and search for the sheep's picture and the four other names.
 - Listen to every film. They were made on a computer with its sound off. A speech recogniser understood what is said in all of
   them over the music, but nobody has heard yet if they sound nice.
 - Look at Google Search Console and count what people type. `node tools/announce.mjs` tells Bing, Naver and others about new
