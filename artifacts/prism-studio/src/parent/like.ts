@@ -1,6 +1,6 @@
 // Which of Nora's friends a child was a bit like this week, from what their answers showed (session/engine.ts). It is for the
 // parent page only: the app never says it to a child.
-import type { HabitOf } from "../landing/Habits";
+import type { HabitOf } from "../landing/friends.ts";
 import type { Finding, Progress, SkillId } from "../session/engine.ts";
 
 const HABIT: Record<HabitOf, { shows: Finding[]; where?: SkillId[]; often: number; does: string; did: string }> = {

@@ -1,6 +1,25 @@
-// What a parent can read about each friend's habit: why children do it, what helps at home, and when to ask someone.
-// Every sentence here comes from the pages listed with it. Checked January 1, 2027.
-import type { HabitOf } from "./Habits";
+// Nora's friends: who they are, and what a parent can read about the habit each of them has: why children do it, what helps at
+// home, and when to ask someone. Every sentence of the advice comes from the pages listed with it. Checked January 1, 2027.
+import { GROUND } from "../lib/ground.ts";
+import type { SpeciesKey } from "../lib/types.ts";
+
+export type HabitOf = "hank" | "viv" | "deb" | "jeff";
+export const NAMES: HabitOf[] = ["hank", "viv", "deb", "jeff"];
+/** The ground of their stripe, and their name in a save (beads/species.ts). */
+export const LOOK: Record<HabitOf, { ground: string; who: SpeciesKey }> = {
+  hank: { ground: GROUND.sun, who: "bibo" },
+  viv: { ground: GROUND.pink, who: "lumi" },
+  deb: { ground: GROUND.sky, who: "mochi" },
+  jeff: { ground: GROUND.green, who: "pip" },
+};
+
+/** What each of them always does. */
+export const DOES: Record<HabitOf, string> = {
+  hank: "Hank counts everything from\u00a0one.",
+  viv: "Viv reads the first letter and\u00a0guesses.",
+  deb: "Deb mixes up b\u00a0and\u00a0d.",
+  jeff: "Jeff answers before he counts.",
+};
 
 export interface Advice {
   /** Why children do this. */

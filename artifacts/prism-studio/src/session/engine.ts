@@ -38,6 +38,7 @@ import {
   type Ask, type DecodeSkill, type Form, type ReadWord, type SightWord2, type StoryThing, type Thing,
 } from "./contentRead2.ts";
 
+import type { HabitOf } from "../landing/friends.ts";
 import type { Dream } from "./dream.ts";
 import type { Strand } from "./plan.ts";
 import type { Idea } from "./talk.ts";
@@ -383,7 +384,11 @@ export function diagnoseCompare(item: Extract<Item, { kind: "compare" }>, picked
 export function diagnoseStep(item: Extract<Item, { kind: "step" }>, taps: Tap[], answer: number, ms: number): Diagnosis {
   const dir = item.skill === "one-more" ? 1 : -1;
   const t = tapSummary(taps);
-  if (answer === item.n + dir) return { correct: true, finding: t.unique > 0 ? "count-all" : rightNoTouch(ms) };
+  if (answer === item.n + dir) {
+    if (t.unique === 0) return { correct: true, finding: rightNoTouch(ms) };
+    // Touching only the one that came or went: the number was already in their head.
+    return { correct: true, finding: t.a > 0 ? "count-all" : "in-head" };
+  }
   if (answer === item.n) return { correct: false, finding: "no-change" };
   if (answer === item.n - dir) return { correct: false, finding: "wrong-way" };
   if (t.unique === 0 && ms < QUICK_MS) return { correct: false, finding: "guess" };
@@ -558,6 +563,14 @@ const KEEP = 10;
 
 export const newSkill = (): SkillState => ({ recent: [], level: 1, step: -1, due: null });
 
+/**
+ * A letter turned round says nothing about whether they know their letters, or can spell. It comes back (nextSkill), but it
+ * never holds them back: most children do it for years.
+ */
+const TURNED: Finding[] = ["mirror", "letter-reversal"];
+const turnedRound = (e: { ok: boolean; finding: Finding }): boolean => !e.ok && TURNED.includes(e.finding);
+const missed = (e: { ok: boolean; finding: Finding }): boolean => !e.ok && !turnedRound(e);
+
 const looksSolid = (recent: Evidence[]): boolean => {
   const last = recent.slice(-4);
   if (!last.length || !last[last.length - 1].ok) return false;
@@ -569,9 +582,11 @@ const looksSolid = (recent: Evidence[]): boolean => {
 export function applyResult(state: SkillState | undefined, ev: Evidence): SkillState {
   const s = state ?? newSkill();
   const recent = [...s.recent, ev].slice(-KEEP);
+  if (turnedRound(ev)) return { ...s, recent, due: ev.day + 1 };
   let { level, step, due } = s;
 
-  const lastTwo = recent.slice(-2);
+  const counted = recent.filter((e) => !turnedRound(e));
+  const lastTwo = counted.slice(-2);
   if (lastTwo.length === 2 && lastTwo.every((e) => e.ok)) level = Math.min(3, level + 1);
   else if (lastTwo.length === 2 && lastTwo.every((e) => !e.ok)) level = Math.max(1, level - 1);
 
@@ -583,7 +598,7 @@ export function applyResult(state: SkillState | undefined, ev: Evidence): SkillS
       step += 1;
       due = ev.day + REVIEW_DAYS[Math.min(step, REVIEW_DAYS.length - 1)];
     }
-  } else if (looksSolid(recent)) {
+  } else if (looksSolid(counted)) {
     step = 0;
     due = ev.day + REVIEW_DAYS[0];
   } else {
@@ -602,11 +617,14 @@ export function topSolid(strand: Strand, progress: Progress): number {
   return -1;
 }
 
+/** The lowest rung they were ever asked. Most start on the first. For those who start higher up (lookout.ts), the ones below are taken as known. */
+const lowest = (ladder: SkillId[], progress: Progress): number => Math.max(0, ladder.findIndex((id) => progress[id]));
+
 /** Where a child is on a strand: the rung they are working on now. */
 export function frontier(strand: Strand, progress: Progress): SkillId | null {
   const ladder = LADDERS[strand];
-  const top = topSolid(strand, progress);
-  return ladder.find((id, i) => i > top && !isSolid(progress[id])) ?? null;
+  const from = Math.max(topSolid(strand, progress) + 1, lowest(ladder, progress));
+  return ladder.find((id, i) => i >= from && !isSolid(progress[id])) ?? null;
 }
 
 // ---------------------------------------------------------------------------
@@ -625,15 +643,17 @@ export interface LogEntry {
   told?: { idea: Idea; sum: string };
   /** What it was about, for Nora to dream of. */
   thing?: Dream;
+  /** A puzzle that could show what a parent asked Nora to look for (lookout.ts): did it? */
+  saw?: { who: HabitOf; did: boolean };
 }
 
 /** How far a child who has never missed jumps once a rung is solid. Writing has two turns a night, so it leaps too. */
 const JUMP: Record<Strand, number> = { math: 3, read: 2, write: 2 };
 
-/** Never missed a first try on this strand, tonight or before: still finding where they belong. */
-function placing(strand: Strand, progress: Progress, mine: LogEntry[]): boolean {
-  const before = LADDERS[strand].flatMap((id) => progress[id]?.recent ?? []);
-  return before.every((e) => e.ok) && mine.every((e) => e.ok);
+/** The lowest rung where a first try was missed, tonight or before. Below it, they are still finding where they belong. */
+function lowestMiss(strand: Strand, progress: Progress, mine: LogEntry[]): number {
+  const at = LADDERS[strand].findIndex((id) => progress[id]?.recent.some(missed) || mine.some((e) => e.skill === id && missed(e)));
+  return at < 0 ? Infinity : at;
 }
 
 export function nextSkill(
@@ -650,39 +670,42 @@ export function nextSkill(
   if (last && !last.ok) {
     const missesInARow = [...mine].reverse().findIndex((e) => e.skill !== last.skill || e.ok);
     const streak = missesInARow === -1 ? mine.length : missesInARow;
-    // Three misses running: step down a rung instead of wearing them out.
+    // Three misses running: step down a rung instead of wearing them out. Or halfway down, if they started here.
     const rung = ladder.indexOf(last.skill);
-    if (streak >= 3 && rung > 0) return { skill: ladder[rung - 1], comeback: false };
+    if (streak >= 3 && rung > 0) return { skill: ladder[lowest(ladder, progress) < rung ? rung - 1 : Math.floor(rung / 2)], comeback: false };
     // Hearing sounds and knowing letters grow side by side, so a child stuck on the first can try the second.
     if (streak >= 3 && strand === "read") return { skill: ladder[1], comeback: false };
     return { skill: last.skill, comeback: false };
   }
 
-  // 2. Something from an earlier day is due and hasn't come up tonight.
-  const due = ladder.find((id) => {
+  // 2. Something from an earlier day is due and hasn't come up tonight. What is far ahead of them waits until they get there.
+  const now = frontier(strand, progress);
+  const reach = now ? ladder.indexOf(now) + JUMP[strand] : ladder.length;
+  const due = ladder.find((id, i) => {
     const s = progress[id];
-    return !!s && s.due !== null && s.due <= day && !mine.some((e) => e.skill === id);
+    return i <= reach && !!s && s.due !== null && s.due <= day && !mine.some((e) => e.skill === id);
   });
   if (due) return { skill: due, comeback: true };
 
   const top = topSolid(strand, progress);
 
   // 3. Placement: every first try right so far. Finish the rung being tried, then leap ahead.
-  if (placing(strand, progress, mine)) {
-    const trying = ladder.find((id, i) => i > top && (progress[id]?.recent.length ?? 0) > 0 && !isSolid(progress[id]));
+  const end = lowestMiss(strand, progress, mine);
+  const leap = Math.min(top + JUMP[strand], ladder.length - 1);
+  if (leap < end) {
+    const trying = ladder.find((id, i) => i > top && i < end && (progress[id]?.recent.length ?? 0) > 0 && !isSolid(progress[id]));
     if (trying) return { skill: trying, comeback: false };
-    if (top === -1) return { skill: ladder[0], comeback: false };
-    if (top < ladder.length - 1) return { skill: ladder[Math.min(top + JUMP[strand], ladder.length - 1)], comeback: false };
+    if (top === -1) return { skill: ladder[lowest(ladder, progress)], comeback: false };
+    if (top < ladder.length - 1) return { skill: ladder[leap], comeback: false };
   }
 
   // 4. The rung they're working on. After three in a row of it, one they know, as a breather.
-  const rung = frontier(strand, progress);
-  if (rung) {
+  if (now) {
     const lastThree = mine.slice(-3);
-    if (top >= 0 && lastThree.length === 3 && lastThree.every((e) => e.skill === rung)) {
+    if (top >= 0 && lastThree.length === 3 && lastThree.every((e) => e.skill === now)) {
       return { skill: ladder[top], comeback: false };
     }
-    return { skill: rung, comeback: false };
+    return { skill: now, comeback: false };
   }
 
   // 5. All solid: whichever of the top rungs was practised longest ago.
@@ -721,20 +744,23 @@ const FIRST_LETTER_WORDS = ALL_WORDS.filter(
   (x) => /^[a-z]/.test(x.text) && x.sounds[0] === firstLetterSound(x) && !/^(sh|ch|th|wh|kn|x)/.test(x.text)
 );
 
-function letterItem(rng: Rng, L: number): Item {
+/** `pair`: two letters that are each other's mirror image. The word starts with one of them, and both are there to choose from. */
+function letterItem(rng: Rng, L: number, pair?: string): Item {
   const groups = LETTER_GROUPS.map((g) => FIRST_LETTER_WORDS.filter((x) => g.includes(x.text[0])));
-  const word = fromLevels(rng, groups, L);
+  const word = pair ? pick(rng, FIRST_LETTER_WORDS.filter((x) => pair.includes(x.text[0]))) : fromLevels(rng, groups, L);
   const first = word.text[0];
-  const options = new Set([first]);
-  if (MIRRORS[first] && L >= 1) options.add(pick(rng, MIRRORS[first]));
+  const options = new Set(pair ?? first);
+  if (!pair && MIRRORS[first] && L >= 1) options.add(pick(rng, MIRRORS[first]));
   const end = endLetter(word);
   // "k" and "c" make the same sound, and "s" can too: never offer one beside the other as a wrong answer.
   const clash: Record<string, string[]> = { c: ["k", "s"], k: ["c"], s: ["c"] };
-  if (end && end !== first && !clash[first]?.includes(end)) options.add(end);
+  // Next to a pair, one that is neither.
+  const other = (x: string) => !clash[first]?.includes(x) && !(pair && [...pair].some((y) => MIRRORS[y].includes(x)));
+  if (end && end !== first && other(end)) options.add(end);
   const known = LETTER_GROUPS.slice(0, L + 1).flat();
   for (const x of shuffle(rng, known)) {
     if (options.size >= 3) break;
-    if (!clash[first]?.includes(x)) options.add(x);
+    if (other(x)) options.add(x);
   }
   return { kind: "letter", skill: "first-letter", word, options: shuffle(rng, [...options]) };
 }
@@ -940,6 +966,14 @@ export function makeItem(skill: SkillId, level: number, usedKeys: string[], rng:
     for (let i = 0; i < 40 && usedKeys.includes(itemKey(item)); i++) item = buildItem(skill, at, rng);
     if (!usedKeys.includes(itemKey(item))) break;
   }
+  return item;
+}
+
+/** Does it start with b or d? For someone who turned a letter round (`letter`), or to see if they do. */
+export function turnItem(letter: string, usedKeys: string[], rng: Rng = Math.random): Item {
+  const pair = letter + MIRRORS[letter][0];
+  let item = letterItem(rng, 1, pair);
+  for (let i = 0; i < 40 && usedKeys.includes(itemKey(item)); i++) item = letterItem(rng, 1, pair);
   return item;
 }
 

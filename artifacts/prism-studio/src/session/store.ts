@@ -11,8 +11,10 @@
 // even if a device's clock is wrong.
 import type { Progress, SkillId, SkillState } from "./engine.ts";
 import { WOOL_COLORS } from "../beads/wool.ts";
+import { NAMES } from "../landing/friends.ts";
 import type { SpeciesKey } from "../lib/types";
 import type { ParentNote } from "./lines.ts";
+import type { Look, Saw } from "./lookout.ts";
 
 export interface Child {
   name: string;
@@ -54,6 +56,11 @@ export interface StoredChild extends Child {
   profileRev: number;
   /** Has been in the parent's account. If it is gone from there later, it was removed on another device. */
   synced?: boolean;
+  /**
+   * What the parent asked Nora to look for (lookout.ts), or null: nothing. It stays on this device. What she sees goes in the notes,
+   * and those go everywhere.
+   */
+  look?: Look | null;
 }
 
 /** A family kept aside on this device while another parent is signed in. */
@@ -153,15 +160,24 @@ export function noteOf(v: unknown): SavedNote | null {
   const t = Date.parse(v.at);
   if (Number.isNaN(t) || !Array.isArray(v.points)) return null;
   const points = v.points
-    .filter((p): p is { label: string; text: string; dream?: unknown } => isObj(p) && typeof p.label === "string" && typeof p.text === "string")
+    .filter((p): p is { label: string; text: string; dream?: unknown; saw?: unknown } => isObj(p) && typeof p.label === "string" && typeof p.text === "string")
     .slice(0, 8)
-    .map(({ label, text, dream: d }) => ({
+    .map(({ label, text, dream: d, saw }) => ({
       label: label.slice(0, 80),
       text: text.slice(0, 400),
+      ...(isSaw(saw) && { saw: { who: saw.who, night: saw.night, chances: saw.chances, did: saw.did } }),
       ...(isObj(d) && typeof d.text === "string" && typeof d.picture === "string" && { dream: { text: d.text.slice(0, 40), picture: d.picture.slice(0, 16) } }),
     }));
   return { headline: v.headline.slice(0, 400), points, day: v.day, at: new Date(t).toISOString() };
 }
+const isFriend = (v: unknown): v is Look["who"] => NAMES.includes(v as Look["who"]);
+const isSaw = (v: unknown): v is Saw =>
+  isObj(v) && isFriend(v.who) && [v.night, v.chances, v.did].every(Number.isInteger) &&
+  between(v.night, 1, 3) && between(v.chances, 1, 12) && between(v.did, 0, v.chances as number);
+const between = (n: unknown, low: number, high: number) => (n as number) >= low && (n as number) <= high;
+/** Undefined: nobody asked on this device. */
+const lookOf = (v: unknown): Look | null | undefined =>
+  isObj(v) && isFriend(v.who) && typeof v.at === "number" ? { who: v.who, at: v.at } : v === null ? null : undefined;
 export const notesOf = (v: unknown): SavedNote[] =>
   Array.isArray(v) ? v.map(noteOf).filter((n): n is SavedNote => n !== null) : [];
 
@@ -191,6 +207,7 @@ export function revsOf(v: unknown): Revs {
 function childOf(v: unknown): StoredChild | null {
   if (!isObj(v) || typeof v.id !== "string" || !cleanName(v.name)) return null;
   const progress = progressOf(v.progress);
+  const look = lookOf(v.look);
   return {
     id: v.id,
     name: cleanName(v.name),
@@ -202,6 +219,7 @@ function childOf(v: unknown): StoredChild | null {
     revs: revsOf(v.revs),
     profileRev: rev(v.profileRev),
     ...(v.synced === true ? { synced: true } : {}),
+    ...(look !== undefined && { look }),
   };
 }
 const childrenOf = (v: unknown): StoredChild[] =>
@@ -296,7 +314,7 @@ export function resolveId(device: Device, id: string): string {
   return id;
 }
 
-export type ChildChange = Partial<Pick<StoredChild, "name" | "buddy" | "progress" | "nights" | "wool" | "notes">>;
+export type ChildChange = Partial<Pick<StoredChild, "name" | "buddy" | "progress" | "nights" | "wool" | "notes" | "look">>;
 
 /**
  * Changes one child, by id, and stamps what changed. Returns null if that child isn't on the device
@@ -331,6 +349,7 @@ export function updateChildIn(device: Device, childId: string, change: (c: Store
   // A night's bead stays the one that was picked first.
   if (patch.wool) next.wool = { ...woolOf(patch.wool), ...c.wool };
   if (patch.notes) next.notes = notesOf(patch.notes);
+  if (patch.look !== undefined) next.look = patch.look;
   return { ...device, clock, children: device.children.map((x) => (x.id === id ? next : x)) };
 }
 

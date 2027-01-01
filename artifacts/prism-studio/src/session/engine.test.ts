@@ -126,6 +126,58 @@ test("one stuck skill doesn't hold up the others", () => {
   assert.equal(E.isSolid(progress["sounds-2"]), false);
 });
 
+test("a letter turned round comes back the next day, and never holds a child back", () => {
+  const before: E.SkillState = { recent: [{ day: 99, ok: true, finding: "knew-it" }, { day: 99, ok: true, finding: "knew-it" }], level: 2, step: -1, due: 100 };
+  const after = E.applyResult(before, { day: 100, ok: false, finding: "mirror" });
+  assert.deepEqual([after.level, after.step, after.due, after.recent.length], [2, -1, 101, 3]);
+  assert.equal(E.isSolid(E.applyResult(E.applyResult(after, { day: 101, ok: true, finding: "knew-it" }), { day: 101, ok: true, finding: "knew-it" })), true);
+  // Knows everything else, and turns every b and d round, for two weeks.
+  const turns = (item: E.Item): E.Diagnosis => {
+    if (item.kind === "letter" && /[bd]/.test(item.word.text[0])) return { correct: false, finding: "mirror" };
+    if (item.kind === "spell" && /[bd]/.test(item.word.text)) return { correct: false, finding: "letter-reversal" };
+    return { correct: true, finding: "knew-it" };
+  };
+  const { progress } = play(turns, 14);
+  for (const strand of ["math", "read"] as E.Strand[]) assert.ok(E.isRemembered(progress[E.LADDERS[strand].at(-1)!]), strand);
+});
+
+test("does it start with b or d: both are there, and one letter that is neither", () => {
+  const rng = seeded(3);
+  const used: string[] = [];
+  const letters = new Set<string>();
+  for (let i = 0; i < 8; i++) {
+    const item = E.turnItem("b", used, rng);
+    assert.ok(item.kind === "letter" && /^[bd]/.test(item.word.text), E.itemKey(item));
+    assert.ok(item.options.includes("b") && item.options.includes("d") && item.options.length === 3);
+    assert.ok(!item.options.some((x) => "pq".includes(x)), item.options.join(" "));
+    assert.ok(!used.includes(E.itemKey(item)));
+    used.push(E.itemKey(item));
+    letters.add(item.word.text[0]);
+  }
+  assert.equal(letters.size, 2);
+});
+
+test("a child who starts higher up is taken to know what is below, until they miss", () => {
+  const rung = (id: E.SkillId) => E.LADDERS.read.indexOf(id);
+  const miss = (skill: E.SkillId): E.LogEntry => ({ skill, key: "x", ok: false, finding: "first-letter-only", comeback: false });
+  const right: E.Progress = { "read-word": { recent: [{ day: 100, ok: true, finding: "knew-it" }], level: 1, step: -1, due: null } };
+  assert.equal(E.frontier("read", right), "read-word");
+  // Three misses where nothing below was ever tried: not one rung down but halfway.
+  const wrong: E.Progress = { "read-word": E.applyResult(undefined, { day: 100, ok: false, finding: "first-letter-only" }) };
+  const down = E.nextSkill("read", wrong, [miss("read-word"), miss("read-word"), miss("read-word")], 100).skill;
+  assert.equal(rung(down), Math.floor(rung("read-word") / 2));
+  // What is far ahead of them waits, also when it is due.
+  const ahead: E.Progress = { count: { recent: [{ day: 99, ok: false, finding: "guess" }], level: 1, step: -1, due: 100 }, "add-20": { recent: [{ day: 99, ok: false, finding: "guess" }], level: 1, step: -1, due: 100 } };
+  const log: E.LogEntry[] = [{ skill: "count", key: "y", ok: true, finding: "count-all", comeback: true }];
+  assert.equal(E.nextSkill("math", ahead, log, 100).skill, "count");
+});
+
+test("one more: touching only the one that came is not counting from one", () => {
+  const item = { kind: "step", skill: "one-more", n: 6, show: "dots" } as Extract<E.Item, { kind: "step" }>;
+  assert.equal(E.diagnoseStep(item, taps(6, 1), 7, 9000).finding, "count-all");
+  assert.equal(E.diagnoseStep(item, taps(0, 1), 7, 9000).finding, "in-head");
+});
+
 test("writing: losing the path is not reported as writing backwards", () => {
   assert.equal(E.diagnoseWriting([{ startedAt: 0, reversed: 0, lost: true }]).finding, "lost-path");
   assert.equal(E.diagnoseWriting([{ startedAt: 0, reversed: 3, lost: true }]).finding, "backwards");

@@ -1,0 +1,107 @@
+/* Which of Nora's friends a child is like (LookFor.tsx): four stripes, as on the landing page */
+.look {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.look-text {
+  padding: max(64px, calc(var(--clear) + 56px)) var(--pad) clamp(18px, 3dvh, 40px);
+}
+.look h1 {
+  font-size: clamp(34px, min(10.4vw, 8dvh), 88px);
+  overflow-wrap: anywhere;
+}
+.look-text p {
+  max-width: 27em;
+  margin-top: 0.7em;
+  font-size: clamp(18px, 2.1vw, 26px);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.look .link {
+  align-self: center;
+  min-height: 64px;
+  margin-bottom: env(safe-area-inset-bottom);
+}
+.four {
+  --buddy: clamp(104px, 29vw, 190px);
+  display: grid;
+  flex: 1;
+  grid-auto-rows: 1fr;
+}
+.four button {
+  position: relative;
+  min-height: calc(var(--buddy) * 0.96);
+  padding: 12px calc(var(--side) + var(--buddy) + 12px) 12px var(--side);
+  overflow: hidden;
+  overflow: clip;
+  font-size: clamp(22px, 6vw, 34px);
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: left;
+  text-wrap: balance;
+  -webkit-tap-highlight-color: transparent;
+}
+.look {
+  --side: var(--pad);
+}
+.four [data-of="jeff"] {
+  color: #fff;
+}
+/* Stands on the bottom edge */
+.four .buddy {
+  position: absolute;
+  right: var(--side);
+  bottom: -4px;
+  width: var(--buddy);
+  transition: transform 260ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+@media (hover: hover) {
+  .four button:hover .buddy {
+    transform: translateY(-10px);
+  }
+}
+.four button:active .buddy {
+  transform: translateY(-14px);
+}
+@media (min-width: 760px) and (orientation: landscape) {
+  .look .four {
+    --buddy: min(21vw, 34dvh, 300px);
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .look .four button {
+    display: flex;
+    flex-direction: column;
+    padding: clamp(18px, 2.4vw, 36px) clamp(14px, 1.6vw, 28px) calc(var(--buddy) * 0.86);
+    font-size: clamp(22px, 2.3vw, 34px);
+  }
+  .look .four .buddy {
+    right: calc(50% - var(--buddy) / 2);
+  }
+}
+/* A phone on its side */
+@media (max-height: 520px) and (orientation: landscape) {
+  .look-text {
+    padding-top: 12px;
+    padding-bottom: 10px;
+  }
+  .look:has(.back) .look-text {
+    padding-left: calc(var(--pad) + 48px);
+  }
+  .look h1 {
+    font-size: 32px;
+  }
+  .look-text p {
+    margin-top: 0.3em;
+    font-size: 17px;
+  }
+  .look .four button {
+    min-height: 0;
+    padding-top: 12px;
+    font-size: 19px;
+  }
+  .look .link {
+    min-height: 48px;
+  }
+}

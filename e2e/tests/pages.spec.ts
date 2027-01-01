@@ -2,7 +2,7 @@
 // friend a child is like (/which), and one for each of Nora's friends about what they always do.
 // That they load, fit and don't move is in smoke.spec.ts and rules.spec.ts.
 import type { Page } from "@playwright/test";
-import { fakeSpeech, freshStart, watchErrors } from "./helpers";
+import { fakeSpeech, freshStart, readActive, watchErrors } from "./helpers";
 import { expect, test } from "./fixtures";
 
 const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
@@ -276,6 +276,8 @@ test("four answers, and the friend with the most beads is yours", async ({ page 
   expect(await page.evaluate(() => (window as unknown as { __sent: unknown }).__sent)).toEqual({
     text: "We have a Jeff. Which one is yours?", url: "https://kids.fivestudy.com/a-jeff/",
   });
+  const play = page.locator(".m-end").getByRole("link", { name: "Play" });
+  await expect(play).toHaveAttribute("href", "/play#jeff");
 
   await page.getByRole("button", { name: "Do it again" }).click();
   await expect(page.getByText("1 of 4")).toBeVisible();
@@ -288,6 +290,7 @@ test("four answers, and the friend with the most beads is yours", async ({ page 
     await answer(page, does);
   }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("You have all four.");
+  await expect(play).toHaveAttribute("href", "/play");
   expect(errors).toEqual([]);
 });
 
@@ -352,6 +355,12 @@ for (const { path, h1, title, wrong, right, who } of [
     await page.goBack();
     await page.locator(".f-try").getByRole("link", { name: "Play" }).click();
     await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
+    await expect(page).toHaveURL(/\/play$/);
+    await page.getByLabel("Child's first name").fill("Ida");
+    await page.getByRole("button", { name: "Start" }).click();
+    // They came from this friend's page: Nora looks for what this one does, and nobody asks again.
+    await expect(page.getByRole("heading", { name: "Hi Ida!" })).toBeVisible();
+    expect((await readActive(page)).look).toMatchObject({ who: path });
     expect(errors).toEqual([]);
   });
 }

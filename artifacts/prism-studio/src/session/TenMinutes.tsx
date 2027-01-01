@@ -4,7 +4,9 @@ import { BeadString } from "../beads/BeadString";
 import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
 import { beadsOf, flock } from "../beads/wool";
 import { Quiet } from "../components/Quiet";
+import { LookFor } from "../components/LookFor";
 import { Setup } from "../components/Setup";
+import { type HabitOf, NAMES } from "../landing/friends";
 import { href, SiteHeader } from "../landing/site";
 import { GROUND, setGround, useGround } from "../lib/ground";
 import { playGentleBoop, playHatchChime, playSuccessFanfare } from "../lib/sfx";
@@ -12,11 +14,12 @@ import { Bye, Note, Stairs } from "./After";
 import { Pick, Ready } from "./Before";
 import { dreamIn, thingIn } from "./dream";
 import {
-  applyResult, dayNumber, isSolid, itemKey, makeItem, nextSkill, SESSION_PLAN, shouldAskToShow, strandOf,
+  applyResult, dayNumber, isSolid, itemKey, SESSION_PLAN, shouldAskToShow, strandOf,
   type Diagnosis, type Finding, type Item, type LogEntry, type Progress, type SkillId, type Strand,
 } from "./engine";
 import { HoldButton } from "./HoldButton";
 import { AFTER_HELP, askLine, hintLine, lambPoint, line, parentNote, PRAISE, togetherLine, type ParentNote } from "./lines";
+import { dealTurn, type Looking, looking, sawIn, sawTonight } from "./lookout";
 // Straight from the store, not account/api: the session page shouldn't load the account code to play.
 // (account/api re-exports these same functions.)
 import {
@@ -46,7 +49,7 @@ const BOARD = { x: 0.5, y: 1 };
 
 const oneOf = (list: string[]) => list[Math.floor(Math.random() * list.length)];
 
-type Screen = "away" | "setup" | "pick" | "ready" | "play" | "bye" | "stairs" | "note";
+type Screen = "away" | "setup" | "look" | "pick" | "ready" | "play" | "bye" | "stairs" | "note";
 
 // ---------------------------------------------------------------------------
 // Tonight, so a reload in the middle picks up where the child was
@@ -140,20 +143,24 @@ const viewDevice = (): DeviceView => {
 };
 
 /**
- * /play?child=<id> (links from the parent page) plays that child, and &again wakes Nora for a second time tonight. Both are
- * then dropped from the address.
+ * /play?child=<id> (links from the parent page) plays that child, and &again wakes Nora for a second time tonight. /play#deb
+ * (links from Deb's page) has Nora look for what Deb does, in whoever plays. All are then dropped from the address.
  */
-function takeParams(): { chose: boolean; again: boolean } {
+function takeParams(): { chose: boolean; again: boolean; look: HabitOf | null } {
   const url = new URL(window.location.href);
   const id = url.searchParams.get("child");
-  if (!id) return { chose: false, again: false };
-  const again = url.searchParams.has("again");
-  setActiveChild(id);
+  const look = NAMES.find((name) => url.hash === `#${name}`) ?? null;
+  const again = !!id && url.searchParams.has("again");
+  if (id) setActiveChild(id);
+  if (look) url.hash = "";
   url.searchParams.delete("child");
   url.searchParams.delete("again");
-  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-  return { chose: loadDevice().activeId === id, again };
+  if (id || look) window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  return { chose: !!id && loadDevice().activeId === id, again, look };
 }
+
+/** Nora looks for it from tonight on. Null: for nothing. */
+const lookFor = (id: string, who: HabitOf | null) => updateChild(id, () => ({ look: who && { who, at: Date.now() } }));
 
 function firstScreen(view: DeviceView, chose: boolean): Screen {
   if (!view.file.child) return view.children.length ? "pick" : "setup";
@@ -163,11 +170,15 @@ function firstScreen(view: DeviceView, chose: boolean): Screen {
 function Night() {
   usePageSetup();
   const [start] = useState(() => {
-    const { chose, again } = takeParams();
+    const { chose, again, look } = takeParams();
     load(); // Opening the page also pulls the family from the account once, when signed in.
-    const view = viewDevice();
-    return { view, screen: familyAway() ? "away" : firstScreen(view, chose), again };
+    const screen = familyAway() ? "away" : firstScreen(viewDevice(), chose);
+    const only = viewDevice().activeId;
+    if (look && screen === "ready" && only) lookFor(only, look);
+    return { view: viewDevice(), screen, again, look: screen === "ready" ? null : look };
   });
+  /** What the page they came from says to look for, until it is known in whom. */
+  const toLook = useRef(start.look);
   const [view, setView] = useState<DeviceView>(start.view);
   const [screen, setScreen] = useState<Screen>(start.screen);
   const [setupMode, setSetupMode] = useState<"new" | "edit">("new");
@@ -245,12 +256,28 @@ function Night() {
           onDone={(c) => {
             unlockAudio();
             playHatchChime();
-            if (editing && activeId) updateChild(activeId, () => ({ name: c.name, buddy: c.buddy }));
-            else addStoredChild(c);
-            setScreen("ready");
+            if (editing && activeId) {
+              updateChild(activeId, () => ({ name: c.name, buddy: c.buddy }));
+              setScreen("ready");
+              return;
+            }
+            const added = addStoredChild(c);
+            if (toLook.current) lookFor(added.id, toLook.current);
+            setScreen(toLook.current ? "ready" : "look");
+            toLook.current = null;
           }}
         />
       </main>
+    );
+  }
+  if (screen === "look" && child && activeId) {
+    return (
+      <LookFor name={child.name}
+        onPick={(who) => {
+          lookFor(activeId, who);
+          setScreen("ready");
+        }}
+      />
     );
   }
   if (screen === "pick" || !child) {
@@ -259,6 +286,8 @@ function Night() {
         kids={children}
         onPick={(id) => {
           setActiveChild(id);
+          if (toLook.current) lookFor(id, toLook.current);
+          toLook.current = null;
           setAgain(false);
           setScreen("ready");
         }}
@@ -274,6 +303,7 @@ function Night() {
         beads={flock(beadsOf(playingChild.nights, playingChild.wool)).wool}
         before={before}
         dreamt={playingChild.notes.slice(-7).flatMap((n) => dreamIn(n)?.text ?? [])}
+        look={looking(playingChild, dayNumber())}
         canTalk={playing.canTalk}
         resume={readTonight(playingId)}
         onKeep={(t) => writeTonight({ ...t, child: playingId })}
@@ -363,7 +393,7 @@ interface Turn {
 }
 
 function Session({
-  child, beads, before: progressSoFar, dreamt, canTalk, resume: resumeProp, onKeep, onProgress, onEnd, onQuit,
+  child, beads, before: progressSoFar, dreamt, look: lookProp, canTalk, resume: resumeProp, onKeep, onProgress, onEnd, onQuit,
 }: {
   child: Child;
   /** The colours in Nora's wool. */
@@ -371,6 +401,8 @@ function Session({
   before: Progress;
   /** What Nora dreamed about this week. */
   dreamt: string[];
+  /** What a parent asked her to look for. */
+  look: Looking | null;
   /** A grown-up turned talking on, and the microphone is allowed. */
   canTalk: boolean;
   resume: Tonight | null;
@@ -384,6 +416,7 @@ function Session({
   const today = useRef(dayNumber()).current;
   // The prop moves on as tonight is saved; the grown-up's note needs what was true when they sat down.
   const before = useRef<Progress>(resume?.before ?? progressSoFar).current;
+  const look = useRef(lookProp?.on ? lookProp : null).current;
   const progress = useRef<Progress>(resume?.progress ?? before);
   const log = useRef<LogEntry[]>(resume?.log ?? []);
   const asked = useRef(resume?.asked ?? 0);
@@ -406,11 +439,10 @@ function Session({
   };
 
   const deal = useCallback((id: number): Turn => {
-    const { skill, comeback } = nextSkill(SESSION_PLAN[id], progress.current, log.current, today);
-    const item = makeItem(skill, progress.current[skill]?.level ?? 1, log.current.map((e) => e.key));
+    const { item, comeback } = dealTurn(id, progress.current, log.current, today, look?.who ?? null);
     preloadItem(item);
     return { id, comeback, item };
-  }, [today]);
+  }, [today, look]);
 
   const [turn, setTurn] = useState<Turn>(() => deal(resume?.turnId ?? 0));
   const [phase, setPhase] = useState<Phase>("ask");
@@ -492,6 +524,7 @@ function Session({
       gained,
       addedBefore,
       dreamt,
+      ...(look && { look: sawTonight(child.name, look, log.current, today) }),
     }), log.current.length, clock.current.active);
   }
 
@@ -535,8 +568,9 @@ function Session({
     const result = first.current ?? { ok: false, finding: "guess" as Finding };
     const { skill } = turn.item;
     const thing = thingIn(turn.item);
+    const saw = look ? sawIn(look.who, turn.item, result.finding) : undefined;
     progress.current = { ...progress.current, [skill]: applyResult(progress.current[skill], { day: today, ...result }) };
-    log.current = [...log.current, { skill, key: itemKey(turn.item), comeback: turn.comeback, ...result, ...(told && { told }), ...(thing && { thing }) }];
+    log.current = [...log.current, { skill, key: itemKey(turn.item), comeback: turn.comeback, ...result, ...(told && { told }), ...(thing && { thing }), ...(saw && { saw }) }];
     onProgress(progress.current);
     first.current = null;
     finalMisses.current = 0;

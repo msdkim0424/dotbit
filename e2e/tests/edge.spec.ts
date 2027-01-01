@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { fakeSpeech, freshStart, playButton, playSession, setUp, snap, watchErrors } from "./helpers";
+import { fakeSpeech, freshStart, playButton, playSession, setUp, snap, start, watchErrors } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await fakeSpeech(page);
@@ -50,7 +50,7 @@ test("a very long name fits on every screen", async ({ page }, info) => {
   await freshStart(page);
   await page.goto("/play");
   await page.getByLabel("Child's first name").fill("Maximilianaaaaaaaaaa");
-  await page.getByRole("button", { name: "Start" }).click();
+  await start(page);
   await expect(page.getByRole("heading", { name: /^Hi Max/ })).toBeVisible();
   const issues = await snap(page, info, "13-long-name-ready");
   expect(issues.filter((i) => i.kind === "page-overflow-x")).toEqual([]);
@@ -69,7 +69,7 @@ test("localStorage that throws (private mode) still lets tonight work", async ({
   });
   await page.goto("/play");
   await page.getByLabel("Child's first name").fill("Pia");
-  await page.getByRole("button", { name: "Start" }).click();
+  await start(page);
   await expect(page.getByRole("heading", { name: "Hi Pia!" })).toBeVisible();
   await page.getByRole("button", { name: "Play" }).click();
   await expect(page.locator("main[data-turn]")).toBeVisible();

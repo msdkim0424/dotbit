@@ -15,14 +15,16 @@ import { accountDeletionWords } from "./safety";
 /** saveChild refuses an eleventh. */
 const MOST_KIDS = 10;
 
-export function Settings({ child, kids, signedIn, email, stuck, open }: {
+export function Settings({ child, looks, kids, signedIn, email, stuck, open }: {
   child?: StoredChild;
+  /** What Nora looks for is asked or answered further up. */
+  looks: boolean;
   kids: StoredChild[];
   signedIn: boolean;
   email?: string;
   /** The account can't be reached right now. */
   stuck: boolean;
-  open: (screen: "add" | "change" | "sign-in" | "talk") => void;
+  open: (screen: "add" | "change" | "look" | "sign-in" | "talk") => void;
 }) {
   const [ask, setAsk] = useState<AskProps | null>(null);
   const [leaving, setLeaving] = useState<"keep" | "remove" | "refused" | null>(null);
@@ -54,6 +56,7 @@ export function Settings({ child, kids, signedIn, email, stuck, open }: {
           <Row label="Keep progress on every device" detail="Without an account, everything stays on this device." opens onPress={() => open("sign-in")} />
         )}
         {child && <Row label={`Change ${child.name}'s name or buddy`} opens onPress={() => open("change")} />}
+        {child && !looks && <Row label="Have Nora look for something" detail={`Like if ${child.name} mixes up b and\u00a0d.`} opens onPress={() => open("look")} />}
         {child && kids.length < MOST_KIDS && <Row label="Add a child" opens onPress={() => open("add")} />}
         {child && !inAnotherApp() && (
           <a className="row" href={reminder} target={reminder.startsWith("https:") ? "_blank" : undefined} rel="noreferrer" onClick={() => setReminded(bedtime)}>

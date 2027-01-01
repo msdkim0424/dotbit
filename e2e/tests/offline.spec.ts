@@ -1,7 +1,7 @@
 // The production build, served the way Replit's static host serves it (replit-static.mjs on port 5185): direct
 // visits to every page, and the service worker: after one visit online, /play opens and plays with no network.
 import type { Page } from "@playwright/test";
-import { fakeSpeech, snap, watchErrors } from "./helpers";
+import { fakeSpeech, snap, start, watchErrors } from "./helpers";
 import { expect, test } from "./fixtures";
 
 test.skip(process.env.E2E_SOURCE === "live" || !!process.env.E2E_NO_PROD, "needs the production build (not built with E2E_SOURCE=live or E2E_NO_PROD)");
@@ -93,7 +93,7 @@ test("offline after one visit to the landing page: /play opens, a child is set u
   await page.goto("/play");
   await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
   await page.getByLabel("Child's first name").fill("Rumi");
-  await page.getByRole("button", { name: "Start" }).click();
+  await start(page);
   await expect(page.getByRole("heading", { name: "Hi Rumi!" })).toBeVisible();
   await page.getByRole("button", { name: "Play" }).click();
   await answerCounting(page);
@@ -124,7 +124,7 @@ test("offline: reloading /play in the middle of a session keeps the child and pi
   await page.goto("/play");
   await workerReady(page);
   await page.getByLabel("Child's first name").fill("Tove");
-  await page.getByRole("button", { name: "Start" }).click();
+  await start(page);
   await page.getByRole("button", { name: "Play" }).click();
   await answerCounting(page);
   await context.setOffline(true);
@@ -138,7 +138,7 @@ test("offline: reloading /play in the middle of a session keeps the child and pi
 test("offline: /parent opens after one visit and shows the child from this device", async ({ page, context }) => {
   await page.goto("/play");
   await page.getByLabel("Child's first name").fill("Esme");
-  await page.getByRole("button", { name: "Start" }).click();
+  await start(page);
   await page.goto("/parent");
   await expect(page.getByRole("heading", { name: "Esme", level: 1 })).toBeVisible();
   await workerReady(page);

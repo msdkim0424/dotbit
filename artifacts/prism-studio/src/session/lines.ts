@@ -4,6 +4,7 @@
 import { FULL } from "../beads/wool.ts";
 import { type Dream, dreamOf } from "./dream.ts";
 import type { Finding, Item, LogEntry, SkillId } from "./engine.ts";
+import type { Saw, sawTonight } from "./lookout.ts";
 import { toldText } from "./talk.ts";
 // Grade 1-2 math
 import { isMath2, type Math2Item } from "./engine.ts";
@@ -689,7 +690,7 @@ const NEXT_STEP: Record<SkillId, string> = {
 
 export interface ParentNote {
   headline: string;
-  points: { label: string; text: string; dream?: Dream }[];
+  points: { label: string; text: string; dream?: Dream; saw?: Saw }[];
 }
 
 /** After `nights` nights: on the one when the last bead of a coat goes in, the lamb it is for. */
@@ -708,9 +709,12 @@ export function parentNote(input: {
   addedBefore: "on" | "all" | null;
   /** What Nora dreamed about this week. */
   dreamt?: string[];
+  /** What the parent asked her to look for, and what she saw. */
+  look?: ReturnType<typeof sawTonight>;
 }): ParentNote {
-  const { child, minutes, log, gained, addedBefore, dreamt } = input;
-  const points: ParentNote["points"] = [];
+  const { child, minutes, log, gained, addedBefore, dreamt, look } = input;
+  // They asked, so it comes first.
+  const points: ParentNote["points"] = look ? [look.point] : [];
 
   const wonBack = log.find((e) => e.comeback && e.ok);
   const countsOn = log.some((e) => e.ok && e.finding === "count-on");
@@ -728,20 +732,21 @@ export function parentNote(input: {
     good = best ? `Worked well on ${SKILL_NAMES[best.skill]}.` : "Kept going even though tonight was hard.";
   }
   points.push({ label: "Going well", text: good });
+  const told = log.map((e) => e.told && toldText(e.told.idea, e.told.sum)).find(Boolean);
+  if (told) points.push({ label: "How they did it", text: told });
 
   const counts = new Map<Finding, number>();
-  for (const e of log) if (!e.ok && STICKY[e.finding]) counts.set(e.finding, (counts.get(e.finding) ?? 0) + 1);
+  for (const e of log) if (!e.ok && STICKY[e.finding] && !look?.shows.includes(e.finding)) counts.set(e.finding, (counts.get(e.finding) ?? 0) + 1);
   const top = [...counts.entries()].sort((x, y) => y[1] - x[1])[0]?.[0];
-  if (top) {
+  if (look?.tip) {
+    points.push({ label: "Try this tomorrow", text: look.tip });
+  } else if (top) {
     points.push({ label: "Still tricky", text: `${child} ${STICKY[top]!.saw}.` });
     points.push({ label: "Try this tomorrow", text: STICKY[top]!.tryThis });
   } else {
     const last = log.at(-1)?.skill ?? "count";
     points.push({ label: "Try this tomorrow", text: NEXT_STEP[last] });
   }
-
-  const told = log.map((e) => e.told && toldText(e.told.idea, e.told.sum)).find(Boolean);
-  if (told) points.splice(1, 0, { label: "How they did it", text: told });
 
   const dream = dreamOf(log, dreamt);
   if (dream) points.push({ label: "Nora's dream", text: `“${dream.text}”. In the morning, ask ${child} what Nora dreamed about.`, dream });
@@ -751,7 +756,7 @@ export function parentNote(input: {
 }
 
 export function noteAsText(note: ParentNote): string {
-  return [note.headline, ...note.points.map((p) => `${p.label}: ${p.text}`)].join("\n");
+  return [note.headline, ...note.points.map((p) => `${p.label}${p.label.endsWith("?") ? "" : ":"} ${p.text}`)].join("\n");
 }
 
 // ---------------------------------------------------------------------------

@@ -4,23 +4,36 @@ import React, { useState } from "react";
 import { CalendarPlus, CloudUpload, Download, Mail, Printer, Share, SquarePlus } from "lucide-react";
 import { FULL } from "../beads/wool";
 import { AddToHome } from "../components/AddToHome";
+import { named, weHave } from "../landing/scenes";
 import { beganAt, clock, reminded, reminderLink, setReminded } from "../lib/bedtime";
 import { canInstall, inAnotherApp, install } from "../lib/install";
 import { nextStep } from "../lib/next";
 import { pageFor } from "../lib/page";
+import { useSend } from "../lib/send";
 import { canSend, noraPicture, sendPicture } from "../parent/picture";
+import { dayNumber } from "./engine";
+import { foundOut } from "./lookout";
 import { signedInHere, type StoredChild } from "./store";
 
 /** `dream` is the word she dreams about tonight. */
-export function NextStep({ nora, dream }: { nora: Pick<StoredChild, "nights" | "wool" | "buddy" | "progress">; dream?: string }) {
+export function NextStep({ nora, dream }: { nora: Pick<StoredChild, "nights" | "wool" | "buddy" | "progress" | "look" | "notes">; dream?: string }) {
   const [showHow, setShowHow] = useState(false);
-  const [{ what, began }] = useState(() => {
+  const { copied, send } = useSend();
+  const [{ what, began, found }] = useState(() => {
     const now = new Date();
     const can = { remind: reminded() === null && !inAnotherApp(), save: !signedInHere(), install: canInstall() !== null };
+    const found = foundOut(nora, dayNumber());
     // Swedish writes a date as 2027-01-01.
-    return { what: nextStep(nora.nights.length, can, now.toLocaleDateString("sv")), began: beganAt(now) };
+    return { what: nextStep(nora.nights.length, can, now.toLocaleDateString("sv"), !!found), began: beganAt(now), found };
   });
   switch (what) {
+    case "tell":
+      return (
+        <button type="button" className="step" onClick={() => void send(...weHave([found!]))}>
+          <Share aria-hidden="true" />
+          <span>{copied ? "Copied" : `Tell a friend you have a ${named(found!)}`}<small>Your child isn&apos;t in it.</small></span>
+        </button>
+      );
     case "remind": {
       const link = reminderLink(began);
       return (

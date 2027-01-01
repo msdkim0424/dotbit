@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Finding, LogEntry } from "./engine.ts";
 import type { Item } from "./engine.ts";
 import { ALL_SKILLS, answerOf, makeItem } from "./engine.ts";
-import { askLine, hintLine, lambPoint, parentNote, togetherLine } from "./lines.ts";
+import { askLine, hintLine, lambPoint, noteAsText, parentNote, togetherLine } from "./lines.ts";
 
 const e = (over: Partial<LogEntry>): LogEntry => ({ skill: "add-cover", key: "k", ok: true, finding: "count-on", comeback: false, ...over });
 const base = { child: "Mina", minutes: 9, gained: [] };
@@ -20,6 +20,18 @@ test("the note picks the slip that happened most, with something to do about it"
   const note = parentNote({ ...base, log, addedBefore: null });
   assert.deepEqual(note.points.map((p) => p.label), ["Going well", "Still tricky", "Try this tomorrow"]);
   assert.match(text(note), /m-ap/);
+});
+
+test("what a parent asked Nora to look for comes first, and the note doesn't say it twice", () => {
+  const saw = { who: "deb", night: 1, chances: 3, did: 2 } as const;
+  const look = { point: { label: "Does Mina mix up b and d?", text: "Twice.", saw }, tip: "Write it big.", shows: ["mirror", "letter-reversal"] as Finding[] };
+  const log = [e({ skill: "first-letter", ok: false, finding: "mirror" }), e({ skill: "first-letter", ok: false, finding: "mirror" }), e({})];
+  const note = parentNote({ ...base, log, addedBefore: null, look });
+  assert.deepEqual(note.points.map((p) => [p.label, p.saw]), [["Does Mina mix up b and d?", saw], ["Going well", undefined], ["Try this tomorrow", undefined]]);
+  assert.match(noteAsText(note), /\nDoes Mina mix up b and d\? Twice\.\nGoing well: /);
+  // It didn't happen, so the note says what else was tricky.
+  const other = parentNote({ ...base, log: [e({ ok: false, finding: "two-chunks" })], addedBefore: null, look: { ...look, tip: null } });
+  assert.deepEqual(other.points.map((p) => p.label), ["Does Mina mix up b and d?", "Going well", "Still tricky", "Try this tomorrow"]);
 });
 
 test("the note has the lamb on the night a coat is full, and only then", () => {

@@ -27,6 +27,11 @@ test("around New Year a card can go to Grandma, but not instead of the first rem
   }
 });
 
+test("on the night Nora knows who they are like, that comes before anything else", () => {
+  const all = { remind: true, save: true, install: true };
+  for (const nights of [1, 3, 5, 25]) assert.equal(nextStep(nights, all, "2027-01-01", true), "tell");
+});
+
 test("on a Friday there is a page for the morning, if there is nothing else", () => {
   const all = { remind: true, save: true, install: true };
   const on = (date: string, can = all) => [1, 2, 3, 5, 7, 8, 9, 10, 13, 25].map((nights) => nextStep(nights, can, date));

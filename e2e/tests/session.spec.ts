@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import {
-  backToReady, byeHold, DEVICE_KEY, fakeSpeech, freshStart, hold, listen, openGrownUps, playAgain, playButton, playSession, pressMoving, readActive, said, setUp, snap,
-  stopSession, watchErrors, type Plan,
+  backToReady, byeHold, DEVICE_KEY, fakeSpeech, freshStart, hold, listen, openGrownUps, playAgain, playButton, playSession, pressMoving, readActive, said, setUp, snap, start,
+  stopSession, watchErrors, type Item, type Plan,
 } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
@@ -86,6 +86,59 @@ test("first night: setup, a whole session answered right and wrong, a bead for N
   await expect(playButton(page)).toHaveCount(0);
   await snap(page, info, "05-asleep");
   expect(errors).toEqual([]);
+});
+
+test("a parent says which friend they are like: Nora looks for it, the child plays as ever, and the note says how often", async ({ page }, info) => {
+  test.setTimeout(480_000);
+  const errors = watchErrors(page);
+  await freshStart(page);
+  await page.goto("/play");
+  await page.getByLabel("Child's first name").fill("Ida");
+  await page.getByRole("button", { name: "Start" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Which one sounds like Ida?");
+  await expect(page.locator(".four button")).toHaveCount(4);
+  expect(await snap(page, info, "02-which-one")).toEqual([]);
+  await page.getByRole("button", { name: "Deb mixes up b and d." }).click();
+  await expect(page.getByRole("heading", { name: "Hi Ida!" })).toBeVisible();
+  expect((await readActive(page)).look).toMatchObject({ who: "deb" });
+
+  await playButton(page).click();
+  const starts = (item: Item) => item.kind === "letter" && /^[bd]/.test(item.word.text);
+  const records = await playSession(page, (_, item) => (starts(item) ? "wrong-once" : "right"));
+  expect(records.filter((r) => r.plan === "wrong-once").length).toBeGreaterThanOrEqual(3);
+  expect((await said(page)).join(" ")).not.toMatch(/mix(es|ed)? (them )?up|Deb/);
+  await page.getByRole("button", { name: "Pink" }).click();
+  await hold(page, /Grown-ups: press and hold/);
+  const first = page.locator(".points > div").first();
+  await expect(first.locator("dt")).toHaveText("Does Ida mix up b and d?");
+  await expect(first.locator("dd")).toHaveText(/^b or d came up \w+( times)? tonight\. .*Ida mixed them up\. Two nights to go\.$/);
+  await expect(page.locator(".points > div", { hasText: "Try this tomorrow" })).toContainText("One letter at a time.");
+  await snap(page, info, "05-note-answer");
+
+  await page.goto("/parent");
+  const looked = page.getByRole("region", { name: "Does Ida mix up b and d?" });
+  await expect(looked).toContainText("Nora is looking.Two nights to go.");
+  await expect(looked.getByRole("listitem")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("on the third night the note has the answer, and someone to tell", async ({ page }, info) => {
+  test.setTimeout(480_000);
+  const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  const night = (n: number, ago: number) => ({
+    headline: "Ida played for 9 minutes.", day: today - ago, at: new Date(Date.now() - ago * 86_400_000).toISOString(),
+    points: [{ label: "Does Ida mix up b and d?", text: "Twice.", saw: { who: "deb", night: n, chances: 3, did: 2 } }],
+  });
+  // As on a device where nobody was asked: the nights before are in the notes.
+  await freshStart(page, { child: { name: "Ida", buddy: "lumi" }, progress: {}, nights: [today - 2, today - 1], notes: [night(1, 2), night(2, 1)] });
+  await page.goto("/play");
+  await playButton(page).click();
+  await playSession(page, (_, item) => (item.kind === "letter" && /^[bd]/.test(item.word.text) ? "wrong-once" : "right"));
+  await page.getByRole("button", { name: "Pink" }).click();
+  await hold(page, /Grown-ups: press and hold/);
+  await expect(page.locator(".points dd").first()).toHaveText(/^Yes, often\. In three nights: \d+\u00a0of\u00a0\d+ times with b or\u00a0d\. Nora looks again in two weeks\.$/);
+  await expect(page.locator(".step")).toHaveText(/^Tell a friend you have a Deb/);
+  expect(await snap(page, info, "05-note-third-night")).toEqual([]);
 });
 
 test("all right answers: Nora never has to show how. She bleats when she is woken, and yawns and snores as she goes to sleep", async ({ page }) => {
@@ -331,7 +384,7 @@ test("grown-ups' corner: change name keeps progress; add a second child; pick be
   await openGrownUps(page);
   await page.getByRole("button", { name: "Add a child" }).click();
   await page.getByLabel("Child's first name").fill("Ben");
-  await page.getByRole("button", { name: "Start" }).click();
+  await start(page);
   await expect(page.getByRole("heading", { name: "Hi Ben!" })).toBeVisible();
   expect(Object.keys((await readActive(page)).progress)).toEqual([]);
 

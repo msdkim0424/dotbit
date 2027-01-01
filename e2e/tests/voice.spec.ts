@@ -3,7 +3,7 @@
 // AudioBufferSourceNode plays, when it starts and stops, and when the device voice speaks.
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { backToReady, byeHold, fakeSpeech, freshStart, playButton, playSession, setUp, stopSession, watchErrors } from "./helpers";
+import { backToReady, byeHold, fakeSpeech, freshStart, playButton, playSession, setUp, start, stopSession, watchErrors } from "./helpers";
 import { expect, test } from "./fixtures";
 
 interface ClipEvent {
@@ -190,7 +190,7 @@ test.describe("offline, production build", () => {
     await page.goto("/play");
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15_000 });
     await page.getByLabel("Child's first name").fill("Oskar");
-    await page.getByRole("button", { name: "Start" }).click();
+    await start(page);
     await page.getByRole("button", { name: "Play" }).click();
     // The production build has no data-item, so answer the first counting puzzle by touch, then stop.
     const main = page.locator("main[data-turn]");

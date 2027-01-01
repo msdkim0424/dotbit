@@ -1,6 +1,7 @@
 // /which: what a parent says every day, and what each of Nora's friends would do then. They do at home what they do with
 // letters and numbers: Hank starts again, Viv goes by how it begins, Deb turns it round, and Jeff is first.
-import type { HabitOf } from "./Habits";
+import { SITE } from "../pages.ts";
+import type { HabitOf } from "./friends.ts";
 
 export const SCENES: { say: string; then: [who: HabitOf, does: string][] }[] = [
   {
@@ -65,3 +66,7 @@ export const named = (who: HabitOf) => who[0].toUpperCase() + who.slice(1);
 /** In two lines, for a parent to read or to send. `whose` is "You" or "We". */
 export const result = (who: HabitOf[], whose: "You" | "We"): [string, string] =>
   who.length === 2 ? [`Half ${named(who[0])},`, `half ${named(who[1])}.`] : [`${whose} have`, who.length === 1 ? `a ${named(who[0])}.` : "all four."];
+
+/** What a parent sends to someone, and where it leads: to the same questions, with who they got in the picture of the link. */
+export const weHave = (who: HabitOf[]): [text: string, url: string] =>
+  [`${result(who, "We").join(" ")} Which one is yours?`, SITE + (who.length === 1 ? `a-${who[0]}/` : "which/")];

@@ -411,6 +411,84 @@ test.describe("a bit like one of Nora's friends", () => {
   });
 });
 
+test.describe("what Nora looks for", () => {
+  const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
+  const night = (n: number, chances: number, did: number, ago: number) => ({
+    headline: "Mina played for 9 minutes and tried 12 puzzles.", day: today - ago, at: new Date(Date.now() - ago * 86_400_000).toISOString(),
+    points: [{ label: "Does Mina mix up b and\u00a0d?", text: "Twice.", saw: { who: "deb", night: n, chances, did } }, { label: "Going well", text: "Worked well on counting." }],
+  });
+  const mina = (notes: unknown[]) => ({ child: { name: "Mina", buddy: "bibo" }, progress: {}, nights: [today - 1], notes });
+
+  test("a parent says which friend they are like, changes their mind, and asks for nothing", async ({ page }, info) => {
+    await freshStart(page, mina([]));
+    await page.goto("/parent");
+    const ask = page.getByRole("region", { name: "Which one sounds like Mina?" });
+    await expect(ask).toContainText("After three nights she tells you how often it\u00a0happened.");
+    expect((await snap(page, info, "53-which-one")).filter((i) => i.kind !== "page-overflow-y")).toEqual([]);
+    await ask.getByRole("button", { name: /^Hank/ }).click();
+    const looked = page.getByRole("region", { name: "Does Mina count everything from one?" });
+    await expect(looked).toContainText("Nora is looking.Three nights to go.");
+    await expect(looked.getByRole("link", { name: /What helps/ })).toHaveAttribute("href", "/hank/");
+    await expect(ask).toHaveCount(0);
+
+    await looked.getByRole("button", { name: "Look for something else" }).click();
+    await expect(page).toHaveURL(/#look$/);
+    await page.goBack();
+    await expect(looked).toBeVisible();
+    await looked.getByRole("button", { name: "Look for something else" }).click();
+    await page.getByRole("button", { name: /^Jeff/ }).click();
+    await expect(page.getByRole("region", { name: "Does Mina answer before counting?" })).toBeVisible();
+    await page.getByRole("button", { name: "Look for something else" }).click();
+    await page.getByRole("button", { name: "None of these" }).click();
+    await expect(page.getByRole("heading", { name: "What Mina knows" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^(Does Mina|Which one)/ })).toHaveCount(0);
+    // It isn't asked again, but can still be found.
+    await page.reload();
+    await expect(page.getByRole("heading", { name: /^(Does Mina|Which one)/ })).toHaveCount(0);
+    await page.getByRole("button", { name: /^Have Nora look for something/ }).click();
+    await page.getByRole("button", { name: /^Viv/ }).click();
+    await expect(page.getByRole("region", { name: "Does Mina read the first letter and guess?" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Have Nora look for something/ })).toHaveCount(0);
+  });
+
+  test("after three nights there is an answer, with a bead for each time it happened", async ({ page }, info) => {
+    await page.addInitScript(() => {
+      navigator.share = async (what) => void ((window as unknown as { __sent: unknown }).__sent = what);
+    });
+    await freshStart(page, mina([night(1, 3, 2, 4), night(2, 3, 1, 3), night(3, 3, 2, 1)]));
+    await page.goto("/parent");
+    const looked = page.getByRole("region", { name: "Does Mina mix up b and d?" });
+    await expect(looked.getByRole("heading", { level: 3 })).toHaveText("Yes, often.");
+    await expect(looked).toContainText("In three nights: 5\u00a0of\u00a09 times with b or\u00a0d.Nora looks again in two weeks.");
+    await expect(looked.getByRole("listitem")).toHaveText(["Night 12 of 3", "Night 21 of 3", "Night 32 of 3"]);
+    await expect(looked.locator(".well")).toHaveCount(9);
+    await expect(looked.locator(".well[data-lit]")).toHaveCount(5);
+    expect((await snap(page, info, "54-yes-often")).filter((i) => i.kind !== "page-overflow-y")).toEqual([]);
+    // What they can send says nothing about the child.
+    await looked.getByRole("button", { name: /^Tell a friend you have a Deb/ }).click();
+    expect(await page.evaluate(() => (window as unknown as { __sent: unknown }).__sent)).toEqual({
+      text: "We have a Deb. Which one is yours?", url: "https://kids.fivestudy.com/a-deb/",
+    });
+    // Closed, an earlier night says what went well, not one part of the answer.
+    await expect(page.locator(".nights .gist").first()).toHaveText("Worked well on counting.");
+  });
+
+  test("two weeks later she looks again, and when it never happened she has nothing more to say", async ({ page }) => {
+    await freshStart(page, mina([night(1, 3, 2, 19), night(2, 3, 1, 18), night(3, 3, 2, 17)]));
+    await page.goto("/parent");
+    const looked = page.getByRole("region", { name: "Does Mina mix up b and d?" });
+    await expect(looked).toContainText("Nora is looking again.Three nights to go.Last time it was 5 of 9 times with b or\u00a0d.");
+    await page.evaluate(([key, list]) => {
+      const d = JSON.parse(localStorage.getItem(key as string)!);
+      d.children[0].notes = list;
+      localStorage.setItem(key as string, JSON.stringify(d));
+    }, [DEVICE_KEY, [night(1, 3, 0, 19), night(2, 3, 1, 18), night(3, 3, 0, 17)]] as const);
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Which one sounds like Mina?" })).toBeVisible();
+    await expect(looked).toHaveCount(0);
+  });
+});
+
 test("every skill has plain words, a name's tails aren't cut, the Privacy link is 48px", async ({ page }) => {
   await page.goto("/parent");
   await addChild(page, "Peggy", "Viv");

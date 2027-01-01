@@ -33,8 +33,8 @@ for. All on Replit, like FiveStudy: the API server `artifacts/api-server`, the R
 | Path | Page |
 | --- | --- |
 | `/` | Landing page for parents |
-| `/play` | Ten-minute session |
-| `/parent` | Parent page: the week, the notes, what the child knows, settings (`#add`, `#change`, `#sign-in` and `#talk` are its screens) |
+| `/play` | Ten-minute session. `/play#deb` has Nora look for what Deb does, in whoever plays |
+| `/parent` | Parent page: the week, the notes, what the child knows, settings (`#add`, `#change`, `#look`, `#sign-in` and `#talk` are its screens) |
 | `/dream` | What do sheep dream about? A dream inside a dream, to send to someone |
 | `/make` | Nora and her friends as patterns for real fuse beads, to print |
 | `/chart` | Nora for the fridge, to print: 25 beads to colour, one a night, with a code that opens `/play` |

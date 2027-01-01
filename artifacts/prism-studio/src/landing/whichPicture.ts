@@ -4,7 +4,7 @@ import { castBeads } from "../beads/cast";
 import { beadReady, INK, paintBeads } from "../beads/paint";
 import { COLS, ROWS } from "../beads/pose";
 import { GROUND } from "../lib/ground";
-import { type HabitOf, LOOK } from "./Habits";
+import { type HabitOf, LOOK } from "./friends";
 import { about, result } from "./scenes";
 
 const W = 1080;

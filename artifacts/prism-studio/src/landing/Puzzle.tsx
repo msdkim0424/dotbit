@@ -8,7 +8,7 @@ import { answerOf, diagnoseAdd, diagnoseCount, diagnoseLetter, diagnoseRead, typ
 import { AFTER_HELP, askLine, hintLine, PRAISE } from "../session/lines";
 import { Cup } from "../session/tasks/parts";
 import { WOOL } from "./coat";
-import type { HabitOf } from "./Habits";
+import type { HabitOf } from "./friends";
 
 type Of<K extends Item["kind"]> = Extract<Item, { kind: K }>;
 type Asked = Of<"count"> | Of<"add"> | Of<"letter"> | Of<"read">;

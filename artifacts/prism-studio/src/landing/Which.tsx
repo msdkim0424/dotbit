@@ -9,12 +9,12 @@ import { sleepers } from "../beads/cast";
 import { Hill } from "../components/Hill";
 import { GROUND, useGround } from "../lib/ground";
 import { useSend } from "../lib/send";
-import { HEADS, SITE } from "../pages";
+import { HEADS } from "../pages";
 import { sendPicture } from "../parent/picture";
-import { type HabitOf, LOOK, NAMES } from "./Habits";
+import { type HabitOf, LOOK, NAMES } from "./friends";
 import { WOOL } from "./coat";
 import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
-import { about, named, result, SCENES, yours } from "./scenes";
+import { about, named, result, SCENES, weHave, yours } from "./scenes";
 import { whichPicture } from "./whichPicture";
 import "./landing.css";
 import "./make.css";
@@ -82,7 +82,7 @@ export default function Which() {
                 <p>{about(who).map((line) => <span key={line}>{line}</span>)}</p>
                 <div>
                   <button type="button" className="key key-act k-play"
-                    onClick={() => void send(`${result(who, "We").join(" ")} Which one is yours?`, SITE + (who.length === 1 ? `a-${who[0]}/` : "which/"))}>
+                    onClick={() => void send(...weHave(who))}>
                     <Share aria-hidden="true" />
                     {copied ? "Copied" : "Send it"}
                   </button>
@@ -111,8 +111,8 @@ export default function Which() {
         </section>
         <section className="m-end">
           <h2>Nora can tell them&nbsp;apart.</h2>
-          <p>She plays ten minutes of math, reading and writing with your child every night, and each hint fits the mistake. After a few nights, your page says which friend your child is a bit&nbsp;like.</p>
-          <PlayLink />
+          <p>She plays ten minutes of math, reading and writing with your child every night, and each hint fits the mistake. Tell her which one is yours, and after three nights she says how often it&nbsp;happened.</p>
+          <PlayLink of={who.length === 1 ? who[0] : undefined} />
           <div className="m-sleeper">
             <LiveBuddy who="nora" wool={WOOL} mood="asleep" room={0.5} friends={sleepers(4, "pip").map((species) => ({ species, mood: "asleep" as const }))} />
           </div>

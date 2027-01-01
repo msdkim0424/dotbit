@@ -91,6 +91,30 @@ test("regression #11: malformed saved data is repaired or dropped on read, so it
   assert.deepEqual(d.deletedIds, ["z"]);
 });
 
+test("what Nora looks for: read back as it was asked, and anything odd is dropped", () => {
+  const look = { who: "deb", at: 5 } as const;
+  const saw = { who: "deb", night: 2, chances: 3, did: 1 } as const;
+  const withSaw = (at: string, seen: unknown) => ({ ...note(at), points: [{ label: "x", text: "y", saw: seen }] });
+  const read = (child: unknown) => migrate({ v2: JSON.stringify({ version: 2, children: [child] }) }).children[0];
+  assert.deepEqual(read(kid({ look })).look, look);
+  assert.equal(read(kid({ look: null })).look, null);
+  assert.equal("look" in read(kid()), false);
+  assert.equal("look" in read({ ...kid(), look: { who: "nobody", at: 5 } }), false);
+  const notes = read({ ...kid(), notes: [
+    withSaw("2026-12-20T20:00:00Z", saw),
+    withSaw("2026-12-21T20:00:00Z", { ...saw, did: 4 }),
+    withSaw("2026-12-22T20:00:00Z", { ...saw, night: "2" }),
+    withSaw("2026-12-23T20:00:00Z", { ...saw, who: "nora" }),
+  ] }).notes;
+  assert.deepEqual(notes.map((n) => n.points[0].saw), [saw, undefined, undefined, undefined]);
+  // It changes like the rest of the child, and stays on this device when the account's copy comes in.
+  const d = updateChildIn(withKids(kid({ look })), "k1", () => ({ look: null }), 10)!;
+  assert.equal(d.children[0].look, null);
+  assert.deepEqual(mergeChild(kid({ look }), kid({ synced: true })).look, look);
+  assert.equal(mergeChild(kid({ look: null }), kid({ look })).look, null);
+  assert.equal("look" in mergeChild(kid(), kid()), false);
+});
+
 // ---------------------------------------------------------------------------
 // Writes go to one child, by id
 // ---------------------------------------------------------------------------

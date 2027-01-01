@@ -307,6 +307,79 @@ details[open] > summary > svg {
   margin-bottom: calc(4px - clamp(22px, 2.6vw, 36px));
 }
 
+/* What Nora looks for. A hole for each time it could have happened, with a bead in it when it did. */
+.looked {
+  margin-bottom: 14px;
+}
+.looked > div {
+  grid-column: 1 / -1;
+}
+.looked .buddy {
+  grid-area: 2 / 2;
+}
+.looked h3 {
+  font-size: clamp(34px, 4.2vw, 56px);
+}
+.looked h3 + p {
+  margin-top: 10px;
+  font-size: clamp(20px, 1.8vw, 24px);
+  font-weight: 600;
+}
+.looked ol {
+  display: grid;
+  gap: 10px;
+  margin-top: 20px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.looked li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.looked li > :nth-child(1) {
+  flex: none;
+  width: 3.6em;
+}
+.looked li > :nth-child(2) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.looked .well {
+  font-size: 26px;
+}
+.looked[data-of="jeff"] .well:not([data-lit]) {
+  background-color: rgb(27 28 33 / 0.3);
+}
+@media (min-width: 620px) {
+  .looked > div {
+    grid-column: 1;
+  }
+  .looked .buddy {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+}
+.looked li > :nth-child(3) {
+  flex: none;
+}
+/* Which friend are they like? */
+.what-for {
+  max-width: 27em;
+  margin-bottom: 22px;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.parent .four {
+  --side: clamp(22px, 2.8vw, 36px);
+  --buddy: clamp(108px, 12vw, 138px);
+  margin-bottom: 14px;
+  border-radius: clamp(24px, 2.6vw, 34px);
+  overflow: hidden;
+  overflow: clip;
+}
+
 /* What the child knows: one block for each subject, in its own colours, that opens. */
 .strands {
   display: grid;

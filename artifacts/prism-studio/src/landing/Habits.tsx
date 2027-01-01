@@ -4,9 +4,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { isCalm } from "../beads/buddy";
 import { LiveBuddy } from "../beads/LiveBuddy";
-import { GROUND } from "../lib/ground";
-import type { SpeciesKey } from "../lib/types";
 import { DotPicture } from "../session/DotPicture";
+import { DOES, type HabitOf, NAMES } from "./friends";
 import { href } from "./site";
 
 /** Counts from 0 to `steps` and starts again, for as long as the element can be seen. Without motion it stays at `still`. */
@@ -96,22 +95,8 @@ function Jeff() {
   );
 }
 
-/** By their own address. `Act` is what the friend looks at, and the friend, doing it over and over. */
-export const HABITS = {
-  hank: { habit: <>Hank counts everything from&nbsp;one.</>, Act: Hank },
-  viv: { habit: <>Viv reads the first letter and&nbsp;guesses.</>, Act: Viv },
-  deb: { habit: <>Deb mixes up b&nbsp;and&nbsp;d.</>, Act: Deb },
-  jeff: { habit: <>Jeff answers before he counts.</>, Act: Jeff },
-};
-export type HabitOf = keyof typeof HABITS;
-export const NAMES = Object.keys(HABITS) as HabitOf[];
-/** The ground of their stripe, and their name in a save (beads/species.ts). */
-export const LOOK: Record<HabitOf, { ground: string; who: SpeciesKey }> = {
-  hank: { ground: GROUND.sun, who: "bibo" },
-  viv: { ground: GROUND.pink, who: "lumi" },
-  deb: { ground: GROUND.sky, who: "mochi" },
-  jeff: { ground: GROUND.green, who: "pip" },
-};
+/** What the friend looks at, and the friend, doing it over and over. */
+export const ACTS: Record<HabitOf, () => React.ReactNode> = { hank: Hank, viv: Viv, deb: Deb, jeff: Jeff };
 
 export function Habits() {
   return (
@@ -119,16 +104,16 @@ export function Habits() {
       <h2><a href={href("which")}>Which one is&nbsp;yours?&nbsp;<ArrowRight aria-hidden="true" /></a></h2>
       <div className="k-four">
         {NAMES.map((name) => {
-          const { habit, Act } = HABITS[name];
+          const Act = ACTS[name];
           return (
             <a key={name} href={href(name)} className={`k-habit k-${name}`}>
-              <h3>{habit}&nbsp;<ArrowRight aria-hidden="true" /></h3>
+              <h3>{DOES[name]}&nbsp;<ArrowRight aria-hidden="true" /></h3>
               <Act />
             </a>
           );
         })}
       </div>
-      <p>FiveStudy Kids can tell which mistake it was, and the hint&nbsp;fits.</p>
+      <p>Tell Nora which one. After three nights, she tells you how&nbsp;often.</p>
     </section>
   );
 }

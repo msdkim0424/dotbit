@@ -1,7 +1,7 @@
 // The parent page: how the week went, what last night's note said, what the child knows, and the account.
 import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { ArrowRight, ChevronDown, Download, Share } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, Download, Share } from "lucide-react";
 import { BeadBuddy } from "../beads/BeadBuddy";
 import { STRAND_COLOR } from "../beads/BeadString";
 import { BUDDY_GROUND } from "../beads/buddy";
@@ -10,21 +10,24 @@ import { LiveBuddy } from "../beads/LiveBuddy";
 import { SPECIES_META } from "../beads/species";
 import { beadsOf, flock } from "../beads/wool";
 import { Hill } from "../components/Hill";
+import { Four, LookFor, WHAT_FOR } from "../components/LookFor";
 import { Points } from "../components/Points";
 import { Quiet } from "../components/Quiet";
 import { Setup } from "../components/Setup";
 import { Week } from "../components/Week";
-import { LOOK } from "../landing/Habits";
-import { named } from "../landing/scenes";
+import { type HabitOf, LOOK } from "../landing/friends";
+import { named, weHave } from "../landing/scenes";
 import { href, SiteFooter, SiteHeader, useTitle } from "../landing/site";
 import { fitTo } from "../lib/fit";
 import { useGround } from "../lib/ground";
+import { useSend } from "../lib/send";
 import { sentencesOf } from "../lib/sentences";
 import { canListen } from "../session/ear";
 import { dayNumber, type Progress } from "../session/engine";
-import { resolveId, type Child, type Device, type SavedNote, type StoredChild } from "../session/store";
+import { didIt, HABIT, type Looking, looking, news, NIGHTS } from "../session/lookout";
+import { resolveId, updateChild, type Child, type Device, type SavedNote, type StoredChild } from "../session/store";
 import { listChildren, loadDevice, onDeviceChange, onSyncState, saveChild, setActiveChild, syncState, useAccount, type AccountStatus } from "./account";
-import { likeWhom, likeWords } from "./like";
+import { type Likeness, likeWhom, likeWords } from "./like";
 import { canSend, noraPicture, sendPicture } from "./picture";
 import { parkedNotice, pendingNotice } from "./safety";
 import { Settings } from "./Settings";
@@ -95,6 +98,20 @@ export default function ParentHome() {
 
   if (child && screen === "talk" && canListen()) return <Talk child={child} kids={kids} onBack={() => close()} />;
 
+  const lookFor = (who: HabitOf | null) => child && updateChild(child.id, () => ({ look: who && { who, at: Date.now() } }));
+  if (child && screen === "look") {
+    return (
+      <LookFor name={child.name} onBack={() => close()}
+        onPick={(who) => {
+          lookFor(who);
+          close();
+        }}
+      />
+    );
+  }
+  const look = child ? looking(child, dayNumber()) : null;
+  const like = child ? likeWhom(child.progress, dayNumber()) : null;
+
   const notices = [pending, parkedNotice(Object.values(device.parked))].filter(Boolean).map((text) => <p key={text} role="status" className="notice">{text}</p>);
   const header = (
     <SiteHeader>
@@ -111,13 +128,15 @@ export default function ParentHome() {
             {child.nights.length > 0 && <Send child={child} />}
             {notices}
             <Notes key={child.id} notes={child.notes} />
-            <Like name={child.name} progress={child.progress} />
+            {look && <Looked name={child.name} look={look} onElse={() => open("look")} />}
+            {like && like.who !== look?.who && <Like name={child.name} like={like} />}
+            {!look && !like && child.look !== null && <WhichOne name={child.name} onPick={lookFor} />}
             <Knows name={child.name} progress={child.progress} />
           </>
         ) : (
           <Setup title="Add your child" action="Add child" header={header} notice={notices} onDone={(c) => void save(c)} />
         )}
-        <Settings child={child} kids={kids} email={account.email} signedIn={account.status === "signed-in"} stuck={stuck} open={open} />
+        <Settings child={child} looks={!!look || child?.look !== null} kids={kids} email={account.email} signedIn={account.status === "signed-in"} stuck={stuck} open={open} />
       </main>
       <SiteFooter />
     </>
@@ -268,7 +287,7 @@ function Notes({ notes }: { notes: SavedNote[] }) {
               <summary className="row">
                 <span>{shortDate(n.at)}</span>
                 {/* Closed, what went well that night. Open, that is said below. */}
-                <span className="gist">{sentencesOf(n.points[0]?.text ?? n.headline)[0]}</span>
+                <span className="gist">{sentencesOf(n.points.find((p) => !p.saw)?.text ?? n.headline)[0]}</span>
                 <span className="whole">{n.headline}</span>
                 <ChevronDown aria-hidden="true" />
               </summary>
@@ -284,10 +303,65 @@ function Notes({ notes }: { notes: SavedNote[] }) {
   );
 }
 
+/** Nobody has said yet which friend they are like, and their answers don't show it either. */
+function WhichOne({ name, onPick }: { name: string; onPick: (who: HabitOf | null) => void }) {
+  return (
+    <section className="part" aria-labelledby="which">
+      <h2 id="which">Which one sounds like {name}?</h2>
+      <div>
+        <p className="what-for">{WHAT_FOR}</p>
+        <Four onPick={onPick} />
+        <button type="button" className="row" onClick={() => onPick(null)}>None of these</button>
+      </div>
+    </section>
+  );
+}
+
+/** What Nora was asked to look for, and what the nights have shown so far. */
+function Looked({ name, look, onElse }: { name: string; look: Looking; onElse: () => void }) {
+  const { who, nights } = look;
+  const { copied, send } = useSend();
+  const said = news(look);
+  const answered = nights.at(-1)?.night === NIGHTS;
+  return (
+    <section className="part" aria-labelledby="looked">
+      <h2 id="looked">{HABIT[who].asks(name)}</h2>
+      <div>
+        <a className="like looked" data-of={who} href={href(who)} style={{ background: LOOK[who].ground, "--lit": SPECIES_META[LOOK[who].who].color } as React.CSSProperties}>
+          <div>
+            {answered && <h3>{said.shift()}</h3>}
+            <p>{said.map((sentence) => <span key={sentence}>{sentence}</span>)}</p>
+            {nights.length > 0 && (
+              <ol>
+                {nights.map(({ night, chances, did }) => (
+                  <li key={night}>
+                    <span>Night {night}</span>
+                    <span aria-hidden="true">
+                      {Array.from({ length: chances }, (_, i) => <i key={i} className="well" data-lit={i < did || undefined} />)}
+                    </span>
+                    <span>{did} of {chances}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </div>
+          <b>What helps <ArrowRight aria-hidden="true" /></b>
+          <LiveBuddy key={who} who={LOOK[who].who} mood="idle" watch={{ x: -1, y: -0.2 }} />
+        </a>
+        {answered && didIt(nights) && (
+          <button type="button" className="row" onClick={() => void send(...weHave([who]))}>
+            <span>{copied ? "Copied" : `Tell a friend you have a ${named(who)}`}<small>{name} isn&apos;t in it.</small></span>
+            <Share aria-hidden="true" />
+          </button>
+        )}
+        <button type="button" className="row" onClick={onElse}>Look for something else<ChevronRight aria-hidden="true" /></button>
+      </div>
+    </section>
+  );
+}
+
 /** The friend whose mistake they made most, and what helps. Some weeks it is nobody. */
-function Like({ name, progress }: { name: string; progress: Progress }) {
-  const like = likeWhom(progress, dayNumber());
-  if (!like) return null;
+function Like({ name, like }: { name: string; like: Likeness }) {
   const { who, still } = like;
   const Block = still ? "a" : "div";
   return (

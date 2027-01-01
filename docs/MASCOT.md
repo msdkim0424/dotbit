@@ -21,8 +21,13 @@ child in one of them. Nobody laughs at them, and nobody corrects them.
 
 - `/which` asks a parent which one is theirs, in four things they say every day. `/a-hank`, `/a-viv`, `/a-deb` and `/a-jeff`
   are the same page: what somebody got is in the picture of the link they send.
-- The parent page says it from what the child really did: "Mina is a bit like Deb", how often, and what helps. If nothing
-  happened often enough, it says nothing (`parent/like.ts`). The child is never told.
+- **Nora looks for it** (`session/lookout.ts`). A parent says which one sounds like their child: after adding a child, on the
+  parent page, or by pressing Play on a friend's page (`/play#deb`). On three nights some of the puzzles are ones where it would
+  show. Each note says how often it did, and the third one has the answer: "Yes, often. In three nights: 5 of 9." Two weeks
+  later she looks again and says if it is less. The count is of real answers, and "No." is an answer too. What was asked stays
+  on the device, and what she saw is in the notes.
+- If nobody asked, the parent page still says it when it happened often enough: "Mina is a bit like Deb" (`parent/like.ts`).
+- The child is never told any of this, and the puzzles are as hard as ever. A letter turned round never holds anybody back.
 
 ## How Nora behaves
 
@@ -132,6 +137,9 @@ again: `node src/landing/tools/make-icons.mjs first`.
 
 ## What brings a family back
 
+- An answer about their own child. "Does yours mix up b and d?" takes three nights, and every note says how many are left. It is
+  also the promise for an advertisement: it is true, and it is not about us. A link for it: `/deb`, where Play has her look for it.
+  On the night the answer is yes, there is something to send to a friend: "We have a Deb. Which one is yours?"
 - Her coat, the lamb it is for, and what she dreams tonight. From 21 beads on, the next lamb looks out from behind her now
   and then, and nobody says why.
 - One thing to do next under the note, or nothing (`lib/next.ts`): a reminder in their own calendar, an account to keep the

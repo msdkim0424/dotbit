@@ -6,14 +6,22 @@ import { nameOf } from "../beads/cast";
 import { Hill } from "../components/Hill";
 import { useGround } from "../lib/ground";
 import { HEADS } from "../pages";
-import { ADVICE } from "./friends";
-import { type HabitOf, HABITS, LOOK, NAMES } from "./Habits";
+import { ADVICE, DOES, type HabitOf, LOOK, NAMES } from "./friends";
+import { ACTS } from "./Habits";
 import type { Level } from "./hidden";
 import { WOOL } from "./coat";
 import { Puzzle } from "./Puzzle";
 import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";
 import "./friend.css";
+
+/** What a parent finds out after three nights. */
+const YOURS: Record<HabitOf, string> = {
+  hank: "counts everything from\u00a0one",
+  viv: "reads the first letter and\u00a0guesses",
+  deb: "mixes up b\u00a0and\u00a0d",
+  jeff: "answers before\u00a0counting",
+};
 
 /** The page to colour where a child finds them: what is on the beads, and what a parent calls it. */
 const PAGE: Record<HabitOf, [level: Level, called: string]> = {
@@ -25,7 +33,7 @@ const PAGE: Record<HabitOf, [level: Level, called: string]> = {
 
 export default function Friend() {
   const name = NAMES.find((n) => window.location.pathname.replace(/\/$/, "").endsWith(`/${n}`)) ?? "hank";
-  const { habit, Act } = HABITS[name];
+  const Act = ACTS[name];
   const { why, helps, ask, from } = ADVICE[name];
   useTitle(HEADS[name].title);
   useGround(LOOK[name].ground);
@@ -35,7 +43,7 @@ export default function Friend() {
         <section className={`k-habit k-${name} f-top`}>
           <SiteHeader />
           <div className="f-text">
-            <h1>{habit}</h1>
+            <h1>{DOES[name]}</h1>
             <p>{why}</p>
           </div>
           <Act />
@@ -57,15 +65,15 @@ export default function Friend() {
           <h2>Try a puzzle</h2>
           <Puzzle of={name} />
           <div className="f-play">
-            <p>FiveStudy Kids is ten minutes of these a night: math, reading and writing for ages 4&nbsp;to&nbsp;8.</p>
-            <PlayLink />
+            <p>FiveStudy Kids is ten minutes of these a night: math, reading and writing for ages 4&nbsp;to&nbsp;8. After three nights, Nora tells you how often yours {YOURS[name]}.</p>
+            <PlayLink of={name} />
           </div>
         </section>
         <nav className="f-others" aria-label="More from Nora's friends">
           {NAMES.filter((n) => n !== name).map((n) => (
             <a key={n} href={href(n)}>
               <BeadBuddy who={LOOK[n].who} />
-              <span>{HABITS[n].habit}</span>
+              <span>{DOES[n]}</span>
               <ArrowRight aria-hidden="true" />
             </a>
           ))}

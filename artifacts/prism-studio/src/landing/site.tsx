@@ -2,6 +2,7 @@
 import React from "react";
 import { Wordmark } from "../components/Wordmark";
 import type { HEADS } from "../pages";
+import type { HabitOf } from "./friends";
 import "./site.css";
 
 const base = import.meta.env.BASE_URL;
@@ -21,8 +22,9 @@ export function SiteHeader({ children = <a href={href("parent")}>Parents</a> }: 
   );
 }
 
-export const PlayLink = ({ children = "Play" }: { children?: React.ReactNode }) => (
-  <a href={href("play")} className="key key-act k-play">
+/** With a friend's name, Nora looks for what that friend does (session/lookout.ts). */
+export const PlayLink = ({ of, children = "Play" }: { of?: HabitOf; children?: React.ReactNode }) => (
+  <a href={href("play") + (of ? `#${of}` : "")} className="key key-act k-play">
     {children}
   </a>
 );

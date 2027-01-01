@@ -195,7 +195,7 @@ export function Stairs({ child, bestKey, ms, onPlayed, onDone }: {
 
 export function Note({ note, nora, onDone }: {
   note: ParentNote;
-  nora: Pick<StoredChild, "nights" | "wool" | "buddy" | "progress">;
+  nora: Pick<StoredChild, "nights" | "wool" | "buddy" | "progress" | "look" | "notes">;
   onDone: () => void;
 }) {
   useGround(GROUND.sky);

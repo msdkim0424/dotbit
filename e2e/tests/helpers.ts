@@ -264,12 +264,18 @@ export async function playAgain(page: Page) {
   await page.getByRole("button", { name: "Play again tonight" }).click();
 }
 
+/** Ends the set-up of a child, with nothing for Nora to look for (src/components/LookFor.tsx). */
+export async function start(page: Page) {
+  await page.getByRole("button", { name: "Start" }).click();
+  await page.getByRole("button", { name: "None of these" }).click();
+}
+
 export async function setUp(page: Page, name = "Maya", buddy?: RegExp) {
   await page.goto("/play");
   await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
   await page.getByLabel("Child's first name").fill(name);
   if (buddy) await page.getByRole("button", { name: buddy }).click();
-  await page.getByRole("button", { name: "Start" }).click();
+  await start(page);
   await expect(page.getByRole("heading", { name: `Hi ${name}!` })).toBeVisible();
 }
 
@@ -451,6 +457,12 @@ export async function answer(page: Page, item: Item, right: boolean, root: Locat
   }
   if (right) {
     await m.locator(`[data-answer="${String(key)}"]:not([disabled])`).first().click({ timeout: 3000 });
+    return;
+  }
+  // Of the wrong answers, the letter turned round, if it is there.
+  const turned = m.locator(`[data-answer="${{ b: "d", d: "b" }[String(key)] ?? "-"}"]:not([disabled])`);
+  if (item.kind === "letter" && (await turned.count())) {
+    await turned.click({ timeout: 3000 });
     return;
   }
   const others = m.locator(`[data-answer]:not([data-answer="${String(key)}"]):not([disabled])`);

@@ -90,6 +90,8 @@ export function mergeNotes(a: SavedNote[], b: SavedNote[]): SavedNote[] {
 export function mergeChild(local: StoredChild, remote: StoredChild, stamp?: () => number): StoredChild {
   const profile = local.profileRev > remote.profileRev ? local : remote;
   const { progress, revs } = mergeProgress(local.progress, local.revs, remote.progress, remote.revs, stamp);
+  // Kept on this device only, so the account never has it.
+  const look = local.look !== undefined ? local.look : remote.look;
   return {
     id: local.id,
     name: profile.name,
@@ -102,6 +104,7 @@ export function mergeChild(local: StoredChild, remote: StoredChild, stamp?: () =
     wool: { ...local.wool, ...remote.wool },
     notes: mergeNotes(local.notes, remote.notes),
     ...(local.synced || remote.synced ? { synced: true } : {}),
+    ...(look !== undefined && { look }),
   };
 }
 

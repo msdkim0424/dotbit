@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { result, SCENES, yours } from "./scenes.ts";
+import { result, SCENES, weHave, yours } from "./scenes.ts";
 
 test("everyone is in every scene once, and never in the same place", () => {
   for (const { then } of SCENES) assert.deepEqual(then.map(([who]) => who).sort(), ["deb", "hank", "jeff", "viv"]);
@@ -22,4 +22,9 @@ test("what it says", () => {
   assert.equal(result(["jeff"], "You").join(" "), "You have a Jeff.");
   assert.equal(result(["deb", "jeff"], "We").join(" "), "Half Deb, half Jeff.");
   assert.equal(result(["viv", "deb", "jeff", "hank"], "We").join(" "), "We have all four.");
+});
+
+test("what a parent sends says who they have, and nothing about the child", () => {
+  assert.deepEqual(weHave(["deb"]), ["We have a Deb. Which one is yours?", "https://kids.fivestudy.com/a-deb/"]);
+  assert.deepEqual(weHave(["hank", "viv"]), ["Half Hank, half Viv. Which one is yours?", "https://kids.fivestudy.com/which/"]);
 });
