@@ -1,22 +1,19 @@
 // Saves the picture posts into .out/ (which git leaves alone): which-1.jpg, which-2.jpg and so on.
-//   node tools/posts/shoot.mjs [names]     which, hank, viv, deb, jeff, deb-ko, viv-ko: 1080 by 1350. pin-hank and so on: 1000 by 1500
+//   node tools/posts/shoot.mjs [names]     which, hank, viv, deb, jeff, bed, deb-ko, viv-ko, bed-ko: 1080 by 1350. pin-hank and so on: 1000 by 1500
 // It needs Chrome and the packages of e2e.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { createServer as createNet } from "node:net";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { jua } from "../jua.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const out = fileURLToPath(new URL(".out/", import.meta.url));
 const { chromium } = createRequire(new URL("../../../../e2e/package.json", import.meta.url))("@playwright/test");
 mkdirSync(out, { recursive: true });
 
-// Gabarito has no Korean. Jua does, and Google sends only the letters that are asked for (src/landing/tools/make-korean.mjs).
-const letters = [...new Set(readFileSync(new URL("korean.ts", import.meta.url), "utf8").match(/[가-힣]/g))].sort().join("");
-const headers = { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36" };
-const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Jua&text=${encodeURIComponent(letters)}`, { headers })).text();
-writeFileSync(`${out}jua.woff2`, Buffer.from(await (await fetch(/url\(([^)]+)\) format\('woff2'\)/.exec(css)[1])).arrayBuffer()));
+await jua(`${out}jua.woff2`, ...["korean.ts", "../film/bed.ts"].map((file) => new URL(file, import.meta.url)));
 
 /** A port nobody has. */
 const free = () => new Promise((done) => {

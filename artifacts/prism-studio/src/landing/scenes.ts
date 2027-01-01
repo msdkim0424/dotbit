@@ -46,7 +46,7 @@ export const SCENES: { say: string; then: [who: HabitOf, does: string][] }[] = [
 export const LINES: Record<HabitOf, [string, string]> = {
   hank: ["From the beginning, every time.", "He gets there."],
   viv: ["One look is enough for her.", "Sometimes she's right."],
-  deb: ["It's all there.", "It's just the other way round."],
+  deb: ["It's all there.", "It's just the other way around."],
   jeff: ["He has the answer already.", "What was the question?"],
 };
 

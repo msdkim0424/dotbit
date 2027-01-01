@@ -1,5 +1,6 @@
 // The page shoot.mjs films. It goes on a frame when it is told to.
 import { beadReady } from "../../src/beads/paint";
+import { BED } from "./bed";
 import { DREAMS } from "./dreams";
 import * as films from "./films";
 import { lamb } from "./lamb";
@@ -12,7 +13,7 @@ const canvas = document.querySelector("canvas")!;
 const ctx = canvas.getContext("2d")!;
 const icon = new Image();
 icon.src = "/icon-192.png";
-const FILMS: Record<string, Film> = { ...films.FILMS, lamb, shoes, ...DREAMS, ...YEAR, ...YOURS };
+const FILMS: Record<string, Film> = { ...films.FILMS, lamb, shoes, ...DREAMS, ...YEAR, ...YOURS, ...BED };
 let stage: Stage;
 let draw: () => void;
 
@@ -20,6 +21,7 @@ const film = {
   names: Object.keys(FILMS),
   async open(name: string) {
     await Promise.all([beadReady(), icon.decode(), document.fonts.load("800 100px Gabarito"), document.fonts.load("600 40px Gabarito"), document.fonts.load("800 100px Gabarito", "양")]);
+    await FILMS[name].ready?.();
     stage = new Stage(ctx, icon);
     draw = FILMS[name].play(stage);
     draw();

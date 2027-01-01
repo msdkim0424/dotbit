@@ -28,6 +28,8 @@ export interface Film {
   cover: number;
   /** It goes on from its end to its start, sound and all. */
   loop?: boolean;
+  /** Pictures that have to be there first. */
+  ready?: () => Promise<unknown>;
   /** Gets everyone ready, and returns what draws the stage's frame. */
   play: (stage: Stage) => () => void;
 }
@@ -66,7 +68,8 @@ export class Stage {
   heard: Heard[] = [];
   private seed = 11;
 
-  constructor(readonly ctx: CanvasRenderingContext2D, readonly icon: HTMLImageElement) {}
+  /** With `more`, the ground goes on for so much on both sides, for a picture that is less tall than a film. */
+  constructor(readonly ctx: CanvasRenderingContext2D, readonly icon: HTMLImageElement, readonly more = 0) {}
 
   sound(name: Heard["name"], more: Partial<Heard> = {}) {
     this.heard.push({ at: this.t, name, ...more });
@@ -88,19 +91,20 @@ export class Stage {
     this.sound("yawn", { line: who, loud });
   }
 
-  fill(color: string, x = 0, y = 0, w = W, h = H) {
+  fill(color: string, x = -this.more, y = 0, w = W + 2 * this.more, h = H) {
     this.ctx.fillStyle = color;
     this.ctx.fillRect(x, y, w, h);
   }
   /** The ground they stand on. Its top is at `y`, in the middle. */
   hill(color: string, y: number, steep = 150) {
-    const { ctx } = this;
+    const { ctx, more } = this;
+    const side = y + steep * (1 + (2 * more) / W) ** 2;
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(0, y + steep);
-    ctx.quadraticCurveTo(W / 2, y - steep, W, y + steep);
-    ctx.lineTo(W, H);
-    ctx.lineTo(0, H);
+    ctx.moveTo(-more, side);
+    ctx.quadraticCurveTo(W / 2, 2 * y - side, W + more, side);
+    ctx.lineTo(W + more, H);
+    ctx.lineTo(-more, H);
     ctx.fill();
   }
   /** A part of the picture with its own colour, that nothing in it sticks out of. */

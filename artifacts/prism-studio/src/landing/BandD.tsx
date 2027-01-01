@@ -82,7 +82,7 @@ export default function BandD() {
             <img className="b-hands" src={at("bed-hands.jpg")} width={1200} height={800} loading="lazy"
               alt="Two fists with the knuckles together and the thumbs up. The left one is a b and the right one is a d, like the posts of a bed." />
             <p>
-              Most children turn some letters round while they learn. <a href={href("deb")}>Why they do it, and when to ask a&nbsp;teacher</a>
+              Most children flip some letters while they learn. <a href={href("deb")}>Why they do it, and when to ask a&nbsp;teacher</a>
             </p>
             <p className="b-from">From {B_AND_D_FROM.map(([source, url]) => <a key={url} href={url}>{source}</a>)}</p>
           </div>

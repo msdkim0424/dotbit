@@ -10,6 +10,7 @@ import { createRequire } from "node:module";
 import { createServer as createNet } from "node:net";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
+import { jua } from "../jua.mjs";
 import { mix, mixLoop, RATE } from "./sound.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -26,6 +27,7 @@ const option = (name) => {
 };
 const [look, from, to, wide, columns] = ["look", "from", "to", "wide", "columns"].map(option);
 mkdirSync(out, { recursive: true });
+await jua(`${out}jua.woff2`, ...["year.ts", "bed.ts"].map((file) => new URL(file, import.meta.url)));
 
 const { clips } = JSON.parse(readFileSync(`${root}src/session/clips.json`, "utf8"));
 /** One of the app's recorded lines, or somebody's yawn, or a part of it, `rate` times as fast and as high. */

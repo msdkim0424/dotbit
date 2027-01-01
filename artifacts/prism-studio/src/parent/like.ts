@@ -21,8 +21,8 @@ const HABIT: Record<HabitOf, { shows: Finding[]; where?: SkillId[]; often: numbe
   deb: {
     shows: ["mirror", "letter-reversal"],
     often: 2,
-    does: "Deb turns letters round.",
-    did: "turned letters round",
+    does: "Deb flips letters.",
+    did: "flipped letters",
   },
   jeff: {
     shows: ["guess"],

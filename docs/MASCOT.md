@@ -105,6 +105,8 @@ in `artifacts/prism-studio`.
 - `beads` and `lamb` belong together. The first one stops at night 24, and something looks out from behind her. The second one
   is night 25, and asks what the lamb should be called.
 - `shoes` is the one that parents know from home: "Shoes on, please." It ends on the question that `/which` answers.
+- `bed` is the joke about Deb's name, what it is good for, and the pages to print. It has a reason to watch in the first second, to
+  save it, and to open the page, so try it early. `bed-ko` is the same in Korean.
 - `sheep`, `yawn` and `habits` are about her sleep, her yawn and her friends.
 - `deb`, `viv`, `hank` and `jeff` (`tools/film/nights.ts`) are the advertisements. Each asks one question that a parent can answer
   about their own child, and then shows the real thing: three nights, Nora with her looking glass, and what the note says. The four
@@ -121,7 +123,7 @@ in New York, when parents sit down. Put the question in the first comment.
 | Day | Film | The question | Link |
 | --- | --- | --- | --- |
 | 1 | `dreams` | How far did you get? | `/dream` |
-| 2 | `dream-frog` | What should she dream about tomorrow? | `/dream` |
+| 2 | `bed` | What works at your house? | `/b-and-d` |
 | 3 | `shoes` | Which one is yours? | `/which` |
 | 4 | `dream-sun` | What should she dream about tomorrow? | `/dream` |
 | 5 | `yawn` | Did you yawn? | `/` |
@@ -148,8 +150,10 @@ page. Pay to show only a film that did better than the others by itself.
   on. Ask for theirs in the text: "What works in your class?"
 - `deb-ko` and `viv-ko` are the same in Korean, for parents who do English with their child at home (엄마표영어). The page they
   lead to is in English, so look at how many come before anybody translates it.
+- `bed` and `bed-ko` are five moments of that film, and lead to `/b-and-d`.
 - `which` asks about all four, and leads to `/which`.
 - `pin-deb` and so on have all of it on one tall picture, for Pinterest. "Send these as a picture" on a friend's page sends the same.
+  `pin-bed` is for the pages to print.
 
 The words are in `src/landing/friends.ts`, with the pages they come from. What a post says has to be on one of those pages.
 

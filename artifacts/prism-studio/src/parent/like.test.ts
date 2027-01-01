@@ -45,6 +45,6 @@ test("when it has stopped, that is said for a week, and only if the same was ask
 
 test("in words", () => {
   assert.deepEqual(likeWords("Mina", { who: "jeff", times: 4, still: true }), ["Jeff answers before he counts.", "So did Mina, 4\u00a0times in the last 7\u00a0days."]);
-  assert.deepEqual(likeWords("Mina", { who: "deb", times: 2, still: true }), ["Deb turns letters round.", "So did Mina, twice in the last 7\u00a0days."]);
+  assert.deepEqual(likeWords("Mina", { who: "deb", times: 2, still: true }), ["Deb flips letters.", "So did Mina, twice in the last 7\u00a0days."]);
   assert.deepEqual(likeWords("Mina", { who: "viv", times: 3, still: false }), ["The week before, Mina read the first letter and guessed 3\u00a0times.", "Hardly at all since."]);
 });

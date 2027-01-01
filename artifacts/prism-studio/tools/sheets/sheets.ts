@@ -1,48 +1,21 @@
 // The pages to print on /b-and-d: a bed for the wall, b and d to trace, and a way to bed that is all b's. The fifth is a page
 // from /color. Deb is on them, because she mixes up the same two. The tricks are from the pages in src/landing/sheets.ts.
-import { stillPose } from "../../src/beads/acting";
-import { castBeads } from "../../src/beads/cast";
-import { disc, INK, paintBeads, type Spot } from "../../src/beads/paint";
-import { COLS, ROWS } from "../../src/beads/pose";
+import { disc, INK, paintBeads } from "../../src/beads/paint";
 import { drawDream } from "../../src/landing/dreamSheet";
 import { CRAYONS, HIDDEN } from "../../src/landing/hidden";
 import { drawCode, HIGH, paper, W, WIDE } from "../../src/landing/sheet";
 import { BALL, BAT, drawn } from "../../src/landing/tips";
-import { LETTERS } from "../../src/session/letters";
 import { dotsAlong, GAP, type Point } from "../../src/session/trace";
 import { CODE } from "./code";
+import { bed, BED, type Ctx, deb, fist, letter, ON_HANDS, PINK, SKY, span, strokesOf, THICK, wideOf } from "./letters";
 
-type Ctx = CanvasRenderingContext2D;
 type Write = Awaited<ReturnType<typeof paper>>["write"];
-const [PINK, SKY, WOOD, DARK, TRACE, GREY] = ["#f9a8b4", "#bfe1fb", "#c98a4b", "#7a4a24", "#cfd3dd", "#8d9099"];
+const [WOOD, DARK, TRACE, GREY] = ["#c98a4b", "#7a4a24", "#cfd3dd", "#8d9099"];
 const WHITE = "#ffffff";
 
 // ---------------------------------------------------------------------------
 // Letters, as the app writes them
 // ---------------------------------------------------------------------------
-
-const strokesOf = (name: string) => LETTERS.find((l) => l.letter === name)!.strokes;
-const SPAN = new Map<string, [left: number, right: number]>();
-/** From where to where a letter goes across, on its page of 100 by 150. */
-function span(name: string): [number, number] {
-  if (!SPAN.has(name)) {
-    const across = strokesOf(name).flatMap(dotsAlong).map(({ x }) => x);
-    SPAN.set(name, [Math.min(...across), Math.max(...across)]);
-  }
-  return SPAN.get(name)!;
-}
-/** A letter that stands on y, with the middle of its first line at x. */
-function letter(ctx: Ctx, name: string, x: number, y: number, unit: number, thick: number, color = INK, strokes = strokesOf(name)) {
-  ctx.save();
-  ctx.translate(x - span(name)[0] * unit, y - 110 * unit);
-  ctx.scale(unit, unit);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = thick;
-  ctx.lineCap = ctx.lineJoin = "round";
-  for (const stroke of strokes) ctx.stroke(new Path2D(stroke));
-  ctx.restore();
-}
-const wideOf = (name: string) => span(name)[1] - span(name)[0];
 
 const far = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y);
 /** Dots along a stroke, about `gap` apart. */
@@ -172,50 +145,9 @@ function parts(ctx: Ctx, of: "b" | "d", x: number, y: number, step: number) {
 /** How many beads wide each of them is. */
 const PARTS = { b: 12.2, d: 10.3 };
 
-const deb = (x: number, floor: number, wide: number, cue: Parameters<typeof stillPose>[0]): Spot[] =>
-  castBeads("mochi", x - wide / 2, floor - (wide * ROWS) / COLS, wide, stillPose(cue));
-
 // ---------------------------------------------------------------------------
 // The pages
 // ---------------------------------------------------------------------------
-
-const [THICK, APART] = [17, 27];
-/** How wide the bed is, without the round ends of its posts. */
-const BED = wideOf("b") + wideOf("e") + wideOf("d") + 2 * APART;
-/** The word bed is one: b is where it starts, and d is where it ends. Somebody may be asleep in it. */
-function bed(ctx: Ctx, x: number, y: number, unit: number, asleep: boolean) {
-  const at = { b: x, e: x + (wideOf("b") + APART) * unit, d: x + (wideOf("b") + APART + wideOf("e") + APART) * unit };
-  const [left, right] = [x, x + BED * unit];
-  const middle = (left + right) / 2;
-  /** So many units above the small letters. */
-  const up = (units: number) => y - (60 + THICK / 2 - 2 + units) * unit;
-  ctx.fillStyle = SKY;
-  ctx.beginPath();
-  ctx.roundRect(middle - 47 * unit, up(asleep ? 46 : 33), 94 * unit, 40 * unit, 15 * unit);
-  ctx.fill();
-  const chin = 21;
-  if (asleep) paintBeads(ctx, deb(middle, up(chin - 9.5), 66 * unit, { mood: "asleep" }));
-  // The blanket goes up to her chin, and lies lower next to her. Its edge is folded over.
-  const blanket = (low: number) => {
-    ctx.beginPath();
-    ctx.moveTo(left, up(0));
-    ctx.lineTo(left, up(chin - 9 - low));
-    ctx.bezierCurveTo(left + 24 * unit, up(chin - 9 - low), middle - 52 * unit, up(chin - low), middle - 30 * unit, up(chin - low));
-    ctx.lineTo(middle + 30 * unit, up(chin - low));
-    ctx.bezierCurveTo(middle + 52 * unit, up(chin - low), right - 24 * unit, up(chin - 9 - low), right, up(chin - 9 - low));
-    ctx.lineTo(right, up(0));
-    ctx.fill();
-  };
-  ctx.fillStyle = "#fcd9df";
-  blanket(0);
-  ctx.fillStyle = PINK;
-  blanket(6);
-  // The posts are as tall as in a handwriting book: twice as high as the small letters.
-  letter(ctx, "b", at.b, y, unit, THICK, INK, strokesOf("b").map((s) => s.replace(" 12 ", " -10 ")));
-  letter(ctx, "e", at.e, y, unit, THICK);
-  letter(ctx, "d", at.d, y, unit, THICK, INK, strokesOf("d").map((s) => s.replace(" 12 ", " -10 ")));
-  return { b: at.b + (wideOf("b") * unit) / 2, d: at.d + (wideOf("d") * unit) / 2 };
-}
 
 const poster = (ctx: Ctx, write: Write) => {
   write("Deb goes to bed.", W / 2, 150, 176, 800, "center");
@@ -326,35 +258,11 @@ const either = (ctx: Ctx, write: Write) => {
 
 /** The same bed with two hands, as a child sees them: knuckles together and thumbs up. 600 by 400, on a ground of its own. */
 function hands(ctx: Ctx) {
-  const [skin, shade] = ["#ffc233", "#e39f17"];
-  ctx.fillStyle = PINK;
+  ctx.fillStyle = SKY;
   ctx.fillRect(0, 0, 600, 400);
-  for (const side of [-1, 1]) {
-    ctx.save();
-    ctx.translate(300, 0);
-    ctx.scale(side, 1);
-    const box = (color: string, x: number, y: number, wide: number, high: number, round: number | number[]) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.roundRect(x, y, wide, high, round);
-      ctx.fill();
-    };
-    // The arm, the thumb, and a fist with the lines between its fingers
-    box(skin, 150, 226, 200, 96, 0);
-    box(skin, 128, 50, 64, 220, 32);
-    for (let i = 0; i < 4; i++) box(skin, 4, 160 + i * 46, 176, 50, [0, 24, 24, 0].map((r, n) => (n === 0 || n === 3 ? 25 : r)));
-    ctx.strokeStyle = shade;
-    ctx.lineWidth = 6;
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    for (let i = 1; i < 4; i++) {
-      ctx.moveTo(22, 160 + i * 46 + 2);
-      ctx.lineTo(104, 160 + i * 46 + 2);
-    }
-    ctx.stroke();
-    ctx.restore();
-  }
-  for (const [name, x] of [["b", 140], ["d", 460 - wideOf("d") * 2.5]] as const) letter(ctx, name, x, 322, 2.5, 6.4, WHITE);
+  for (const side of [-1, 1] as const) fist(ctx, side);
+  paintBeads(ctx, deb(300, 163, 184, { mood: "asleep" }));
+  for (const [name, x] of ON_HANDS) letter(ctx, name, x, 322, 2.5, 6.4, WHITE);
 }
 
 type Page = (canvas: HTMLCanvasElement) => Promise<unknown>;

@@ -33,7 +33,7 @@ export interface Advice {
 
 export const ADVICE: Record<HabitOf, Advice> = {
   deb: {
-    why: "They are the same shape, turned round. Most children write some letters backwards while they learn, and most have stopped by the end of second grade.",
+    why: "They are the same shape, turned around. Most children write some letters backwards while they learn, and most have stopped by the end of second grade.",
     helps: [
       ["One letter at a time", "Start with b. Leave d alone until b is easy."],
       ["Write it big", "In sand, on a steamed-up window, in the air. Say its sound while you write."],
@@ -73,7 +73,7 @@ export const ADVICE: Record<HabitOf, Advice> = {
     why: "“Nine!” There are six. Young children don't know yet that the last number they count is the answer. So when you ask how many, some count again, and some just guess.",
     helps: [
       ["Touch each one", "One touch, one number. Children count better when they point, or move each thing to the side."],
-      ["Say the last number again", "Count six grapes together, draw a ring round them with your finger, and say it: “Six.”"],
+      ["Say the last number again", "Count six grapes together, draw a ring around them with your finger, and say it: “Six.”"],
       ["Guess, then count", "“I say seven. What do you say? Let's count.” Now the guess is part of the game."],
     ],
     from: [

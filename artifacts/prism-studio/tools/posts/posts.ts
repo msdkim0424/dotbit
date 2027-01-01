@@ -1,12 +1,14 @@
 // Posts to swipe through, and pins. Each of Nora's friends asks about the one thing it always does, shows three things that help
 // at home, and says how to find out. The words, the pictures and the pages they come from are the ones on that friend's page
 // (src/landing/friends.ts and tips.ts), and the first picture is a moment of its film (tools/film/nights.ts).
-import { beadReady } from "../../src/beads/paint";
+import { beadReady, INK } from "../../src/beads/paint";
 import { ADVICE, type HabitOf, LOOK, NAMES } from "../../src/landing/friends";
 import { TIP } from "../../src/landing/tips";
 import { type Ctx, drawTip, drawTips, font, friend, TALL, title, write } from "../../src/landing/tipsPicture";
+import { BED as BEDS, STOPS } from "../film/bed";
 import { ASKED, film } from "../film/nights";
-import { NIGHT, NIGHT_HILL, Pile, Stage, SUN, WHITE } from "../film/stage";
+import { type Film, NIGHT, NIGHT_HILL, Pile, SKY, Stage, SUN, WHITE } from "../film/stage";
+import { bed, BED } from "../sheets/letters";
 import { WOOL } from "../../src/landing/coat";
 import { KOREAN } from "./korean";
 
@@ -103,6 +105,60 @@ const last = (path: HabitOf | "which", { finds, what }: Pick<Words, "finds" | "w
   stage.plain(address(path), W / 2, 1302, 44, WHITE, { weight: 600 });
 };
 
+/** What a film shows at some second, from `top` down, a little smaller. */
+const still = ({ play }: Film, at: number, top: number): Slide => (ctx) => {
+  const small = 0.9;
+  ctx.scale(small, small);
+  ctx.translate((W / small - W) / 2, -top);
+  const stage = new Stage(ctx, icon, 80);
+  const draw = play(stage);
+  for (stage.dt = 1 / 60; stage.t < at; stage.t += stage.dt) draw();
+  draw();
+};
+const PAGES = ["trace-b-worksheet", "b-and-d-poster", "find-b-worksheet"].map((name) => Object.assign(new Image(), { src: `/sheets/${name}.jpg` }));
+/** Deb asleep in the word bed, and the pages that it is on. */
+const pinBed: Slide = (ctx) => {
+  const { wide, high } = TALL;
+  ctx.fillStyle = SKY;
+  ctx.fillRect(0, 0, wide, high);
+  ctx.fillStyle = WHITE;
+  ctx.beginPath();
+  ctx.ellipse(wide / 2, 1480, 900, 640, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const middle = (text: string, x: number, y: number, size: number, weight = 800) => {
+    font(ctx, size, weight);
+    ctx.textAlign = "center";
+    ctx.fillStyle = INK;
+    ctx.fillText(text, x, y);
+  };
+  middle("Mixes up b and d?", wide / 2, 148, 108);
+  middle("Show them Deb's bed.", wide / 2, 222, 58, 600);
+  const unit = 3.7;
+  const at = bed(ctx, (wide - BED * unit) / 2, 772, unit, true);
+  middle("b comes first.", at.b + 8, 872, 50);
+  middle("d comes last.", at.d - 8, 872, 50);
+  const [page, tall] = [300, (300 * 2112) / 1600];
+  [[-1, -7], [1, 7], [0, 0]].forEach(([i, turn]) => {
+    ctx.save();
+    ctx.translate(wide / 2 + i * 268, 1150 + Math.abs(i) * 22);
+    ctx.rotate((turn * Math.PI) / 180);
+    ctx.beginPath();
+    ctx.roundRect(-page / 2, -tall / 2, page, tall, 14);
+    ctx.fillStyle = WHITE;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.drawImage(PAGES[i + 1], -page / 2, -tall / 2, page, tall);
+    ctx.restore();
+    ctx.strokeStyle = "#e6e6ea";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+  });
+  middle("Six pages to print. Free.", wide / 2, 1418, 58);
+  middle("kids.fivestudy.com/b-and-d", wide / 2, 1470, 36, 600);
+};
+
 const post = (of: HabitOf, words: Words): Slide[] => [
   question(of, words), ...words.helps.map((_, i) => tip(of, i, words)), ...(words.more ? [more(of, words.more)] : []), last(of, words),
 ];
@@ -112,8 +168,10 @@ const POSTS: Record<string, { wide: number; high: number; slides: Slide[] }> = {
   ...Object.fromEntries(NAMES.map((of) => [of, { wide: W, high: H, slides: post(of, inEnglish(of)) }])),
   ...Object.fromEntries(Object.entries(KOREAN).map(([of, words]) => [`${of}-ko`, { wide: W, high: H, slides: post(of as HabitOf, words) }])),
   ...Object.fromEntries(NAMES.map((of) => [`pin-${of}`, { ...TALL, slides: [(ctx: Ctx) => drawTips(ctx, of)] }])),
+  ...Object.fromEntries(Object.entries(BEDS).map(([name, film]) => [name, { wide: W, high: H, slides: STOPS.map(([at, top]) => still(film, at, top)) }])),
+  "pin-bed": { ...TALL, slides: [pinBed] },
 };
-await Promise.all([beadReady(), icon.decode(), ...[800, 600].map((weight) => document.fonts.load(`${weight} 60px Gabarito`)), document.fonts.load("800 60px Gabarito", "가")]);
+await Promise.all([beadReady(), icon.decode(), BEDS.bed.ready!(), ...PAGES.map((page) => page.decode()), ...[800, 600].map((weight) => document.fonts.load(`${weight} 60px Gabarito`)), document.fonts.load("800 60px Gabarito", "가")]);
 Object.assign(window, {
   posts: {
     names: Object.entries(POSTS).map(([name, { slides }]) => ({ name, slides: slides.length })),

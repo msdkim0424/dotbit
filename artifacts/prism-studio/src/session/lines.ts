@@ -329,7 +329,7 @@ const SKILL_NAMES: Record<SkillId, string> = {
   "spell-cvc": "spelling short words like “cat”",
   "sentence-build": "putting words in order to make a sentence",
   "spell-digraph": "spelling words with sh, ch and ck, and words like “frog”",
-  "sentence-fix": "spotting missing capitals and full stops",
+  "sentence-fix": "spotting missing capitals and periods",
   "spell-tricky": "spelling tricky words like “said” and “was”",
   "look-cover-write": "remembering how a word looks and writing it",
   "spell-long": "spelling long vowel sounds, like in “kite” and “goat”",
@@ -488,8 +488,8 @@ const STICKY: Partial<Record<Finding, { saw: string; tryThis: string }>> = {
     tryThis: "When you write a card or a list together, check that each sentence and each name starts with a capital.",
   },
   "no-full-stop": {
-    saw: "sometimes forgets the full stop at the end of a sentence",
-    tryThis: "Read a short sentence aloud and pause at the full stop. Ask them to point to where you stopped.",
+    saw: "sometimes forgets the period at the end of a sentence",
+    tryThis: "Read a short sentence aloud and pause at the period. Ask them to point to where you stopped.",
   },
   "small-i": {
     saw: "writes “i” as a small letter when it means me",

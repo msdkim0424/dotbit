@@ -399,7 +399,7 @@ test.describe("a bit like one of Nora's friends", () => {
     await freshStart(page, mina({ "first-letter": saved([["mirror", 9], ["mirror", 9], ["heard-all", 3], ["heard-all", 3], ["heard-all", 1], ["heard-all", 0]]) }));
     await page.goto("/parent");
     const block = page.getByRole("region", { name: "Mina was a bit like Deb" });
-    await expect(block).toContainText("The week before, Mina turned letters round twice.Hardly at all since.");
+    await expect(block).toContainText("The week before, Mina flipped letters twice.Hardly at all since.");
     await expect(block.getByRole("link")).toHaveCount(0);
   });
 
