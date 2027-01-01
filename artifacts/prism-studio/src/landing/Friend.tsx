@@ -1,17 +1,21 @@
 // /hank, /viv, /deb and /jeff: what this friend always does, what helps a child who does it too, and a puzzle to try.
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { BeadBuddy } from "../beads/BeadBuddy";
 import { nameOf } from "../beads/cast";
+import { beadReady } from "../beads/paint";
 import { Hill } from "../components/Hill";
 import { useGround } from "../lib/ground";
 import { HEADS } from "../pages";
+import { canSend, sendPicture } from "../parent/picture";
 import { ADVICE, DOES, type HabitOf, LOOK, NAMES } from "./friends";
 import { ACTS } from "./Habits";
 import type { Level } from "./hidden";
 import { WOOL } from "./coat";
 import { Puzzle } from "./Puzzle";
 import { href, Later, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
+import { TIP, TIPS } from "./tips";
+import { tipsPicture } from "./tipsPicture";
 import "./landing.css";
 import "./friend.css";
 
@@ -31,12 +35,29 @@ const PAGE: Record<HabitOf, [level: Level, called: string]> = {
   jeff: ["numbers", "of numbers"],
 };
 
+/** What the words under it say, as a picture. */
+function Tip({ of, i }: { of: HabitOf; i: number }) {
+  const ref = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    void Promise.all([beadReady(), document.fonts.load("800 60px Gabarito")]).then(() => {
+      const ctx = ref.current?.getContext("2d");
+      if (!ctx) return;
+      ctx.reset();
+      ctx.scale(2, 2);
+      TIPS[of].pictures[i](ctx);
+    });
+  }, [of, i]);
+  return <canvas ref={ref} width={TIP.wide * 2} height={TIP.high * 2} style={{ background: TIPS[of].ground }} aria-hidden="true" />;
+}
+
 export default function Friend() {
   const name = NAMES.find((n) => window.location.pathname.replace(/\/$/, "").endsWith(`/${n}`)) ?? "hank";
   const Act = ACTS[name];
   const { why, helps, ask, from } = ADVICE[name];
   useTitle(HEADS[name].title);
   useGround(LOOK[name].ground);
+  const [sends, setSends] = useState(false);
+  useEffect(() => setSends(canSend()), []);
   return (
     <div className="k f">
       <main>
@@ -56,13 +77,17 @@ export default function Friend() {
           <p className="f-why">{why}</p>
           <h2>What helps</h2>
           <ol>
-            {helps.map(([title, text]) => (
+            {helps.map(([title, text], i) => (
               <li key={title}>
-                <h3>{title}</h3>
-                <p>{text}</p>
+                <Tip of={name} i={i} />
+                <div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </div>
               </li>
             ))}
           </ol>
+          <button type="button" className="f-quiet" onClick={() => void tipsPicture(name).then(sendPicture)}>{sends ? "Send" : "Save"} these as a picture</button>
           {ask && <p className="f-ask">{ask}</p>}
           <p className="f-from">From {from.map(([source, url]) => <a key={url} href={url}>{source}</a>)}</p>
         </section>

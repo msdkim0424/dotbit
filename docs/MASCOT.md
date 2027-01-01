@@ -122,6 +122,20 @@ After that, she dreams what people asked for. Every word a child reads in the ap
 a picture of beads and nothing else. Look at two numbers after a week: how many watched to the end, and how many opened the
 page. Pay to show only a film that did better than the others by itself.
 
+## Picture posts
+
+`node tools/posts/shoot.mjs [names]` draws them into `tools/posts/.out`, for Instagram, Threads, TikTok and Pinterest.
+
+- `deb`, `viv`, `hank` and `jeff` are to swipe through: the question, three things that help, when to ask somebody, and three
+  nights. They give the help away. A parent can do all of it at home without us, and that is why somebody saves one or sends it
+  on. Ask for theirs in the text: "What works in your class?"
+- `deb-ko` and `viv-ko` are the same in Korean, for parents who do English with their child at home (엄마표영어). The page they
+  lead to is in English, so look at how many come before anybody translates it.
+- `which` asks about all four, and leads to `/which`.
+- `pin-deb` and so on have all of it on one tall picture, for Pinterest. "Send these as a picture" on a friend's page sends the same.
+
+The words are in `src/landing/friends.ts`, with the pages they come from. What a post says has to be on one of those pages.
+
 ## Stickers
 
 `node tools/stickers/shoot.mjs` makes 18 short loops for chats: good night, psst, five more minutes, b or d.
@@ -170,5 +184,7 @@ how many children come back, as totals without names.
 - Search for the names and the sheep as trademarks, in Korea and in the United States, for apps, toys and education.
 - Listen to every film. They were made on a computer with its sound off. A speech recogniser understood what is said in all of
   them over the music, but nobody has heard yet if they sound nice.
+- Look at Google Search Console and count what people type. `node tools/announce.mjs` tells Bing, Naver and others about new
+  pages after a publish. Google reads the sitemap by itself.
 - Press Play on `/deb` from a post in Instagram, Threads, TikTok and KakaoTalk, on an iPhone and on Android. The ways out come from
   a table that somebody else keeps, and these apps change.

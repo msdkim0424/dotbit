@@ -168,6 +168,16 @@ for (const [path, file] of [["/chart/", "nora-for-the-fridge.png"], ["/color/", 
   });
 }
 
+test("what helps can be kept as one picture", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.canShare = () => false;
+  });
+  await page.goto("/deb/");
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save these as a picture" }).click();
+  expect((await saved).suggestedFilename()).toBe("what-helps-deb.png");
+});
+
 test.describe("inside KakaoTalk", () => {
   test.use({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 KAKAOTALK 26.1.0" });
   test("nothing can be printed, so the picture comes first", async ({ page }) => {
@@ -386,6 +396,12 @@ for (const { path, h1, title, wrong, right, who } of [
     await expect(page.getByRole("link", { name: "Remind me at 7:30 PM" })).toBeInViewport();
     await expect(page.getByRole("link", { name: "Remind me at 7:30 PM" })).toHaveAttribute("href", new RegExp(`^/api/bedtime\\.ics\\?from=20\\d{6}&at=1930&for=${path}$`));
     await expect(page.locator(".f-helps li")).toHaveCount(3);
+    // Each of the three has its picture.
+    await expect.poll(() => page.locator(".f-helps canvas").evaluateAll((all) => all.filter((canvas) => {
+      const small = Object.assign(document.createElement("canvas"), { width: 30, height: 20 }).getContext("2d")!;
+      small.drawImage(canvas as HTMLCanvasElement, 0, 0, 30, 20);
+      return small.getImageData(0, 0, 30, 20).data.some((v) => v > 0);
+    }).length)).toBe(3);
     for (const link of await page.locator(".f-from a").all()) expect(await link.getAttribute("href")).toMatch(/^https:\/\//);
 
     const puzzle = page.locator(".p");

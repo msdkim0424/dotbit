@@ -232,7 +232,7 @@ const HERS = { x: 282, floor: 1548, width: 500 };
 /** Her eye on the right, in parts of her width, from the middle of her feet. She looks through the glass with it. */
 const EYE = { x: 0.12, y: -0.371 };
 
-function film(a: Asked): Film {
+export function film(a: Asked): Film {
   const { ground, who } = LOOK[a.of];
   const dark = a.of === "jeff";
   const ink = dark ? WHITE : INK;
@@ -399,7 +399,7 @@ const calls = (s: Stage, x: number, y: number, big: number, text: string, wide =
 
 /** The letters in the question turn round themselves, and she goes along. */
 const TURNS = [0.95, 1.9];
-const deb = film({
+const deb: Asked = {
   of: "deb",
   cover: 2.7,
   asks: ["Does yours", "mix up"],
@@ -442,10 +442,10 @@ const deb = film({
   hint: { at: 1.42, line: "Those two look like twins! Look which way it's facing.", cut: [0, 2.4], text: ["Those two", "look like", "twins!"] },
   answer: "Yes, often.",
   helps: ["Try one letter", "at a time.", "Start with b."],
-});
+};
 
 const WORDS = [{ word: "frog", at: 0, calls: 0.4 }, { word: "flag", at: 0.95, calls: 1.3 }, { word: "fox", at: 1.9, calls: 2.2 }];
-const viv = film({
+const viv: Asked = {
   of: "viv",
   cover: 0.75,
   asks: ["Does yours read", "the first letter", "and guess?"],
@@ -484,11 +484,11 @@ const viv = film({
   hint: { at: 1.42, line: "Good start! That one begins the same. Now read all the way to the end.", cut: [1.42, 3.72], text: ["That one", "begins", "the same."] },
   answer: "Sometimes.",
   helps: ["Cover the", "picture. Say", "every sound."],
-});
+};
 
 /** When each bead is there, and when he has to start again because of it. */
 const ROUNDS = [{ n: 5, drops: -1, from: 0.24, each: 0.13 }, { n: 6, drops: 1.0, from: 1.2, each: 0.105 }, { n: 7, drops: 1.92, from: 2.1, each: 0.095 }];
-const hank = film({
+const hank: Asked = {
   of: "hank",
   cover: 0.6,
   asks: ["Does yours", "count everything", "from one?"],
@@ -520,10 +520,10 @@ const hank = film({
   hint: { at: 1.42, line: "Let's keep the bigger number in our head, and count on.", cut: [0, 2.72], text: ["Let's keep the", "bigger number", "in our head."] },
   answer: "Yes, often.",
   helps: ["Hide the five.", "Then count on:", "six, seven."],
-});
+};
 
 const GUESSES = [{ at: 0.3, text: "9!", line: "9" }, { at: 1.15, text: "4!", line: "4" }, { at: 2.0, text: "100!", line: "100" }];
-const jeff = film({
+const jeff: Asked = {
   of: "jeff",
   cover: 0.5,
   asks: ["Does yours", "answer before", "counting?"],
@@ -561,6 +561,7 @@ const jeff = film({
     pile.draw(W / 2 - 50, HERS.floor, 600, WOOL);
     calls(s, 680, 1168, spring(t, at, 0.3), "9!", 220);
   },
-});
+};
 
-export const YOURS: Record<string, Film> = { deb, viv, hank, jeff };
+export const ASKED: Record<HabitOf, Asked> = { deb, viv, hank, jeff };
+export const YOURS: Record<string, Film> = Object.fromEntries(Object.entries(ASKED).map(([name, asked]) => [name, film(asked)]));

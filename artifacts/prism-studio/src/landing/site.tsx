@@ -41,10 +41,10 @@ export function Later({ of }: { of: HabitOf }) {
   const out = app && link ? wayOut(new URL(link, window.location.href).href) : link;
   // Some apps let nothing out. Then it is a link to send to themselves.
   if (app && (tried || !out)) {
-    return <button type="button" className="link" onClick={() => void send("Ten minutes with Nora", `https://kids.fivestudy.com/play#${of}`)}>{copied ? "Copied" : "Send myself the link"}</button>;
+    return <button type="button" className="f-quiet" onClick={() => void send("Ten minutes with Nora", `https://kids.fivestudy.com/play#${of}`)}>{copied ? "Copied" : "Send myself the link"}</button>;
   }
   return (
-    <a className="link" href={out ?? undefined} target={!app && link?.startsWith("https:") ? "_blank" : undefined} rel="noreferrer" onClick={() => void setTimeout(() => setTried(true))}>
+    <a className="f-quiet" href={out ?? undefined} target={!app && link?.startsWith("https:") ? "_blank" : undefined} rel="noreferrer" onClick={() => void setTimeout(() => setTried(true))}>
       Remind me at {clock(USUAL, "en-US")}
     </a>
   );

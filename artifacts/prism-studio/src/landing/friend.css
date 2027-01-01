@@ -29,7 +29,7 @@
   gap: 6px clamp(18px, 1.8vw, 26px);
   margin-top: clamp(20px, 2.6vw, 36px);
 }
-.f-go .link {
+.f-quiet {
   display: inline-flex;
   align-items: center;
   min-height: 48px;
@@ -122,8 +122,18 @@
 }
 .f-helps ol {
   display: grid;
-  gap: 30px 4vw;
+  gap: 40px clamp(24px, 3vw, 48px);
   margin-top: clamp(24px, 3vw, 44px);
+}
+.f-helps li {
+  display: grid;
+  gap: 18px 32px;
+}
+.f-helps canvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  border-radius: 1.5rem;
 }
 .f-helps h3 {
   font-size: clamp(24px, 2vw, 28px);
@@ -134,9 +144,12 @@
   font-size: clamp(18px, 1.5vw, 20px);
   line-height: 1.45;
 }
+.f-helps .f-quiet {
+  margin-top: clamp(20px, 2vw, 28px);
+}
 .f-ask {
   max-width: 32em;
-  margin-top: clamp(30px, 3.6vw, 52px);
+  margin-top: clamp(24px, 3vw, 44px);
   font-size: clamp(20px, 1.9vw, 24px);
   font-weight: 700;
   line-height: 1.35;
@@ -158,9 +171,19 @@
   text-underline-offset: 4px;
   text-decoration-color: rgb(27 28 33 / 0.28);
 }
+@media (min-width: 600px) {
+  .f-helps li {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+}
 @media (min-width: 900px) {
   .f-helps ol {
     grid-template-columns: repeat(3, 1fr);
+  }
+  .f-helps li {
+    grid-template-columns: none;
+    align-content: start;
   }
 }
 

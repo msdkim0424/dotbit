@@ -45,7 +45,7 @@ export const ADVICE: Record<HabitOf, Advice> = {
   viv: {
     why: "Frog starts like fish, so she says fish. Many beginning readers do this: they know some of the letters, and guess the rest.",
     helps: [
-      ["Read all the way through", "“You're right, it starts like fish. Now say every sound: f, r, o, g.”"],
+      ["Read all the way through", "“You're right, it starts like fish. Now say every sound: f,\u00a0r,\u00a0o,\u00a0g.”"],
       ["Look at the picture last", "Cover it while your child reads. Then use it to check."],
       ["Change one letter", "Write mat. Make it sat, then sag, then sap, and read each one."],
     ],

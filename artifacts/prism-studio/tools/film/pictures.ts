@@ -1,19 +1,9 @@
-// Pictures of our own, made of beads like the ones in the app. The app draws its pictures from the emoji of
-// the device it runs on; those belong to the maker of the device, so a film can't use them.
+// Pictures of our own, made of beads like the ones in the app (src/beads/picture.ts says why).
 import type { Spot } from "../../src/beads/paint";
+import { CELL, frog, oval, type Paint, picture, SIDE } from "../../src/beads/picture";
 import { SNUG } from "../../src/beads/pose";
 
-const BEADS = 24;
-const CELL = 10;
-const SIDE = BEADS * CELL;
-
-type Paint = (ctx: CanvasRenderingContext2D) => void;
-const oval = (ctx: CanvasRenderingContext2D, color: string, x: number, y: number, rx: number, ry: number, turn = 0) => {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2);
-  ctx.fill();
-};
+export { picture };
 
 /** Everything here is on a square of 240. */
 const fish: Paint = (ctx) => {
@@ -33,23 +23,6 @@ const fish: Paint = (ctx) => {
   oval(ctx, "#3478d8", 122, 126, 20, 13, 0.4);
   oval(ctx, "#ffffff", 48, 104, 19, 19);
   oval(ctx, "#1b1c21", 46, 105, 11, 11);
-};
-const frog: Paint = (ctx) => {
-  oval(ctx, "#1f9d57", 62, 62, 40, 42);
-  oval(ctx, "#1f9d57", 178, 62, 40, 42);
-  oval(ctx, "#2ebd6b", 120, 130, 112, 84);
-  oval(ctx, "#a9ecc3", 120, 172, 80, 42);
-  oval(ctx, "#ffffff", 62, 60, 26, 28);
-  oval(ctx, "#ffffff", 178, 60, 26, 28);
-  oval(ctx, "#1b1c21", 66, 62, 14, 16);
-  oval(ctx, "#1b1c21", 174, 62, 14, 16);
-  ctx.strokeStyle = "#1b1c21";
-  ctx.lineWidth = 11;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(66, 138);
-  ctx.quadraticCurveTo(120, 178, 174, 138);
-  ctx.stroke();
 };
 const shape = (ctx: CanvasRenderingContext2D, color: string, points: [number, number][]) => {
   ctx.fillStyle = color;
@@ -173,29 +146,6 @@ const cat: Paint = (ctx) => {
   dots(ctx, "#f28aa0", [11, 15, 2]);
 };
 export const PICTURES = { fish, frog, sun, moon, bee, duck, hat, egg, cup, bus, sock, pig, cat };
-
-const made = new Map<Paint, { c: number; r: number; color: string }[]>();
-/** The picture in beads, `size` across, with its middle at x, y. */
-export function picture(paint: Paint, x: number, y: number, size: number): Spot[] {
-  let cells = made.get(paint);
-  if (!cells) {
-    cells = [];
-    const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = SIDE;
-    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-    paint(ctx);
-    const { data } = ctx.getImageData(0, 0, SIDE, SIDE);
-    for (let r = 0; r < BEADS; r++) {
-      for (let c = 0; c < BEADS; c++) {
-        const i = ((r * CELL + CELL / 2) * SIDE + c * CELL + CELL / 2) * 4;
-        if (data[i + 3] > 127) cells.push({ c, r, color: `rgb(${data[i]} ${data[i + 1]} ${data[i + 2]})` });
-      }
-    }
-    made.set(paint, cells);
-  }
-  const step = size / BEADS;
-  return cells.map(({ c, r, color }) => ({ x: x + (c + 0.5 - BEADS / 2) * step, y: y + (r + 0.5 - BEADS / 2) * step, r: step * SNUG, color, as: "dot" as const }));
-}
 
 /** A drawing in beads around x, y, with a letter for each colour. */
 export function drawing(rows: string[], colors: Record<string, string>, x: number, y: number, step: number): Spot[] {
