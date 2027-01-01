@@ -89,6 +89,9 @@ in `artifacts/prism-studio`.
   is night 25, and asks what the lamb should be called.
 - `shoes` is the one that parents know from home: "Shoes on, please." It ends on the question that `/which` answers.
 - `sheep`, `yawn` and `habits` are about her sleep, her yawn and her friends.
+- `deb`, `viv`, `hank` and `jeff` (`tools/film/nights.ts`) are the advertisements. Each asks one question that a parent can answer
+  about their own child, and then shows the real thing: three nights, Nora with her looking glass, and what the note says. The four
+  answers are different on purpose. If it always said "yes, often", nobody would need to look. Each ends on that friend's page.
 
 They are drafts in the Promo Videos gallery until the owner says otherwise. No child is in any of them, by voice or by
 picture, and no emoji either: those drawings belong to Apple and Google.
@@ -129,6 +132,16 @@ page. Pay to show only a film that did better than the others by itself.
 - KakaoTalk's shop doesn't take drawings made with AI, or a brand's own characters. A `.gif` in a chat is fine.
 - The words on them have to be short enough to read at the size of a thumb.
 
+## From an advertisement to the first night
+
+A friend's page is where an advertisement ends, so the first screen has the question, Play, and "Remind me at 7:30 PM" for a
+parent whose child is asleep or at school: three evenings in their own calendar, each with the link where Nora looks for it.
+
+Instagram, TikTok and the like open a link in a browser of their own, and what a child plays there can't be found the next
+evening. So Play leaves for the phone's own browser where there is a way (`lib/outside.ts`): Instagram, Threads, Facebook,
+Messenger, KakaoTalk and LINE. TikTok, X, Snapchat and Pinterest on an iPhone let nothing out. There "Who's playing?" says what
+to press, and the reminder is a link to send to themselves. No advertisement should count on TikTok alone.
+
 ## The first second
 
 Most people who tap a film are on a phone, inside TikTok or Instagram. So the words, the buttons and the animals at the top are
@@ -155,6 +168,7 @@ how many children come back, as totals without names.
 ## Before paying for an advertisement
 
 - Search for the names and the sheep as trademarks, in Korea and in the United States, for apps, toys and education.
-- Listen to every film. They were made on a computer with its sound off.
-- Open the link from inside Instagram, TikTok and KakaoTalk. A family that starts there is saved only in there, so an account
-  matters more to them than to anybody else.
+- Listen to every film. They were made on a computer with its sound off. A speech recogniser understood what is said in all of
+  them over the music, but nobody has heard yet if they sound nice.
+- Press Play on `/deb` from a post in Instagram, Threads, TikTok and KakaoTalk, on an iPhone and on Android. The ways out come from
+  a table that somebody else keeps, and these apps change.

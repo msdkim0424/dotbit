@@ -28,12 +28,12 @@ const [look, from, to, wide, columns] = ["look", "from", "to", "wide", "columns"
 mkdirSync(out, { recursive: true });
 
 const { clips } = JSON.parse(readFileSync(`${root}src/session/clips.json`, "utf8"));
-/** One of the app's recorded lines, or somebody's yawn, `rate` times as fast and as high. */
-function voice({ name, line, rate = 1 }) {
+/** One of the app's recorded lines, or somebody's yawn, or a part of it, `rate` times as fast and as high. */
+function voice({ name, line, rate = 1, cut }) {
   const clip = clips[line] ?? clips[`normal|${line}`];
   const file = name === "yawn" ? `tools/film/yawns/${line}.mp3` : clip && `public/voice/${clip}`;
   if (!file) throw new Error(`Nobody has recorded "${line}"`);
-  const { stdout, stderr } = spawnSync(ffmpeg, ["-v", "error", "-i", `${root}${file}`, "-af", `aresample=48000,asetrate=${Math.round(RATE * rate)},aresample=${RATE}`, "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 1e9 });
+  const { stdout, stderr } = spawnSync(ffmpeg, ["-v", "error", "-i", `${root}${file}`, "-af", `${cut ? `atrim=${cut[0]}:${cut[1]},asetpts=PTS-STARTPTS,` : ""}aresample=48000,asetrate=${Math.round(RATE * rate)},aresample=${RATE}`, "-ac", "1", "-f", "f32le", "-"], { maxBuffer: 1e9 });
   if (!stdout.length) throw new Error(String(stderr));
   return new Float32Array(stdout.buffer.slice(stdout.byteOffset, stdout.byteOffset + stdout.length));
 }

@@ -6,7 +6,7 @@ import { LiveBuddy } from "../beads/LiveBuddy";
 import { disc } from "../beads/paint";
 import { Hill } from "../components/Hill";
 import { GROUND, useGround } from "../lib/ground";
-import { inAnotherApp } from "../lib/install";
+import { inAnotherApp } from "../lib/outside";
 import { HEADS } from "../pages";
 import { canSend, sendPicture } from "../parent/picture";
 import { WOOL } from "./coat";

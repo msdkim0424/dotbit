@@ -191,7 +191,7 @@ export class Stage {
   }
 
   /** What it is, and where. The room between 600 and 1300 is for a picture. */
-  card(from: number, color: string, title = ["Ten minutes", "a night."], what = "Math, reading and writing for ages 4 to 8.") {
+  card(from: number, color: string, { title = ["Ten minutes", "a night."], what = "Math, reading and writing for ages 4 to 8.", where = "kids.fivestudy.com" } = {}) {
     const { ctx, t } = this;
     this.words(title, { color, from });
     const p = ease(t, from + 0.4, from + 0.7);
@@ -206,7 +206,7 @@ export class Stage {
     ctx.drawImage(this.icon, left, LOW - 178, 92, 92);
     ctx.restore();
     this.plain("FiveStudy Kids", left + 114 + wide / 2, LOW - 108, 66, color, { alpha: p });
-    this.plain("kids.fivestudy.com", W / 2, LOW - 28, 46, color, { weight: 600, alpha: p });
+    this.plain(where, W / 2, LOW - 28, 46, color, { weight: 600, alpha: p });
   }
 }
 

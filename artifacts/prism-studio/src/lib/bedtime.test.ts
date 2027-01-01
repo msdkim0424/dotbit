@@ -16,11 +16,17 @@ test("the time is when tonight began, to the quarter of an hour", () => {
 });
 
 test("on Android it opens Google Calendar with ten minutes every day, from the next time it is that late", () => {
-  const link = (now: Date) => new URL(reminderLink(USUAL, now, ANDROID)).searchParams;
+  const link = (now: Date) => new URL(reminderLink(USUAL, { now, agent: ANDROID })).searchParams;
   const early = link(new Date(2026, 11, 31, 12, 0));
   assert.equal(early.get("dates"), "20261231T193000/20261231T194000");
   assert.equal(early.get("recur"), "RRULE:FREQ=DAILY");
   assert.equal(link(new Date(2026, 11, 31, 19, 41)).get("dates"), "20270101T193000/20270101T194000");
-  const late = new URL(reminderLink(23 * 60 + 55, new Date(2026, 11, 31, 12, 0), ANDROID)).searchParams;
+  const late = new URL(reminderLink(23 * 60 + 55, { now: new Date(2026, 11, 31, 12, 0), agent: ANDROID })).searchParams;
   assert.equal(late.get("dates"), "20261231T235500/20270101T000500");
+});
+
+test("for one of the friends it is three nights, and each has the way back to what Nora looks for", () => {
+  const link = new URL(reminderLink(USUAL, { now: new Date(2027, 0, 1, 12, 0), agent: ANDROID, of: "deb" })).searchParams;
+  assert.equal(link.get("recur"), "RRULE:FREQ=DAILY;COUNT=3");
+  assert.equal(link.get("details"), "https://kids.fivestudy.com/play#deb");
 });

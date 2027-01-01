@@ -8,7 +8,7 @@ import { WOOL_COLORS } from "../../src/beads/wool";
 import { hillAt } from "../../src/landing/card";
 import { between, clamp, dice, ease, type Film, GREEN, mix, NIGHT, NIGHT_HILL, Pile, spring, SUN, W, WHITE } from "./stage";
 
-interface Words { count: string[]; is: string[]; told: string[]; next: string[]; card?: [title: string[], what: string] }
+interface Words { count: string[]; is: string[]; told: string[]; next: string[]; card?: { title: string[]; what: string } }
 
 /** Half a bar of the tune. */
 const HALF = (60 / 126 / 2) * 4;
@@ -49,7 +49,7 @@ const year = ({ count, is, told, next, card }: Words, colors: readonly string[])
         end.step({ mood: "asleep", snore: 3.4 }, () => ({ mood: "asleep" }));
         s.fill(NIGHT);
         s.hill(NIGHT_HILL, 1190);
-        s.card(CARD + 0.1, WHITE, ...(card ?? []));
+        s.card(CARD + 0.1, WHITE, card);
         end.draw(W / 2, 1290, 700, wool);
         return;
       }
@@ -126,6 +126,6 @@ export const YEAR: Record<string, Film> = {
     is: ["2027년은", "양의 해."],
     told: ["정작 양은", "자고 있어요."],
     next: ["다음 양의 해는", "2039년."],
-    card: [["잠들기 전", "10분."], "4~8세 수학, 읽기, 쓰기. 영어로 해요."],
+    card: { title: ["잠들기 전", "10분."], what: "4~8세 수학, 읽기, 쓰기. 영어로 해요." },
   }, ["#ff7a6b"]),
 };

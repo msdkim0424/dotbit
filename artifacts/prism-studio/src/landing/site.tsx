@@ -1,6 +1,9 @@
 // Header, footer and links shared by the landing, parent and legal pages.
-import React from "react";
+import React, { useState } from "react";
 import { Wordmark } from "../components/Wordmark";
+import { clock, reminderLink, USUAL } from "../lib/bedtime";
+import { inAnotherApp, useWayOut, wayOut } from "../lib/outside";
+import { useSend } from "../lib/send";
 import type { HEADS } from "../pages";
 import type { HabitOf } from "./friends";
 import "./site.css";
@@ -23,11 +26,29 @@ export function SiteHeader({ children = <a href={href("parent")}>Parents</a> }: 
 }
 
 /** With a friend's name, Nora looks for what that friend does (session/lookout.ts). */
-export const PlayLink = ({ of, children = "Play" }: { of?: HabitOf; children?: React.ReactNode }) => (
-  <a href={href("play") + (of ? `#${of}` : "")} className="key key-act k-play">
-    {children}
-  </a>
-);
+export function PlayLink({ of, children = "Play" }: { of?: HabitOf; children?: React.ReactNode }) {
+  const link = useWayOut(href("play") + (of ? `#${of}` : ""));
+  return <a {...link} className="key key-act k-play">{children}</a>;
+}
+
+/** For a grown-up whose child isn't there right now: the three evenings in their own calendar, each with the way back. */
+export function Later({ of }: { of: HabitOf }) {
+  const { copied, send } = useSend();
+  const [tried, setTried] = useState(false);
+  // While the page is built nobody knows yet what day it will be.
+  const link = typeof document === "undefined" ? undefined : reminderLink(USUAL, { of });
+  const app = inAnotherApp();
+  const out = app && link ? wayOut(new URL(link, window.location.href).href) : link;
+  // Some apps let nothing out. Then it is a link to send to themselves.
+  if (app && (tried || !out)) {
+    return <button type="button" className="link" onClick={() => void send("Ten minutes with Nora", `https://kids.fivestudy.com/play#${of}`)}>{copied ? "Copied" : "Send myself the link"}</button>;
+  }
+  return (
+    <a className="link" href={out ?? undefined} target={!app && link?.startsWith("https:") ? "_blank" : undefined} rel="noreferrer" onClick={() => void setTimeout(() => setTried(true))}>
+      Remind me at {clock(USUAL, "en-US")}
+    </a>
+  );
+}
 
 export function SiteFooter() {
   return (

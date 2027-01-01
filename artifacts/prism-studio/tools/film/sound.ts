@@ -13,6 +13,8 @@ export interface Heard {
   /** For "say", the line, as it is in clips.json; for "yawn", who. How much faster and higher, and what is in the file. */
   line?: string;
   rate?: number;
+  /** Only this part of the line, in seconds. It has to begin and end in a pause. */
+  cut?: [number, number];
   voice?: Float32Array;
 }
 /** With `bars`, so many bars of the lullaby fill all of it, and lead to its first bar again. */

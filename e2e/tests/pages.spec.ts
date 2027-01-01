@@ -2,7 +2,7 @@
 // friend a child is like (/which), and one for each of Nora's friends about what they always do.
 // That they load, fit and don't move is in smoke.spec.ts and rules.spec.ts.
 import type { Page } from "@playwright/test";
-import { fakeSpeech, freshStart, readActive, watchErrors } from "./helpers";
+import { fakeSpeech, freshStart, readActive, snap, watchErrors } from "./helpers";
 import { expect, test } from "./fixtures";
 
 const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60_000) / 86_400_000);
@@ -179,6 +179,55 @@ test.describe("inside KakaoTalk", () => {
   });
 });
 
+// An ad or a post opens in a browser inside the app it was in, and what a child plays there can't be found the next evening
+// (src/lib/outside.ts). None of those apps are here, so nothing answers to their addresses.
+const INSIDE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/23C55";
+const keep = (page: Page) => page.locator(".keep");
+
+test.describe("inside Instagram", () => {
+  test.use({ userAgent: `${INSIDE} Instagram 411.0.0.24.109 (iPhone18,3; iOS 26_2; en_US; en; scale=3.00; 1206x2622; IABMV/1)` });
+  test("Play asks for the phone's own browser, and goes on in there when none opens", async ({ page }) => {
+    const errors = watchErrors(page);
+    const outside = (path: string) => new RegExp(`^instagram://extbrowser/\\?url=http[^&]*${encodeURIComponent(path)}`);
+    await freshStart(page);
+    await page.goto("/deb/");
+    const play = page.locator(".f-top").getByRole("link", { name: "Play" });
+    await expect(play).toHaveAttribute("href", outside("/play#deb"));
+    await expect(page.getByRole("link", { name: "Remind me at 7:30 PM" })).toHaveAttribute("href", outside("/api/bedtime.ics?"));
+    await play.click();
+    await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
+    await expect(page).toHaveURL(/\/play$/);
+    await expect(keep(page)).toHaveText("Open it in your browser to find Nora again tomorrow.");
+    await expect(keep(page).getByRole("link")).toHaveAttribute("href", outside("/play#deb"));
+
+    // Somebody who has played in here stays where her beads are.
+    await page.getByLabel("Child's first name").fill("Ida");
+    await page.getByRole("button", { name: "Start" }).click();
+    await expect(page.getByRole("heading", { name: "Hi Ida!" })).toBeVisible();
+    await page.goto("/deb/");
+    await expect(page.locator(".f-top").getByRole("link", { name: "Play" })).toHaveAttribute("href", "/play#deb");
+    // Chrome says so when nothing opens.
+    expect(errors.filter((text) => !text.includes("registered handler"))).toEqual([]);
+  });
+});
+
+test.describe("inside TikTok", () => {
+  test.use({ userAgent: `${INSIDE} musical_ly_43.1.0 JsSdk/2.0 NetType/WIFI Channel/App Store ByteLocale/en Region/US BytedanceWebview/d8a21c6` });
+  test("nothing opens another browser, so it says where to press, and the link can be sent", async ({ page }, info) => {
+    await page.addInitScript(() => {
+      navigator.share = async (what) => void ((window as unknown as { __sent: unknown }).__sent = what);
+    });
+    await freshStart(page);
+    await page.goto("/viv/");
+    await page.getByRole("button", { name: "Send myself the link" }).click();
+    expect(await page.evaluate(() => (window as unknown as { __sent: unknown }).__sent)).toEqual({ text: "Ten minutes with Nora", url: "https://kids.fivestudy.com/play#viv" });
+    await page.locator(".f-top").getByRole("link", { name: "Play" }).click();
+    await expect(page.getByRole("heading", { name: "Who's playing?" })).toBeVisible();
+    await expect(keep(page)).toHaveText("To find Nora again tomorrow, press ⋯ and Open in browser.");
+    await snap(page, info, "56-inside-another-app");
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Pages to colour
 // ---------------------------------------------------------------------------
@@ -332,6 +381,10 @@ for (const { path, h1, title, wrong, right, who } of [
     await expect(page).toHaveURL(new RegExp(`/${path}/$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(h1);
     await expect(page).toHaveTitle(title);
+    // An ad ends here: Play is there without scrolling, and so is a way to come back for it in the evening.
+    await expect(page.locator(".f-top").getByRole("link", { name: "Play" })).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Remind me at 7:30 PM" })).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Remind me at 7:30 PM" })).toHaveAttribute("href", new RegExp(`^/api/bedtime\\.ics\\?from=20\\d{6}&at=1930&for=${path}$`));
     await expect(page.locator(".f-helps li")).toHaveCount(3);
     for (const link of await page.locator(".f-from a").all()) expect(await link.getAttribute("href")).toMatch(/^https:\/\//);
 

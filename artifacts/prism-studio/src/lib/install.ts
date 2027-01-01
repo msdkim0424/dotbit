@@ -1,4 +1,6 @@
 // Nora on the home screen, where a child can find her without a grown-up and an address.
+import { inAnotherApp } from "./outside";
+
 interface Offer extends Event {
   prompt(): Promise<unknown>;
 }
@@ -6,9 +8,6 @@ interface Offer extends Event {
 /** Opened from the home screen, not in the browser. */
 export const onHomeScreen = () =>
   window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-
-/** Opened inside Instagram, KakaoTalk and the like, from a link there. It can't reach a calendar or a home screen from in there. */
-export const inAnotherApp = (agent = navigator.userAgent) => /FBAN|FBAV|Instagram|musical_ly|BytedanceWebview|Line\/|KAKAOTALK|NAVER\(|; wv\)/.test(agent);
 
 /** Chrome asks by itself, once, soon after the page has loaded. This keeps the question for when it is wanted. */
 let offer: Offer | null = null;

@@ -3,6 +3,7 @@ import { beadReady } from "../../src/beads/paint";
 import { DREAMS } from "./dreams";
 import * as films from "./films";
 import { lamb } from "./lamb";
+import { YOURS } from "./nights";
 import { shoes } from "./shoes";
 import { type Film, Stage } from "./stage";
 import { YEAR } from "./year";
@@ -11,7 +12,7 @@ const canvas = document.querySelector("canvas")!;
 const ctx = canvas.getContext("2d")!;
 const icon = new Image();
 icon.src = "/icon-192.png";
-const FILMS: Record<string, Film> = { ...films.FILMS, lamb, shoes, ...DREAMS, ...YEAR };
+const FILMS: Record<string, Film> = { ...films.FILMS, lamb, shoes, ...DREAMS, ...YEAR, ...YOURS };
 let stage: Stage;
 let draw: () => void;
 

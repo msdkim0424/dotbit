@@ -11,7 +11,7 @@ import { ACTS } from "./Habits";
 import type { Level } from "./hidden";
 import { WOOL } from "./coat";
 import { Puzzle } from "./Puzzle";
-import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
+import { href, Later, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";
 import "./friend.css";
 
@@ -44,11 +44,16 @@ export default function Friend() {
           <SiteHeader />
           <div className="f-text">
             <h1>{DOES[name]}</h1>
-            <p>{why}</p>
+            <p>Does yours? Find out in three&nbsp;nights.</p>
+            <div className="f-go">
+              <PlayLink of={name} />
+              <Later of={name} />
+            </div>
           </div>
           <Act />
         </section>
         <section className="f-helps">
+          <p className="f-why">{why}</p>
           <h2>What helps</h2>
           <ol>
             {helps.map(([title, text]) => (

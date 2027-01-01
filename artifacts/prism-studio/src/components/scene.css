@@ -121,6 +121,20 @@
   padding: 0 20px;
   font-size: clamp(30px, min(11.4vw, 9.4dvh), 104px);
 }
+/* Inside another app (KeepHer.tsx) */
+.keep {
+  max-width: 22em;
+  margin: 12px 20px 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.keep a {
+  padding: 13px 0;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .setup > label {
   width: min(calc(100% - 40px), 440px);
   margin: clamp(18px, 4dvh, 44px) 0;

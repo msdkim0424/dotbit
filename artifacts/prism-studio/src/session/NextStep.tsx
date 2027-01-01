@@ -6,8 +6,9 @@ import { FULL } from "../beads/wool";
 import { AddToHome } from "../components/AddToHome";
 import { named, weHave } from "../landing/scenes";
 import { beganAt, clock, reminded, reminderLink, setReminded } from "../lib/bedtime";
-import { canInstall, inAnotherApp, install } from "../lib/install";
+import { canInstall, install } from "../lib/install";
 import { nextStep } from "../lib/next";
+import { inAnotherApp } from "../lib/outside";
 import { pageFor } from "../lib/page";
 import { useSend } from "../lib/send";
 import { canSend, noraPicture, sendPicture } from "../parent/picture";
@@ -47,7 +48,7 @@ export function NextStep({ nora, dream }: { nora: Pick<StoredChild, "nights" | "
       return (
         <a className="step" href={`${import.meta.env.BASE_URL}parent#sign-in`}>
           <CloudUpload aria-hidden="true" />
-          <span>Back up Nora&apos;s beads<small>For now they are only on this device.</small></span>
+          <span>Back up Nora&apos;s beads<small>For now they are only {inAnotherApp() ? `inside ${inAnotherApp()}` : "on this device"}.</small></span>
         </a>
       );
     case "install":

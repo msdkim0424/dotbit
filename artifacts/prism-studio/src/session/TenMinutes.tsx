@@ -4,6 +4,7 @@ import { BeadString } from "../beads/BeadString";
 import { LiveBuddy, type Mood } from "../beads/LiveBuddy";
 import { beadsOf, flock } from "../beads/wool";
 import { Quiet } from "../components/Quiet";
+import { KeepHer } from "../components/KeepHer";
 import { LookFor } from "../components/LookFor";
 import { Setup } from "../components/Setup";
 import { type HabitOf, NAMES } from "../landing/friends";
@@ -252,6 +253,7 @@ function Night() {
           action={editing ? "Save" : "Start"}
           start={editing}
           header={children.length ? undefined : <SiteHeader><a href={`${href("parent")}#sign-in`}>Sign in</a></SiteHeader>}
+          notice={children.length ? undefined : <KeepHer of={toLook.current} />}
           onBack={child ? () => setScreen(editing || children.length < 2 ? "ready" : "pick") : undefined}
           onDone={(c) => {
             unlockAudio();
