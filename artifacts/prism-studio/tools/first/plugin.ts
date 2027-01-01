@@ -17,6 +17,7 @@ const FILES: Record<Page, string> = {
   chart: "landing/Chart.tsx",
   color: "landing/Color.tsx",
   "b-and-d": "landing/BandD.tsx",
+  "b-and-d-ko": "landing/BandD.tsx",
   dream: "landing/Dive.tsx",
   "2027": "landing/Year.tsx",
   "2027-ko": "landing/Year.tsx",

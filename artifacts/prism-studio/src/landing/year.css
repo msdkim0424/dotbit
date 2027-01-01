@@ -1,12 +1,5 @@
 /* /2027: words in the middle, Nora on a hill under them, and the beads that come down in front of it all */
 
-/* Jua (SIL Open Font License), only the letters that tools/make-korean.mjs asks for */
-@font-face {
-  font-family: "Jua";
-  src: url("/fonts/jua-korean.woff2") format("woff2");
-  font-display: block;
-  unicode-range: U+AC00-D7A3;
-}
 .y {
   --floor: clamp(116px, 19svh, 220px);
   --nora: min(66vw, 32svh, 460px);
@@ -19,7 +12,6 @@
 }
 .y:lang(ko) {
   font-family: "Gabarito", "Jua", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  word-break: keep-all;
 }
 .y-top {
   position: relative;

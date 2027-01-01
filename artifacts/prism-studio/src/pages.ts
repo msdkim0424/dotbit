@@ -48,6 +48,13 @@ export const HEADS = {
     picture: "share-b-and-d.jpg",
     alt: "The word bed is a bed. b is its first post, d is its last, and Deb the cat is asleep in between.",
   },
+  "b-and-d-ko": {
+    title: "알파벳 b d 워크시트: 무료로 인쇄하는 여섯 장",
+    description: "b랑 d를 자꾸 헷갈리는 아이를 위한 무료 프린트 여섯 장. 침대 포스터, b와 d 따라 쓰기, b 찾기, 그림 보고 고르기, 색칠하기. PDF로도 받을 수 있어요.",
+    picture: "share-b-and-d.jpg",
+    alt: "bed라는 글자가 침대예요. b가 첫 기둥, d가 끝 기둥이고, 그 사이에서 고양이 Deb이 자고 있어요.",
+    lang: "ko",
+  },
   dream: {
     title: "What do sheep dream about?",
     description: "Scroll into Nora's dream, and into the dream in it, and the dream in that one. How far down can you get?",
@@ -126,6 +133,12 @@ export function pageOf(html: string, name: keyof typeof HEADS): string {
   put(/(<title>)[^<]*(<\/title>)/, title);
   put(/(<meta name="description" content=")[^"]*(")/, description);
   put(/(<link rel="canonical" href=")[^"]*(")/, addressOf(like));
+  // The same page in the other language, so a search engine shows everybody their own.
+  const [en, ko] = name.endsWith("-ko") ? [name.slice(0, -3), name] : [name, `${name}-ko`];
+  if (ko in HEADS) {
+    html = html.replace(/\n *<link rel="canonical"[^>]*>/, (line) =>
+      line + [["en", en], ["ko", ko]].map(([of, page]) => line.replace(/<.*/, `<link rel="alternate" hreflang="${of}" href="${addressOf(page)}" />`)).join(""));
+  }
   put(/(<meta property="og:url" content=")[^"]*(")/, addressOf(name));
   for (const kind of ['property="og', 'name="twitter']) {
     put(new RegExp(`(<meta ${kind}:title" content=")[^"]*(")`), title);

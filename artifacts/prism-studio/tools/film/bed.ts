@@ -181,7 +181,7 @@ const bed = (words: Words): Film => ({
         ctx.drawImage(page, -wide / 2, -high / 2, wide, high);
         ctx.restore();
       });
-      s.card(CARD, INK, { ...words.card, where: "kids.fivestudy.com/b-and-d" });
+      s.card(CARD, INK, { ...words.card, where: `kids.fivestudy.com/${words.page}` });
     };
 
     return () => {

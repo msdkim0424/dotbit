@@ -18,6 +18,7 @@ import { RED, WOOL } from "./coat";
 import { Rain, STEEP } from "./Rain";
 import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";
+import "./korean.css";
 import "./make.css";
 import "./which.css";
 import "./year.css";

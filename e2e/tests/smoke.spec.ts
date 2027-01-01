@@ -15,6 +15,7 @@ for (const [path, name] of [
   ["/chart/", "chart"],
   ["/color/", "color"],
   ["/b-and-d/", "b-and-d"],
+  ["/b-and-d-ko/", "b-and-d-ko"],
   ["/dream/", "dream"],
   ["/2027/", "card"],
   ["/2027-ko/", "card-ko"],

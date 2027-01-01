@@ -57,9 +57,9 @@ numbers, adding, taking away, past ten, and b or d.
   change to the sheet: `node src/landing/tools/make-icons.mjs color`.
 - In the app it is what a grown-up is offered on a Friday, with tonight's dream and math the child can do (`lib/page.ts`).
 
-## Deb turned round is a bed
+## Deb turned around is a bed
 
-Turn the b and the d in her name round and it says "bed", with a post at each end: b is the first one and d is the last. So she
+Turn the b and the d in her name around and it says "bed", with a post at each end: b is the first one and d is the last. So she
 yawns, lies down in her own name and pulls up the blanket. It is the best joke any of them has, and it is also how a child
 remembers which letter is which.
 
@@ -72,6 +72,9 @@ reversals (January 2027). Those people want something to print now, so there is 
 - The pages are files in `public/sheets`, because search, Pinterest and a school's printer want a file. They and the PDF are
   drawn by `node tools/sheets/shoot.mjs`, and what each of them is called is in `src/landing/sheets.ts`.
 - The code on them opens `/play#deb`, where Nora looks for b and d on three nights.
+- `/b-and-d-ko` is the page in Korean. In Korea too people look for pages to print (파닉스 워크시트, 알파벳 따라 쓰기), and the six
+  are the same ones, because English is what the child is learning. Each page tells a search engine where the other one is. Both
+  are `WORDS` in `sheets.ts`: run `node src/landing/tools/make-korean.mjs` after changing the Korean.
 - If people come, the next ones are p and q, and then a page for Hank (counting on a strip of ten).
 
 ## 2027 is her year
@@ -150,7 +153,7 @@ page. Pay to show only a film that did better than the others by itself.
   on. Ask for theirs in the text: "What works in your class?"
 - `deb-ko` and `viv-ko` are the same in Korean, for parents who do English with their child at home (엄마표영어). The page they
   lead to is in English, so look at how many come before anybody translates it.
-- `bed` and `bed-ko` are five moments of that film, and lead to `/b-and-d`.
+- `bed` and `bed-ko` are five moments of that film, and lead to `/b-and-d` and `/b-and-d-ko`.
 - `which` asks about all four, and leads to `/which`.
 - `pin-deb` and so on have all of it on one tall picture, for Pinterest. "Send these as a picture" on a friend's page sends the same.
   `pin-bed` is for the pages to print.

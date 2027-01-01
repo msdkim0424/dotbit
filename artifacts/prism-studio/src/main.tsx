@@ -11,7 +11,7 @@ import { keepOffer } from "./lib/install";
 //   /make    Nora and her friends as patterns for real beads
 //   /chart   Nora for the fridge: 25 beads to colour, one a night
 //   /color   Pages to colour by number: what is Nora dreaming about?
-//   /b-and-d six pages to print for a child who mixes them up
+//   /b-and-d six pages to print for a child who mixes them up. /b-and-d-ko is the same in Korean
 //   /dream   what sheep dream about: a dream inside a dream, to send to someone
 //   /2027    the year of the sheep: a card where somebody wakes Nora up and tells her. /2027-ko is the same in Korean
 //   /which   which of Nora's friends a child is like. /a-hank and so on are the same page, with a link's own picture
@@ -30,6 +30,7 @@ const pages: Record<string, () => Promise<{ default: React.ComponentType }>> = {
   "/chart": () => import("./landing/Chart"),
   "/color": () => import("./landing/Color"),
   "/b-and-d": () => import("./landing/BandD"),
+  "/b-and-d-ko": () => import("./landing/BandD"),
   "/dream": () => import("./landing/Dive"),
   "/2027": () => import("./landing/Year"),
   "/2027-ko": () => import("./landing/Year"),

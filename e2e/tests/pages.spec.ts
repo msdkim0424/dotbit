@@ -288,6 +288,21 @@ test("the same pages are there as a PDF", async ({ page, request }) => {
   expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
 });
 
+test("the six pages are there in Korean too, one press away", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/b-and-d/");
+  await page.getByRole("link", { name: "한국어" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("b랑 d가 헷갈릴 때, 여섯 장.");
+  await expect(page.locator(".k")).toHaveAttribute("lang", "ko");
+  await expect(page.locator(".b-sheets figure")).toHaveCount(6);
+  await expect(page.getByRole("button", { name: /^인쇄 / })).toHaveCount(6);
+  await expect(page.getByRole("link", { name: "PDF 열기" })).toHaveAttribute("href", "/sheets/b-and-d-worksheets.pdf");
+  await expect(page.getByRole("link", { name: "해 보기" })).toHaveAttribute("href", "/play#deb");
+  await page.getByRole("link", { name: "English" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Six pages for b and d.");
+  expect(errors).toEqual([]);
+});
+
 test("Deb's name turns into her bed, and back", async ({ page }) => {
   await page.goto("/b-and-d/");
   const post = () => page.locator(".bed-turn").first().evaluate((g) => Math.round(new DOMMatrix(getComputedStyle(g).transform).a * 10) / 10);

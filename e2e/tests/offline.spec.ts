@@ -56,7 +56,7 @@ test("production: every page looks the same as on the dev server", async ({ page
         return [n.tagName, n.className, s.display, s.position, s.backgroundColor, s.color, s.fontWeight, s.textAlign, ...px].join(" ");
       }));
   };
-  for (const path of ["/", "/make/", "/chart/", "/color/", "/b-and-d/", "/dream/", "/2027/", "/2027-ko/", "/which/", "/hank/", "/jeff/", "/privacy/", "/play/", "/parent/"]) {
+  for (const path of ["/", "/make/", "/chart/", "/color/", "/b-and-d/", "/b-and-d-ko/", "/dream/", "/2027/", "/2027-ko/", "/which/", "/hank/", "/jeff/", "/privacy/", "/play/", "/parent/"]) {
     const [built, meant] = [await looks("http://localhost:5185", path), await looks("http://localhost:5184", path)];
     expect(built.filter((line, i) => line !== meant[i]).slice(0, 5), path).toEqual([]);
   }
@@ -81,6 +81,18 @@ test("production: a card has a title and a picture in its own language", async (
     expect(html).toContain(`<link rel="canonical" href="https://kids.fivestudy.com/${path}/" />`);
     expect((await request.get(`/share-${path}.jpg`)).ok()).toBe(true);
   }
+});
+
+test("production: a search engine finds the same pages in Korean", async ({ request }) => {
+  for (const [path, lang] of [["b-and-d", "en"], ["b-and-d-ko", "ko"]]) {
+    const html = await (await request.get(`/${path}/`)).text();
+    expect(html).toContain(`<html lang="${lang}">`);
+    expect(html).toContain(`<link rel="canonical" href="https://kids.fivestudy.com/${path}/" />`);
+    expect(html).toContain('<link rel="alternate" hreflang="en" href="https://kids.fivestudy.com/b-and-d/" />');
+    expect(html).toContain('<link rel="alternate" hreflang="ko" href="https://kids.fivestudy.com/b-and-d-ko/" />');
+  }
+  expect(await (await request.get("/b-and-d-ko/")).text()).toContain("무료로 인쇄해서 쓰세요.");
+  expect(await (await request.get("/sitemap.xml")).text()).toContain("<loc>https://kids.fivestudy.com/b-and-d-ko/</loc>");
 });
 
 test("offline after one visit to the landing page: /play opens, a child is set up, and the first puzzle plays", async ({ page, context }, info) => {
