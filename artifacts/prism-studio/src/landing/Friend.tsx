@@ -87,7 +87,10 @@ export default function Friend() {
               </li>
             ))}
           </ol>
-          <button type="button" className="f-quiet" onClick={() => void tipsPicture(name).then(sendPicture)}>{sends ? "Send" : "Save"} these as a picture</button>
+          <div className="f-keep">
+            <button type="button" className="f-quiet" onClick={() => void tipsPicture(name).then(sendPicture)}>{sends ? "Send" : "Save"} these as a picture</button>
+            {name === "deb" && <a className="f-quiet" href={href("b-and-d")}>Six pages to print for b and&nbsp;d</a>}
+          </div>
           {ask && <p className="f-ask">{ask}</p>}
           <p className="f-from">From {from.map(([source, url]) => <a key={url} href={url}>{source}</a>)}</p>
         </section>

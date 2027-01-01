@@ -80,11 +80,11 @@ function nora(x: number, y: number, step: number, wool: readonly string[]): Spot
 const lamb = (x: number, y: number, width: number): Spot[] => noraBeads(x, y, width).map((s) => (s.color === WOOL ? { ...s, draw: blank(4) } : s));
 
 /** The code, `size` wide. Its three big corners are whole and the rest of it are beads. */
-export function drawCode(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
-  const n = CODE.length;
+export function drawCode(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, code = CODE) {
+  const n = code.length;
   const step = size / n;
   const inCorner = (c: number, r: number) => (c < 7 || c >= n - 7) && r < 7 || c < 7 && r >= n - 7;
-  CODE.forEach((row, r) => [...row].forEach((dark, c) => {
+  code.forEach((row, r) => [...row].forEach((dark, c) => {
     if (dark === "#" && !inCorner(c, r)) disc(ctx, x + (c + 0.5) * step, y + (r + 0.5) * step, step * 0.52, INK);
   }));
   for (const [c, r] of [[0, 0], [n - 7, 0], [0, n - 7]]) {

@@ -56,7 +56,7 @@ test("production: every page looks the same as on the dev server", async ({ page
         return [n.tagName, n.className, s.display, s.position, s.backgroundColor, s.color, s.fontWeight, s.textAlign, ...px].join(" ");
       }));
   };
-  for (const path of ["/", "/make/", "/chart/", "/color/", "/dream/", "/2027/", "/2027-ko/", "/which/", "/hank/", "/jeff/", "/privacy/", "/play/", "/parent/"]) {
+  for (const path of ["/", "/make/", "/chart/", "/color/", "/b-and-d/", "/dream/", "/2027/", "/2027-ko/", "/which/", "/hank/", "/jeff/", "/privacy/", "/play/", "/parent/"]) {
     const [built, meant] = [await looks("http://localhost:5185", path), await looks("http://localhost:5184", path)];
     expect(built.filter((line, i) => line !== meant[i]).slice(0, 5), path).toEqual([]);
   }

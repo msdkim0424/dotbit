@@ -186,6 +186,9 @@ test.describe("inside KakaoTalk", () => {
       await expect(page.getByRole("button", { name: /it as a picture$/ })).toHaveClass(/key-act/);
       await expect(page.getByRole("button", { name: "Print" })).toHaveCount(0);
     }
+    await page.goto("/b-and-d/");
+    await expect(page.getByRole("link", { name: "Open the PDF" })).toHaveClass(/key-act/);
+    await expect(page.getByRole("button", { name: /Print/ })).toHaveCount(0);
   });
 });
 
@@ -236,6 +239,63 @@ test.describe("inside TikTok", () => {
     await expect(keep(page)).toHaveText("To find Nora again tomorrow, press ⋯ and Open in browser.");
     await snap(page, info, "56-inside-another-app");
   });
+});
+
+// ---------------------------------------------------------------------------
+// Six pages for b and d
+// ---------------------------------------------------------------------------
+
+test("the six pages for b and d are printed together or one at a time, each on a page of its own", async ({ page, browserName }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(() => {
+    (window as unknown as { __prints: number }).__prints = 0;
+    window.print = () => void (window as unknown as { __prints: number }).__prints++;
+  });
+  await page.goto("/deb/");
+  await page.getByRole("link", { name: "Six pages to print for b and d" }).click();
+  const sheets = page.getByRole("region", { name: "The six pages" }).locator("figure");
+  await expect(sheets).toHaveCount(6);
+  const onPaper = async (format: string) => (await page.pdf({ format, preferCSSPageSize: false })).toString("latin1").match(/\/Type\s*\/Page[^s]/g);
+  const prints = () => page.evaluate(() => (window as unknown as { __prints: number }).__prints);
+
+  await page.getByRole("button", { name: "Print all six" }).click();
+  await expect.poll(prints).toBe(1);
+  // The ones further down are only asked for now, and they have to be there before the paper is.
+  for (const img of await sheets.locator("img").all()) expect(await img.evaluate((one: HTMLImageElement) => one.naturalWidth)).toBe(1600);
+  if (browserName === "chromium") for (const format of ["A4", "Letter"]) expect(await onPaper(format), format).toHaveLength(6);
+
+  await page.getByRole("button", { name: "Print Find b" }).click();
+  await expect.poll(prints).toBe(2);
+  await page.setViewportSize({ width: 756, height: 1080 });
+  await page.emulateMedia({ media: "print" });
+  await expect(sheets.nth(2)).toBeVisible();
+  await expect(sheets.nth(0)).toBeHidden();
+  const box = (await sheets.nth(2).locator("img").boundingBox())!;
+  expect((box.width * 25.4) / 96).toBeCloseTo(200, 0);
+  expect((box.height * 25.4) / 96).toBeCloseTo(264, 0);
+  await expect(page.getByRole("heading", { level: 1 })).toBeHidden();
+  // Once it is printed, all of them are back.
+  if (browserName === "chromium") expect(await onPaper("A4")).toHaveLength(1);
+  else await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await expect(sheets.nth(0)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the same pages are there as a PDF", async ({ page, request }) => {
+  await page.goto("/b-and-d/");
+  const pdf = await request.get((await page.getByRole("link", { name: "Open the PDF" }).getAttribute("href"))!);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("Deb's name turns into her bed, and back", async ({ page }) => {
+  await page.goto("/b-and-d/");
+  const post = () => page.locator(".bed-turn").first().evaluate((g) => Math.round(new DOMMatrix(getComputedStyle(g).transform).a * 10) / 10);
+  await page.getByRole("button", { name: "Deb is asleep in her bed. Wake her up" }).click({ timeout: 8_000 });
+  await expect(page.getByRole("button", { name: "Deb is awake. Send her to bed" })).toBeVisible();
+  await expect.poll(post).toBe(-1);
+  await page.getByRole("button", { name: "Deb is awake. Send her to bed" }).click();
+  await expect.poll(post).toBe(1);
 });
 
 // ---------------------------------------------------------------------------

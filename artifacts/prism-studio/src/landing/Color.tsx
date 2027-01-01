@@ -13,7 +13,7 @@ import { WOOL } from "./coat";
 import { drawDream } from "./dreamSheet";
 import { ACROSS, CRAYONS, type Crayon, HIDDEN, type Hidden, LEVELS, type Level } from "./hidden";
 import { HIGH, WIDE } from "./sheet";
-import { PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
+import { href, PlayLink, SiteFooter, SiteHeader, useTitle } from "./site";
 import "./landing.css";
 import "./make.css";
 import "./chart.css";
@@ -106,6 +106,7 @@ export default function Color() {
             <li>One color at a time. Pick a number from the key and find all of its&nbsp;beads.</li>
             <li>Stuck on 8 + 6? Take 2 from the 6 to make 10. There are 4 left, so it&apos;s&nbsp;14.</li>
             <li>Stop after ten minutes. The rest of the dream is still there tomorrow.</li>
+            <li>Does your child mix up b and d? <a href={href("b-and-d")}>There are six pages for&nbsp;that.</a></li>
             <li>For a class, print as many as you&nbsp;like.</li>
           </ol>
           <img className="d-half" src={`${import.meta.env.BASE_URL}color-frog.jpg`} width={1000} height={1320} loading="lazy"

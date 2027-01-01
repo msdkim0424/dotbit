@@ -55,7 +55,7 @@ function bubble(ctx: Ctx, text: string, x: number, y: number, wide: number, size
   write(ctx, text, left + wide / 2, y - 30 - high * 0.5 + size * 0.34, size);
 }
 /** A drawing in small beads, with a letter for each colour. Its middle is at x, y. */
-const drawn = (rows: string[], colors: Record<string, string>, x: number, y: number, step: number): Spot[] =>
+export const drawn = (rows: string[], colors: Record<string, string>, x: number, y: number, step: number): Spot[] =>
   rows.flatMap((row, r) => [...row].flatMap((key, c) => (colors[key]
     ? [{ x: x + (c - (row.length - 1) / 2) * step, y: y + (r - (rows.length - 1) / 2) * step, r: step * SNUG, color: colors[key], as: "dot" as const }]
     : [])));
@@ -106,8 +106,8 @@ const big = (ctx: Ctx) => {
   paintBeads(ctx, picture(bucket, 474, 236, 168));
 };
 
-const BAT = ["..WWW......", ".WWWWW.....", ".WWWWW.....", ".WWWWW.....", ".WWWWW.....", ".WWWWW.....", "..WWW......", "..WWW......", "..WWW......", "...W.......", "...W.......", "...W.......", "...W.......", "..KKK......"];
-const BALL = [".OOOOO.", "ORWWWRO", "OWRWRWO", "OWRWRWO", "OWRWRWO", "ORWWWRO", ".OOOOO."].map((row) => row.replaceAll("O", "W"));
+export const BAT = ["..WWW......", ".WWWWW.....", ".WWWWW.....", ".WWWWW.....", ".WWWWW.....", ".WWWWW.....", "..WWW......", "..WWW......", "..WWW......", "...W.......", "...W.......", "...W.......", "...W.......", "..KKK......"];
+export const BALL = [".OOOOO.", "ORWWWRO", "OWRWRWO", "OWRWRWO", "OWRWRWO", "ORWWWRO", ".OOOOO."].map((row) => row.replaceAll("O", "W"));
 const batAndBall = (ctx: Ctx) => {
   const step = 21.5;
   // The bat stands where the line of a b is, and the ball lies where its round part is.

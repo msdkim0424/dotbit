@@ -180,6 +180,16 @@
 .m-how ol ::marker {
   font-weight: 800;
 }
+.m-how a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 48px;
+  min-height: 48px;
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 .m-how p {
   max-width: 34em;
   margin-top: 22px;

@@ -42,6 +42,12 @@ export const HEADS = {
     picture: "share-color.jpg",
     alt: "Nora, a sheep made of beads, is asleep under a dream full of sums. Half of the beads are colored in, and it is a frog.",
   },
+  "b-and-d": {
+    title: "b and d worksheets, free to print: trace, find and color",
+    description: "Six free pages for a child who mixes up b and d: a poster of a bed, b and d to trace, a path of b's, b or d with pictures, and one to color. Also as a PDF.",
+    picture: "share-b-and-d.jpg",
+    alt: "The word bed is a bed. b is its first post, d is its last, and Deb the cat is asleep in between.",
+  },
   dream: {
     title: "What do sheep dream about?",
     description: "Scroll into Nora's dream, and into the dream in it, and the dream in that one. How far down can you get?",

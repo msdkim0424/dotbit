@@ -10,7 +10,7 @@ one at a time, for the thing each of them is about.
 | **Nora** | A sheep. Her wool is beads, and a child puts one in every night | `nora` | Sleeps. Dreams of a word from tonight | `/dream`, `/color`, `/make`, `/chart` |
 | Hank | A blue dinosaur | `bibo` | Counts everything from one | `/hank` |
 | Viv | A yellow bunny | `lumi` | Reads the first letter and guesses the rest | `/viv` |
-| Deb | A coral cat | `mochi` | Mixes up b and d | `/deb` |
+| Deb | A coral cat | `mochi` | Mixes up b and d | `/deb`, `/b-and-d` |
 | Jeff | A green animal, nobody knows which | `pip` | Guesses before he counts | `/jeff` |
 | The lambs | Nora's. One for every 25 nights, in the beads that child picked | `beads/lambs.ts` | Look out from behind her when they can't wait | |
 
@@ -56,6 +56,23 @@ numbers, adding, taking away, past ten, and b or d.
 - Search and Pinterest want a picture that is a file, so `color-frog.jpg` is a sheet a child is halfway through. After a
   change to the sheet: `node src/landing/tools/make-icons.mjs color`.
 - In the app it is what a grown-up is offered on a Friday, with tonight's dream and math the child can do (`lib/page.ts`).
+
+## Deb turned round is a bed
+
+Turn the b and the d in her name round and it says "bed", with a post at each end: b is the first one and d is the last. So she
+yawns, lies down in her own name and pulls up the blanket. It is the best joke any of them has, and it is also how a child
+remembers which letter is which.
+
+`/b-and-d` is six pages to print around it. Type "b and d" into Google, and what it suggests is worksheets, posters and
+reversals (January 2027). Those people want something to print now, so there is nothing to sign up for.
+
+- The order is the one teachers use: b alone until it is easy, and then d. So b has a page to trace and a page to find it, d has
+  one to trace, and both are on the last two. The pictures go with how a letter is written: first the bat, then the ball, and
+  first the drum, then the stick.
+- The pages are files in `public/sheets`, because search, Pinterest and a school's printer want a file. They and the PDF are
+  drawn by `node tools/sheets/shoot.mjs`, and what each of them is called is in `src/landing/sheets.ts`.
+- The code on them opens `/play#deb`, where Nora looks for b and d on three nights.
+- If people come, the next ones are p and q, and then a page for Hank (counting on a strip of ten).
 
 ## 2027 is her year
 

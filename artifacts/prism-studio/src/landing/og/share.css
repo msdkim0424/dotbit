@@ -127,6 +127,31 @@
 .d .m-who {
   display: none;
 }
+/* The word bed on the right, with Deb asleep in it */
+.b .b-top {
+  grid-template: "head head" auto "text bed" 1fr / 560px 1fr;
+  height: 630px;
+  min-height: 0;
+  padding: 0;
+  column-gap: 0;
+}
+.b .m-text {
+  align-self: center;
+  padding: 0 0 110px 60px;
+}
+.b .m-text > p,
+.b-go {
+  display: none;
+}
+.b h1 {
+  font-size: 96px;
+}
+.b .bed {
+  --unit: 2.5px;
+  align-self: end;
+  justify-self: start;
+  margin: 0 0 44px;
+}
 /* The question, and the four of them in a row under it */
 .w .site-header > span,
 .w-says,
